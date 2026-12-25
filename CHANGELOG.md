@@ -5,7 +5,7 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 
 ## Unveröffentlicht
 
-Sechs neue Spiele.
+Neun neue Spiele, damit sind es zwölf.
 
 - **Verdoppeln:** gleiche Zahlen zusammenschieben, auf drei Feldgrößen
 - **Viererreihe:** vier Steine in eine Reihe bringen, gegen den Computer in drei Stärken oder zu zweit an einem Gerät
@@ -13,11 +13,14 @@ Sechs neue Spiele.
 - **Farbcode:** eine geheime Farbfolge knacken, in drei Stufen, mit Tipps
 - **Paare finden:** aufdecken, merken, wiederfinden, allein oder zu zweit
 - **Schatzgräber:** durch eine Würfelwelt graben, Erz sammeln, Ausrüstung kaufen und drei Truhen finden
+- **Kreuzworträtsel:** jedes Mal ein neues Rätsel, in drei Größen, mit eigenen Fragen auf Deutsch und Englisch
+- **Wörtergitter:** vorgegebene Wörter an die richtigen Plätze setzen, immer genau eine Lösung
+- **Lichtermeer:** ein Aufbauspiel von der ersten Kerze bis zum erleuchteten Sternenhimmel, kurz oder lang
 - Die Übersicht verweist auf Archipel und Rechtsdrall
 - Die Statistik kennt jetzt auch Punkterekorde und Unentschieden
 
-*English:* six new games – Double Up (slide and merge numbers), Four Across (against the computer or a friend), Snake,
-Colour Code, Find the Pairs and Treasure Digger. The overview links to Archipel and Rechtsdrall. Statistics now include best scores and draws.
+*English:* nine new games – Double Up (slide and merge numbers), Four Across (against the computer or a friend), Snake,
+Colour Code, Find the Pairs, Treasure Digger, Crossword, Word Grid and Sea of Lights. The overview links to Archipel and Rechtsdrall. Statistics now include best scores and draws.
 
 ## 0.1.0
 

@@ -1,0 +1,141 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Lichtermeer – Regeln (ohne Oberfläche, geprüft in tools/test.js)
+// Ein Aufbauspiel in drei Abschnitten: 1 Werkstatt (Kerzen ziehen und verkaufen), 2 Land (Lampen und Windräder), 3 Himmel (Lichtboten
+// vermehren sich und zünden Sterne an). tick(S, dt) rechnet die Zeit weiter; alles andere sind Käufe und Entscheidungen.
+// Werte zum Abstimmen stehen oben. Danach mit einem Testspieler messen (tools/test.js spielt eine Partie durch).
+// ---------------------------------------------------------------------------
+const LichtRegeln = (() => {
+  const LEVELS = { normal: { speed: 1 }, kurz: { speed: 3 } };
+  const LAND = 3e7, STARS = 1e12;
+  const MINDS = [400, 1200, 3000, 7000, 15000, 30000, 60000, 120000];   // so viele Lichter insgesamt bringen je einen Tüftler
+  // Was es zu kaufen gibt: Preis = base · grow^Anzahl
+  const SHOP = {
+    machine: { phase: 1, base: 5, grow: 1.11 },
+    ads: { phase: 1, base: 40, grow: 2 },
+    wind: { phase: 2, base: 250, grow: 1.09 },
+    works: { phase: 2, base: 400, grow: 1.09 },
+  };
+  // Erfindungen: Kosten in Ideen; after = vorher nötig, when = weitere Bedingung; mul = Faktor auf make, sell, lamp, power, grow, shine, think
+  const IDEAS = {
+    docht: { phase: 1, cost: 20, mul: { make: 1.5 } },
+    einkauf: { phase: 1, cost: 35 },
+    duft: { phase: 1, cost: 60, mul: { sell: 1.6 } },
+    form: { phase: 1, cost: 100, after: 'docht', mul: { make: 2 } },
+    farbe: { phase: 1, cost: 160, after: 'duft', mul: { sell: 2 } },
+    band: { phase: 1, cost: 260, after: 'form', mul: { make: 3 } },
+    laden: { phase: 1, cost: 380, after: 'farbe', mul: { sell: 3 } },
+    strom: { phase: 1, cost: 600, after: 'band', when: S => S.total >= 100000 },
+    schule: { phase: 2, cost: 300, mul: { think: 2 } },
+    faden: { phase: 2, cost: 500, mul: { lamp: 3 } },
+    fluegel: { phase: 2, cost: 800, mul: { power: 3 } },
+    led: { phase: 2, cost: 1400, after: 'faden', mul: { lamp: 5, power: 1.5 } },
+    netz: { phase: 2, cost: 2200, after: 'led', mul: { lamp: 4, power: 3 } },
+    rakete: { phase: 2, cost: 3000, after: 'netz', when: S => S.lit >= LAND },
+    segel: { phase: 3, cost: 900, mul: { grow: 1.4 } },
+    spiegel: { phase: 3, cost: 1600, mul: { shine: 8 } },
+    schwarm: { phase: 3, cost: 2600, after: 'segel', mul: { grow: 1.4 } },
+    prisma: { phase: 3, cost: 4000, after: 'spiegel', mul: { shine: 12 } },
+  };
+  const NUMBERS = ['total', 'stock', 'money', 'wax', 'ideas', 'clock', 'lit', 'bots', 'stars'];
+  const COUNTS = ['machine', 'ads', 'wind', 'works'];
+
+  const playing = S => S.status === 'neu' || S.status === 'laeuft';
+  const mul = (S, what) => S.done.reduce((m, k) => m * ((IDEAS[k].mul || {})[what] || 1), 1);
+  const has = (S, k) => S.done.includes(k);
+  const minds = S => MINDS.filter(n => S.total >= n).length;
+
+  function create(level) {
+    return { v: 1, level, status: 'neu', t: 0, phase: 1, total: 0, stock: 0, money: 0, wax: 200, price: 25, ideas: 0, clock: 0, machine: 0, ads: 0, wind: 0, works: 0, lit: 0, bots: 0, stars: 0, share: 70, done: [], at: 0 };
+  }
+  // ---------------------------------------------------------------- Größen je Sekunde
+  const waxCost = S => 14 + 5 * Math.sin(S.clock / 23);                 // 500 Wachs; der Preis schwankt
+  const makeRate = S => S.machine * mul(S, 'make');
+  const demand = S => 2 * (25 / S.price) ** 1.4 * 1.35 ** S.ads * mul(S, 'sell');
+  const power = S => S.wind * 10 * mul(S, 'power');
+  const need = S => S.works * 8 * Math.sqrt(mul(S, 'lamp'));
+  const lampRate = S => S.works * 40 * mul(S, 'lamp') * (S.works ? Math.min(1, power(S) / need(S)) : 0);
+  const ideaRate = S => (S.phase === 1 ? .45 : 1) * minds(S) * mul(S, 'think');
+  const growRate = S => .035 * S.share / 100 * mul(S, 'grow');
+  const starRate = S => S.bots * 300 * (1 - S.share / 100) * mul(S, 'shine');
+
+  function step(S, dt) {
+    S.clock += dt;
+    S.ideas += ideaRate(S) * dt;
+    if (S.phase === 1) {
+      if (has(S, 'einkauf') && S.wax < Math.max(200, makeRate(S) * 4) && S.money >= waxCost(S)) buyWax(S);
+      const made = Math.min(makeRate(S) * dt, S.wax), sold = Math.min(demand(S) * dt, S.stock + made);
+      S.wax -= made; S.total += made; S.stock += made - sold; S.money += sold * S.price / 100;
+    } else if (S.phase === 2) {
+      const made = lampRate(S) * dt;
+      S.total += made; S.lit = Math.min(LAND, S.lit + made); S.money += made * .06;
+    } else {
+      const made = starRate(S) * dt;
+      S.bots *= Math.exp(growRate(S) * dt);
+      S.stars = Math.min(STARS, S.stars + made); S.total += made;
+      if (S.stars >= STARS) S.status = 'gewonnen';
+    }
+  }
+  // Zeit weiterrechnen, in Häppchen, damit auch lange Sprünge (Fenster war zu) stimmen
+  function tick(S, dt) {
+    if (S.status !== 'laeuft') return;
+    let left = dt * LEVELS[S.level].speed;
+    const h = Math.max(.25, left / 4000);
+    for (; left > 0 && S.status === 'laeuft'; left -= h) step(S, Math.min(h, left));
+  }
+
+  // ---------------------------------------------------------------- Handgriffe
+  const start = S => { if (S.status === 'neu') S.status = 'laeuft'; };
+  function pull(S) {                    // eine Kerze von Hand
+    if (!playing(S) || S.phase !== 1 || S.wax < 1) return false;
+    S.wax--; S.stock++; S.total++; start(S);
+    return true;
+  }
+  // Ohne Wachs, Ware und Geld schenkt die Imkerin etwas – so bleibt niemand stecken
+  const gift = S => S.wax < 1 && S.stock < 1 && S.money < waxCost(S);
+  function buyWax(S) {
+    if (!playing(S) || S.phase !== 1) return false;
+    if (gift(S)) { S.wax += 100; return true; }
+    const c = waxCost(S);
+    if (S.money < c) return false;
+    S.money -= c; S.wax += 500;
+    return true;
+  }
+  function setPrice(S, cents) {
+    if (!playing(S) || S.phase !== 1 || !isInt(cents, 1, 200)) return false;
+    S.price = cents;
+    return true;
+  }
+  const cost = (S, what) => SHOP[what].base * SHOP[what].grow ** S[what];
+  const canBuy = (S, what) => playing(S) && SHOP[what].phase === S.phase && S.money >= cost(S, what);
+  function buy(S, what, n = 1) {
+    let k = 0;
+    while (k < n && canBuy(S, what)) { S.money -= cost(S, what); S[what]++; k++; }
+    if (k) start(S);
+    return k;
+  }
+  function setShare(S, percent) { if (!playing(S) || !isInt(percent, 0, 100)) return false; S.share = percent; return true; }
+
+  // Erfindungen, die gerade zur Wahl stehen
+  const open = S => Object.keys(IDEAS).filter(k => { const d = IDEAS[k]; return d.phase === S.phase && !has(S, k) && (!d.after || has(S, d.after)); });
+  const ready = (S, k) => playing(S) && open(S).includes(k) && S.ideas >= IDEAS[k].cost && (!IDEAS[k].when || IDEAS[k].when(S));
+  function invent(S, k) {
+    if (!ready(S, k)) return false;
+    S.ideas -= IDEAS[k].cost; S.done.push(k);
+    if (k === 'strom') { S.phase = 2; S.money += 3000 + S.stock * S.price / 100; S.stock = 0; }
+    if (k === 'rakete') { S.phase = 3; S.bots = 10; }
+    return true;
+  }
+
+  function sanitize(raw) {
+    if (!baseOk(raw, LEVELS) || !isInt(raw.phase, 1, 3) || !isInt(raw.price, 1, 200) || !isInt(raw.share, 0, 100)) return null;
+    if (!NUMBERS.every(k => Number.isFinite(raw[k]) && raw[k] >= 0 && raw[k] < 1e30) || !COUNTS.every(k => isInt(raw[k], 0, 5000)) || !Number.isFinite(raw.at)) return null;
+    if (raw.lit > LAND || raw.stars > STARS || !Array.isArray(raw.done) || new Set(raw.done).size !== raw.done.length) return null;
+    if (!raw.done.every(k => typeof k === 'string' && Object.hasOwn(IDEAS, k) && IDEAS[k].phase <= raw.phase && (!IDEAS[k].after || raw.done.includes(IDEAS[k].after)))) return null;
+    if (raw.phase !== 1 + raw.done.includes('strom') + raw.done.includes('rakete') || (raw.phase === 3 && raw.bots < 1)) return null;
+    const S = create(raw.level);
+    for (const k of Object.keys(S)) S[k] = k === 'done' ? raw.done.slice() : raw[k];
+    return S;
+  }
+  return { LEVELS, LAND, STARS, SHOP, IDEAS, MINDS, create, minds, waxCost, makeRate, demand, power, need, lampRate, ideaRate, growRate, starRate, tick, pull, gift, buyWax, setPrice, cost, canBuy, buy, setShare, open, ready, invent, sanitize };
+})();

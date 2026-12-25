@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kurzweil</title>
-<meta name="description" content="Kleine Spiele für zwischendurch: Minenfeld, Solitär, Sudoku, Verdoppeln, Viererreihe, Schlange, Farbcode, Paare finden und Schatzgräber – im Browser, ohne Installation, ohne Werbung.">
+<meta name="description" content="Zwölf kleine Spiele für zwischendurch, von Minenfeld, Solitär und Sudoku bis Kreuzworträtsel und Schatzgräber – im Browser, ohne Installation, ohne Werbung.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e6ecee">
@@ -12,7 +12,7 @@
   :root {
     color-scheme: light;
     --bg: #e6ecee; --panel: #ffffff; --panel2: #f1f5f6; --line: #c9d4d8; --text: #15252d; --muted: #526670;
-    --minen: #bd4316; --solitaer: #14724a; --sudoku: #3450bd; --doppelt: #8a3a9c; --vier: #8a5600; --schlange: #0d7378; --farbcode: #b02a5c; --paare: #4a5a12; --schatz: #8f4a1c; --accent: #15252d; --on-accent: #ffffff;
+    --minen: #bd4316; --solitaer: #14724a; --sudoku: #3450bd; --doppelt: #8a3a9c; --vier: #8a5600; --schlange: #0d7378; --farbcode: #b02a5c; --paare: #4a5a12; --schatz: #8f4a1c; --kreuzwort: #3a5a7c; --gitter: #a3362a; --licht: #6f5800; --accent: #15252d; --on-accent: #ffffff;
     --bad: #c22b2b; --shadow: 0 1px 2px rgba(20,40,50,.12), 0 6px 18px rgba(20,40,50,.08);
     --closed: #a9bcc4; --closed-hi: #c3d1d7; --closed-lo: #8199a3; --open: #edf2f3;
     --n1: #2456c9; --n2: #1c7a3c; --n3: #c5281f; --n4: #5b2a9d; --n5: #8c4a10; --n6: #0d7378; --n7: #15252d; --n8: #63717a;
@@ -20,12 +20,12 @@
     --sel: #b9cbff; --peer: #e4eaf8; --same: #cddafd; --hint: #ffe08a;
     --tray: #cbbbd8; --hole: #dbd0e4; --rack: #35708a; --rack2: #27566b; --p1: #f5b82e; --p2: #7a3a94;
     --meadow: #dcefe4; --meadow2: #cfe7da; --snake: #0f8086; --snake2: #58bfc0; --food: #d8432f; --stem: #6b4a1e;
-    --rose: #ecc9d6; --cover: #6d7f2a; --cover2: #dfe6bd;
+    --rose: #ecc9d6; --cover: #6d7f2a; --cover2: #dfe6bd; --ink: #2f465d; --brick: #8c3a30;
   }
   html[data-theme=dark] {
     color-scheme: dark;
     --bg: #10191e; --panel: #19252c; --panel2: #22313a; --line: #33464f; --text: #e6eef1; --muted: #9aafb8;
-    --minen: #ff8a5c; --solitaer: #52c795; --sudoku: #9db1ff; --doppelt: #d79be6; --vier: #f2b53f; --schlange: #5cd3d6; --farbcode: #ff8fb4; --paare: #bfd35c; --schatz: #f0a56a; --accent: #e6eef1; --on-accent: #10191e;
+    --minen: #ff8a5c; --solitaer: #52c795; --sudoku: #9db1ff; --doppelt: #d79be6; --vier: #f2b53f; --schlange: #5cd3d6; --farbcode: #ff8fb4; --paare: #bfd35c; --schatz: #f0a56a; --kreuzwort: #a9c6e6; --gitter: #ff9f91; --licht: #ffdf7a; --accent: #e6eef1; --on-accent: #10191e;
     --bad: #ff7b74; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
     --closed: #3e5560; --closed-hi: #526c78; --closed-lo: #2a3c45; --open: #19252c;
     --n1: #8db0ff; --n2: #6fd08d; --n3: #ff8a80; --n4: #c9a0ff; --n5: #f0ac6c; --n6: #5cd3d6; --n7: #e6eef1; --n8: #9aafb8;
@@ -33,7 +33,7 @@
     --sel: #3f56a3; --peer: #202d3c; --same: #2f4079; --hint: #7a5f14;
     --tray: #2c2338; --hole: #3a2f49; --rack: #2b586d; --rack2: #1d3f50; --p1: #f5b82e; --p2: #a55cc2;
     --meadow: #182a28; --meadow2: #1d3330; --snake: #35b3b6; --snake2: #126a6e; --food: #ff6b55; --stem: #c79a5a;
-    --rose: #43202e; --cover: #5f7024; --cover2: #283012;
+    --rose: #43202e; --cover: #5f7024; --cover2: #283012; --ink: #24384c; --brick: #5a2a24;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -269,6 +269,51 @@
   .sg .shop small { font-size: 12.5px; color: var(--muted); }
   .sg .shop button:not(:disabled) { border-color: var(--schatz); box-shadow: 0 0 0 1px var(--schatz); }
 
+  /* ---------------------------------------------------------------- Kreuzworträtsel und Wörtergitter */
+  .kw, .wg { margin: auto; display: flex; gap: 24px; align-items: center; justify-content: center; }
+  .xgrid { display: grid; gap: 2px; padding: 2px; flex: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; background: var(--ink); border-radius: 6px; }
+  .wg .xgrid { background: var(--brick); }
+  .xgrid > * { width: calc(var(--s) - 2px); height: calc(var(--s) - 2px); }
+  .xgrid button { position: relative; min-height: 0; padding: 0; border: 0; border-radius: 2px; background: var(--panel); font: 700 calc(var(--s) * .55)/1 system-ui, "Segoe UI", sans-serif; display: grid; place-items: center; }
+  .xgrid button small { position: absolute; left: 2px; top: 1px; font-size: max(8px, calc(var(--s) * .25)); font-weight: 600; line-height: 1; color: var(--muted); }
+  .xgrid button.word { background: var(--same); } .xgrid button.sel { background: var(--hint); }
+  .xgrid button.help { color: var(--sudoku); } .xgrid button.bad { color: #fff; background: var(--bad); } .xgrid button.bad small { color: #fff; }
+  .xgrid button.could { background: var(--peer); } .xgrid button.fix:not(.word) { background: var(--panel2); color: var(--muted); }
+  .xgrid button:focus-visible { outline-offset: -3px; }
+  .xside { display: flex; flex-direction: column; gap: 10px; width: 340px; max-height: var(--h); }
+  .clue { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+  .clue p { flex: 1; margin: 0; font-size: 15.5px; line-height: 1.3; text-align: center; } .clue i, .clues i { font-style: normal; color: var(--muted); }
+  .clue button { min-width: 38px; padding: 4px; font-size: 20px; line-height: 1; }
+  .clues { overflow: auto; min-height: 0; position: relative; }
+  .clues h3 { font-size: 16px; margin: 10px 0 4px; } .clues h3:first-child { margin-top: 0; }
+  .clues button { display: flex; gap: 8px; width: 100%; min-height: 0; padding: 4px 8px; border-color: transparent; background: none; text-align: left; font-size: 15px; line-height: 1.35; border-radius: 6px; }
+  .clues button b { min-width: 20px; text-align: right; } .clues .now { background: var(--same); } .clues .full span { opacity: .5; }
+  .keys { display: none; }
+  .kw.tall { flex-direction: column; gap: 8px; } .kw.tall .xside { width: calc(100vw - 20px); max-width: 520px; max-height: none; gap: 8px; } .kw.tall .clues { display: none; } .kw.tall .clue { min-height: 50px; }
+  .kw.tall .keys { display: grid; gap: 5px; } @media (pointer: coarse) { .keys { display: grid; gap: 5px; } }
+  .keys div { display: flex; justify-content: center; gap: 4px; } .keys button { flex: 0 1 9.4%; min-width: 0; min-height: 40px; padding: 0; font-weight: 600; border-radius: 6px; display: grid; place-items: center; touch-action: manipulation; } .keys button:last-child:not([data-c]), .keys button[data-c=""] { flex-basis: 15%; }
+  .chips { width: 340px; max-height: var(--h); overflow: auto; }
+  .chips div { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; } .chips h3 { width: 100%; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .chips button { min-height: 36px; padding: 4px 11px; font-weight: 600; font-size: 15px; letter-spacing: .03em; border-radius: 18px; }
+  .chips .used { opacity: .4; text-decoration: line-through; } .chips .can { border-color: var(--gitter); box-shadow: 0 0 0 1px var(--gitter); } .chips .sel { background: var(--gitter); color: var(--on-accent); }
+  .wg.tall { flex-direction: column; gap: 10px; margin: 0 auto; } .wg.tall .chips { width: calc(100vw - 20px); max-width: 520px; max-height: none; } .wg.tall .chips div { margin-bottom: 7px; gap: 5px; } .wg.tall .chips button { padding: 3px 9px; font-size: 14px; }
+
+  /* ---------------------------------------------------------------- Lichtermeer */
+  .li { margin: 0 auto; width: 100%; max-width: 1060px; }
+  .li .hero { position: relative; border-radius: 14px; overflow: hidden; margin-bottom: 14px; color: #fff; }
+  .li .hero canvas { display: block; width: 100%; height: clamp(120px, 24vh, 200px); }
+  .li .hero div { position: absolute; left: 18px; top: 12px; text-shadow: 0 1px 6px #0b1230, 0 0 2px #0b1230; } .li .hero strong { display: block; font-size: clamp(22px, 4vw, 32px); line-height: 1.15; font-variant-numeric: tabular-nums; } .li .hero small { font-size: 15px; }
+  .li .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; align-items: start; padding-bottom: 8px; }
+  .li section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 16px; display: grid; gap: 8px; } .li h3 { font-size: 18px; margin-bottom: 2px; }
+  .li .v { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; } .li .v b { font-variant-numeric: tabular-nums; } .li .v .short { color: var(--bad); }
+  .li .price span { flex: 1; } .li .price b { min-width: 58px; text-align: center; } .li .price button { min-width: 42px; font-size: 19px; line-height: 1; padding: 4px; }
+  .li .primary { min-height: 54px; font-size: 18px; touch-action: manipulation; }
+  .li .buy { display: flex; gap: 6px; } .li .buy button:first-child, .li .list button { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: left; padding: 7px 12px; width: 100%; }
+  .li .buy i { font-style: normal; color: var(--muted); } .li small { font-size: 13.5px; line-height: 1.3; } .li section small { color: var(--muted); grid-column: 1; } .li .buy button span, .li .list button span { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 14.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .li section button:not(:disabled):not(.primary) { border-color: var(--licht); } .li section button:disabled { opacity: .6; }
+  .li .list { display: grid; gap: 6px; } .li .list p { margin: 0; color: var(--muted); font-size: 15px; }
+  .li progress { width: 100%; height: 12px; accent-color: #f0a91e; } .li .share { display: grid; gap: 5px; font-size: 15px; } .li .share input { width: 100%; height: 34px; margin: 0; accent-color: #f0a91e; } .li .ends { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 <script src="js/data.js"></script>
@@ -348,6 +393,11 @@
 <script src="js/farbcode-regeln.js"></script>
 <script src="js/paare-regeln.js"></script>
 <script src="js/schatz-regeln.js"></script>
+<script src="js/woerter.js"></script>
+<script src="js/wortnetz.js"></script>
+<script src="js/kreuzwort-regeln.js"></script>
+<script src="js/gitter-regeln.js"></script>
+<script src="js/licht-regeln.js"></script>
 <script src="js/minen.js"></script>
 <script src="js/solitaer.js"></script>
 <script src="js/sudoku.js"></script>
@@ -357,6 +407,9 @@
 <script src="js/farbcode.js"></script>
 <script src="js/paare.js"></script>
 <script src="js/schatz.js"></script>
+<script src="js/kreuzwort.js"></script>
+<script src="js/gitter.js"></script>
+<script src="js/licht.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

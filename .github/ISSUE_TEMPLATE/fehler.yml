@@ -17,6 +17,9 @@ body:
         - Farbcode / Colour Code
         - Paare finden / Find the Pairs
         - Schatzgräber / Treasure Digger
+        - Kreuzworträtsel / Crossword
+        - Wörtergitter / Word Grid
+        - Lichtermeer / Sea of Lights
         - Übersicht, Einstellungen, Sonstiges – Overview, settings, other
     validations:
       required: true
