@@ -3,7 +3,7 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
-## Unveröffentlicht
+## 0.2.0
 
 Neun neue Spiele, damit sind es zwölf.
 
