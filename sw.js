@@ -11,7 +11,9 @@ const CACHE = 'kurzweil-v1';
 const CORE = ['./', 'index.html', 'favicon.svg', 'manifest.webmanifest',
   'js/data.js', 'js/sfx.js', 'js/minen-regeln.js', 'js/solitaer-regeln.js', 'js/sudoku-regeln.js',
   'js/doppelt-regeln.js', 'js/vier-regeln.js', 'js/schlange-regeln.js',
-  'js/minen.js', 'js/solitaer.js', 'js/sudoku.js', 'js/doppelt.js', 'js/vier.js', 'js/schlange.js', 'js/app.js'];
+  'js/farbcode-regeln.js', 'js/paare-regeln.js', 'js/schatz-regeln.js',
+  'js/minen.js', 'js/solitaer.js', 'js/sudoku.js', 'js/doppelt.js', 'js/vier.js', 'js/schlange.js',
+  'js/farbcode.js', 'js/paare.js', 'js/schatz.js', 'js/app.js'];
 
 const fromNet = req => req.mode === 'navigate'
   ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })

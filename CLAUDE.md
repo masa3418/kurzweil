@@ -20,7 +20,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Gemeinsamer Speicher:** Auf `masa3418.github.io` teilen sich Kurzweil und Archipel localStorage und Cache. Schlüssel nur über
   `Store` (Vorsilbe `kurzweil-`), Caches ebenso benennen, nie Fremdes löschen.
 - **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `sfx.js`, Regeln, Spiele, `app.js`.
-  Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Vier`, `Schlange`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
+  Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Vier`, `Schlange`, `Farbcode`, `Paare`,
+  `Schatz`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
 - **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
   Ändert sich der Aufbau unverträglich: `v` erhöhen, `sanitize` verwirft dann alte Partien.
 - **Statistik:** „gespielt“ zählt beim ersten Zug (`api.started()`), nicht beim Öffnen. Welche Spalten ein Spiel hat, steht in seinem
@@ -34,7 +35,12 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Menschen – sonst käme die Rückfrage schon, wenn nur der Computer begonnen hat. Beim Ändern des Gegners die Staffelung der Stärken messen (Test).
 - **Schlange:** startet nach dem Laden immer in Pause; `halt()` ruft der Rahmen bei Fensterwechsel und Dialogen auf. Farben liest sie aus den
   CSS-Variablen (`recolor`).
-- **Namen:** „Vier gewinnt“, „Minesweeper“, „Tetris“ usw. nicht verwenden, auch nicht die typische Farbgebung der Originale.
+- **Schatzgräber:** Der Generator verwirft Welten, deren Truhen mit der Anfangskraft nicht hin und zurück erreichbar sind (`fair`). Beim
+  Ändern von Kraft, Schlägen oder Preisen mit einem Testspieler messen; ein vorsichtiger soll immer gewinnen (zuletzt 2 bis 3 Tage je Welt).
+  Eingaben werden zu einem `plan`, den `loop` abarbeitet; ein begonnener Weg endet bei der Warnung zum Umkehren.
+- **Knöpfe der Leiste** (`api.tools`) baut der Rahmen nur neu, wenn sich etwas ändert – sonst ginge ein Klick während des Spiels verloren.
+- **Verweise** auf Archipel und Rechtsdrall stehen in `index.html` (`#links`) und im README.
+- **Namen:** „Vier gewinnt“, „Minesweeper“, „Tetris“, „Memory“, „Mastermind“, „Minecraft“ usw. nicht verwenden, auch nicht die typische Farbgebung der Originale.
 - **Wischtests mit Playwright:** Touch-Bewegungen mit kleinen Pausen senden. Bei einer Bewegung ohne Zeitabstand verschluckt Chromium den
   nächsten Klick – auch auf fremden Seiten, kein Fehler von Kurzweil.
 - **Tipps im Solitär** dürfen nicht im Kreis laufen (Test) – neue Zugarten in `hint` nur, wenn sie die Partie voranbringen.

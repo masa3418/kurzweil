@@ -14,6 +14,9 @@ body:
         - Verdoppeln / Double Up
         - Viererreihe / Four Across
         - Schlange / Snake
+        - Farbcode / Colour Code
+        - Paare finden / Find the Pairs
+        - Schatzgräber / Treasure Digger
         - Übersicht, Einstellungen, Sonstiges – Overview, settings, other
     validations:
       required: true

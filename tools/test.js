@@ -8,15 +8,16 @@ const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const store = new Map([['kurzweil-lang', '"de"']]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: k => { store.delete(k); } };
-for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'vier-regeln', 'schlange-regeln']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
+for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'vier-regeln', 'schlange-regeln', 'farbcode-regeln', 'paare-regeln', 'schatz-regeln']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
 // const auf oberster Ebene eines Skripts landet nicht in globalThis – deshalb hier abholen
-const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, VierRegeln: V, SchlangeRegeln: G } =
-  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, VierRegeln, SchlangeRegeln })');
+const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, VierRegeln: V, SchlangeRegeln: G, FarbcodeRegeln: F, PaareRegeln: P, SchatzRegeln: Z } =
+  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, VierRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln })');
 
 const only = (process.argv[2] || '').toLowerCase();
 let passed = 0, failed = 0;
 function ok(cond, what) { if (!cond) throw new Error(what); }
-function eq(got, want, what) { const a = JSON.stringify(got), b = JSON.stringify(want); if (a !== b) throw new Error(`${what}: erwartet ${b}, bekommen ${a}`); }
+const short = s => (s && s.length > 300 ? s.slice(0, 300) + ' …' : s);
+function eq(got, want, what) { const a = JSON.stringify(got), b = JSON.stringify(want); if (a !== b) throw new Error(`${what}: erwartet ${short(b)}, bekommen ${short(a)}`); }
 function test(name, fn) {
   if (only && !name.toLowerCase().includes(only)) return;
   try { fn(); passed++; console.log('  ok     ' + name); } catch (e) { failed++; console.log('  FEHLER ' + name + '\n         ' + e.message); }
@@ -305,6 +306,119 @@ test('Schlange: gespeicherte Partie wird geprüft', () => {
   const S = G.create('rasant', makeRand(4)); G.step(S, makeRand(1));
   eq(G.sanitize(clone(G.forSave(S))), S, 'gültig');
   for (const bad of [null, {}, { ...S, dir: 'constructor' }, { ...S, snake: [1, 5, 9] }, { ...S, snake: [1, 2, 1] }, { ...S, points: 7 }, { ...S, food: S.snake[1] }]) eq(G.sanitize(bad), null, 'ungültig');
+});
+
+// ------------------------------------------------------------------ Farbcode
+test('Farbcode: Antworten stimmen, auch bei doppelten Farben', () => {
+  const r = (a, b) => { const q = F.rate(a, b); return [q.voll, q.halb]; };
+  eq(r([0, 1, 2, 3], [0, 1, 2, 3]), [4, 0], 'alles richtig');
+  eq(r([0, 1, 2, 3], [3, 2, 1, 0]), [0, 4], 'alles vertauscht');
+  eq(r([0, 0, 1, 1], [0, 1, 1, 1]), [3, 0], 'überzählige Farbe zählt nicht');
+  eq(r([0, 0, 1, 2], [3, 0, 0, 3]), [1, 1], 'gemischt');
+  eq(r([0, 1, 2, 3], [4, 4, 5, 5]), [0, 0], 'nichts');
+});
+test('Farbcode: auf „Leicht“ jede Farbe nur einmal, sonst auch mehrfach', () => {
+  for (let s = 0; s < 40; s++) eq(new Set(F.create('leicht', makeRand(s)).code).size, 4, 'verschieden');
+  ok([...Array(40).keys()].some(s => new Set(F.create('mittel', makeRand(s)).code).size < 4), 'doppelte kommen vor');
+  const S = F.create('leicht', makeRand(1));
+  F.put(S, 0, 3); F.put(S, 2, 3);
+  eq(S.draft, [-1, -1, 3, -1], 'Farbe wandert mit');
+});
+test('Farbcode: Tipps passen zu allen Antworten und lösen das Rätsel; gespeicherte Partie wird geprüft', () => {
+  for (const [level, n] of [['leicht', 20], ['mittel', 20], ['schwer', 4]]) for (let s = 0; s < n; s++) {
+    const r = makeRand(s), S = F.create(level, r);
+    for (let left = Infinity; S.status !== 'gewonnen';) {
+      const h = F.hint(S, r);
+      ok(h.left < left && S.status !== 'verloren', 'wird immer weniger'); left = h.left;
+      S.draft = h.guess; F.check(S);
+      eq(F.sanitize(clone(S)), S, 'gültig');
+    }
+  }
+  const S = F.create('leicht', makeRand(1));
+  for (const bad of [null, {}, { ...S, code: [0, 0, 1, 2] }, { ...S, code: [9, 1, 2, 3] }, { ...S, rows: [[0]] }, { ...S, draft: ['<b>', 0, 0, 0] }]) eq(F.sanitize(bad), null, 'ungültig');
+});
+
+// ------------------------------------------------------------------ Paare finden
+test('Paare finden: aufdecken, merken, gewinnen', () => {
+  const S = P.create('klein', makeRand(1)), other = S.cards.findIndex(c => c !== S.cards[0]), twin = S.cards.indexOf(S.cards[0], 1);
+  eq([P.flip(S, 0), P.flip(S, 0), P.flip(S, other)], ['erste', null, 'falsch'], 'dieselbe Karte zählt nicht doppelt');
+  eq(P.flip(S, 0), 'erste', 'die falschen werden vorher verdeckt');
+  eq([S.up, S.moves], [[0], 1], 'eine offen, ein Zug');
+  eq([P.flip(S, twin), P.flip(S, 0)], ['paar', null], 'gefundene bleiben liegen');
+  for (const c of new Set(S.cards)) S.cards.forEach((d, i) => { if (d === c) P.flip(S, i); });
+  eq(S.status, 'gewonnen', 'alle gefunden');
+});
+test('Paare finden: zu zweit wechselt nur ein falscher Zug', () => {
+  const S = P.create('zuzweit', makeRand(2)), other = S.cards.findIndex(c => c !== S.cards[0]), twin = S.cards.indexOf(S.cards[0], 1);
+  P.flip(S, 0); P.flip(S, twin);
+  eq(S.turn, 1, 'noch einmal');
+  const a = S.cards.findIndex((c, i) => !S.found[i]), b = S.cards.findIndex((c, i) => !S.found[i] && c !== S.cards[a]);
+  P.flip(S, a); P.flip(S, b); P.close(S);
+  eq([S.turn, P.score(S)], [2, [1, 0]], 'der andere ist dran');
+  ok(other > 0 && P.LEVELS.zuzweit.pairs % 2 === 1, 'ungerade Zahl von Paaren: kein Unentschieden');
+});
+test('Paare finden: gespeicherte Partie wird geprüft', () => {
+  const S = P.create('mittel', makeRand(3)); P.flip(S, 0);
+  eq(P.sanitize(clone(S)), S, 'gültig');
+  const T = clone(S), b = T.cards.findIndex(c => c !== T.cards[0]); P.flip(T, b);
+  eq(P.sanitize(clone(T)).up, [], 'zwei falsche werden beim Laden verdeckt');
+  for (const bad of [null, {}, { ...S, cards: S.cards.map(() => 1) }, { ...S, up: [99] }, { ...S, found: S.found.map((f, i) => (i ? 0 : 1)) }, { ...S, turn: 2 }]) eq(P.sanitize(bad), null, 'ungültig');
+});
+
+// ------------------------------------------------------------------ Schatzgräber
+// Kleine Welt mit freiem Schacht unter dem Zelt (Spalte 5 bis Reihe depth), sonst nur Erde
+function mine(depth = 3, extra = {}) {
+  const S = Z.create('klein', makeRand(1)), c = Z.tent(S);
+  S.cells = S.cells.map((v, i) => (i < S.w || (i % S.w === c && i <= depth * S.w + c) ? Z.FREI : Z.ERDE));
+  for (const i of [16 * S.w, 16 * S.w + 1, 16 * S.w + 2]) S.cells[i] = Z.TRUHE;
+  return Object.assign(S, extra);
+}
+test('Schatzgräber: jede Welt hat drei Truhen, die hin und zurück zu schaffen sind', () => {
+  for (const level of Object.keys(Z.LEVELS)) for (let s = 0; s < 40; s++) {
+    const S = Z.create(level, makeRand(s));
+    ok(Z.fair(S, Z.LEVELS[level].power), 'erreichbar');
+    ok(S.cells.slice(0, S.w).every(c => c === Z.FREI), 'Wiese ist frei');
+    if (s < 5) eq(Z.sanitize(clone(S)), S, 'gültig');
+  }
+});
+test('Schatzgräber: Schläge, Funde und Kraft', () => {
+  const S = mine(), c = Z.tent(S), full = S.power;
+  Z.act(S, 'runter');
+  eq([S.at, S.power], [S.w + c, full - 1], 'ein Schritt');
+  S.cells[S.at + 1] = Z.GOLD;
+  eq([Z.act(S, 'rechts').what, Z.act(S, 'rechts').what, Z.act(S, 'rechts')], ['schlag', 'schlag', { what: 'frei', find: Z.GOLD }], 'drei Schläge');
+  eq([S.money, S.points, S.power, S.at], [15, 15, full - 4, S.w + c], 'Fund, noch nicht hineingetreten');
+  S.cells[S.at - 1] = Z.GRUND;
+  eq([Z.act(S, 'links').what, S.power], ['wand', full - 4], 'Kreuzwürfel kosten nichts');
+  Z.act(S, 'hoch');
+  eq([S.power, S.day], [full, 2], 'am Zelt wieder voll');
+});
+test('Schatzgräber: Rückweg, Weg über freie Felder, Ende ohne Kraft', () => {
+  const S = mine(3), c = Z.tent(S);
+  eq(Z.path(S, 3 * S.w + c), [1, 2, 3].map(y => y * S.w + c), 'Weg nach unten');
+  eq(Z.path(S, 5 * S.w), null, 'durch Erde führt kein Weg');
+  for (let k = 0; k < 3; k++) Z.act(S, 'runter');
+  eq(Z.wayHome(S), 3, 'Rückweg');
+  S.power = 1; Z.act(S, 'hoch');
+  eq([S.status, Z.act(S, 'hoch')], ['verloren', null], 'aufgebraucht');
+  const T = mine(3); Z.act(T, 'runter'); T.power = 1; Z.act(T, 'hoch');
+  eq([T.status, T.power], ['laeuft', Z.maxPower(T)], 'mit dem letzten Schritt ans Zelt reicht');
+});
+test('Schatzgräber: einkaufen nur am Zelt, Karte zeigt eine Truhe, dritte Truhe gewinnt', () => {
+  const S = mine(3, { money: 200, points: 200 }), full = S.power;
+  ok(Z.buy(S, 'food') && S.power > full, 'mehr Kraft');
+  ok(Z.buy(S, 'pick') && S.pick === 2, 'bessere Hacke');
+  ok(!S.seen[16 * S.w] && Z.buy(S, 'map') && S.seen[16 * S.w], 'Karte');
+  Z.act(S, 'runter');
+  ok(!Z.buy(S, 'food'), 'nicht unterwegs');
+  S.chests = 2; S.cells = S.cells.map(c => (c === Z.TRUHE ? Z.ERDE : c)); S.cells[S.at + 1] = Z.TRUHE; S.power = 1;
+  Z.act(S, 'rechts');
+  eq(S.status, 'gewonnen', 'auch mit dem letzten Schlag');
+});
+test('Schatzgräber: gespeicherte Partie wird geprüft', () => {
+  const S = Z.create('mittel', makeRand(5)); for (let k = 0; k < 12; k++) Z.act(S, 'runter');
+  eq(Z.sanitize(clone(S)), S, 'gültig');
+  for (const bad of [null, {}, { ...S, cells: S.cells.map(() => 0) }, { ...S, power: 9999 }, { ...S, pick: 9 }, { ...S, money: S.points + 1 }, { ...S, at: S.w * S.h - 1 }, { ...S, chests: 2 }]) eq(Z.sanitize(bad), null, 'ungültig');
 });
 
 // ------------------------------------------------------------------ Rahmen

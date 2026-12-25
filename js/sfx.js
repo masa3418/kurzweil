@@ -10,6 +10,8 @@ const Sfx = (() => {
     fahne:    [[300, 0, .05, .12, 'square', 420]],
     karte:    [[240, 0, .05, .14, 'triangle', 150]],
     ablegen:  [[523, 0, .07, .10, 'triangle'], [784, .06, .1, .09, 'triangle']],
+    hacke:    [[190, 0, .05, .13, 'square', 85]],
+    fund:     [[660, 0, .06, .1, 'triangle'], [990, .05, .12, .1, 'triangle']],
     stein:    [[210, .12, .07, .16, 'triangle', 120]],
     happs:    [[330, 0, .05, .12, 'triangle', 520], [560, .05, .06, .1, 'triangle', 700]],
     notiz:    [[700, 0, .03, .06, 'sine']],

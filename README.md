@@ -1,16 +1,16 @@
 # Kurzweil
 
-Kleine Spiele für zwischendurch auf einer einzigen Seite: **Minenfeld**, **Solitär**, **Sudoku**, **Verdoppeln**, **Viererreihe**
-und **Schlange**.
+Kleine Spiele für zwischendurch auf einer einzigen Seite: **Minenfeld**, **Solitär**, **Sudoku**, **Verdoppeln**, **Viererreihe**,
+**Schlange**, **Farbcode**, **Paare finden** und **Schatzgräber**.
 
 Läuft komplett im Browser, ohne Installation, ohne Werbung und ohne externe Bibliotheken – online oder als einzelne Datei
 auch ganz ohne Internet. Grafik und Klänge werden im Programm erzeugt.
 
 *English:* a small collection of classic pastimes – minefield, solitaire, sudoku, a number-merging
-puzzle, four in a row against the computer and snake – on a single page. No installation,
+puzzle, four in a row against the computer, snake, a colour code, pairs and a treasure-digging game – on a single page. No installation,
 no ads, no external libraries. The games are available in English: use the language button at the top right of the overview.
 
-![Die Übersicht mit den sechs Spielen](docs/uebersicht.png)
+![Die Übersicht mit den neun Spielen](docs/uebersicht.png)
 
 ## Spielen
 
@@ -29,9 +29,17 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Verdoppeln** | 4×4 bis 2048, 3×3 bis 256, 5×5 bis 4096 | Gleiche Zahlen zusammenschieben, per Wischen oder Pfeiltasten. Nach dem Ziel geht es weiter, es zählt der Punkterekord |
 | **Viererreihe** | Leicht, Mittel, Schwer, zu zweit | Vier Steine in eine Reihe bringen – gegen den Computer oder an einem Gerät gegeneinander. Wer beginnt, wechselt |
 | **Schlange** | Gemütlich, Flott, Rasant | Fressen, wachsen, nirgends anstoßen. Pausiert von selbst, wenn du das Fenster wechselst |
+| **Farbcode** | 4 Plätze und 6 Farben ohne oder mit doppelten, 5 Plätze und 8 Farben | Die geheime Farbfolge knacken. Jede Farbe trägt ein eigenes Zeichen; Tipps schlagen eine Folge vor, die zu allen Antworten passt |
+| **Paare finden** | 8, 12 oder 18 Paare, zu zweit | Aufdecken, merken, wiederfinden, mit 18 gezeichneten Motiven |
+| **Schatzgräber** | Kleine, mittlere, große Welt | Durch eine Würfelwelt graben, Erz einsammeln, die Spitzhacke verbessern und drei Truhen finden, bevor die Kraft ausgeht. Jede Welt ist neu und lösbar |
 
 Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
 Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
+
+## Mehr Spiele
+
+- [Archipel](https://masa3418.github.io/archipel/) – rundenbasierte Strategie: Inseln erkunden, Städte erobern, Flotten bauen
+- [Rechtsdrall](https://masa3418.github.io/rechtsdrall/) – Geschicklichkeit: Die Kugel zieht immer nach rechts, bring sie trotzdem ins Ziel
 
 ## Aufbau
 
@@ -41,7 +49,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Deutsch und
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge (Web Audio) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
-| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/vier.js`, `js/schlange.js` | Oberfläche je Spiel |
+| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/vier.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js` | Oberfläche je Spiel |
 | `js/app.js` | Rahmen: Übersicht, Leiste, Spielzeit, Speichern, Dialoge, Einstellungen |
 | `manifest.webmanifest`, `sw.js` | Installierbare App für die Online-Fassung |
 | `tools/serve.js` | Lokaler Webserver nur für die Entwicklung (`node tools/serve.js .`) |
@@ -52,7 +60,8 @@ Wie ein weiteres Spiel dazukommt, steht in [CONTRIBUTING.md](CONTRIBUTING.md#ein
 
 ## Datenschutz
 
-- **Keine Cookies, kein Tracking, keine Analyse-Dienste, keine Inhalte von anderen Servern.**
+- **Keine Cookies, kein Tracking, keine Analyse-Dienste, keine Inhalte von anderen Servern.** Einzig die Verweise auf Archipel und Rechtsdrall
+  (als „online ↗“ gekennzeichnet) und auf den Quelltext öffnen auf Klick eine andere Seite.
 - Partien, Statistik und Einstellungen liegen nur in deinem Browser (localStorage). Unter **Einstellungen → Alles löschen**
   entfernst du sie wieder.
 - Die Online-Fassung liegt auf GitHub Pages. GitHub verarbeitet dabei technisch notwendige Daten wie die IP-Adresse, siehe

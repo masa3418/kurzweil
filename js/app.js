@@ -19,7 +19,7 @@
 // und kommt unten in GAMES. Von api bekommt das Spiel: started() beim ersten Zug, save() nach jedem weiteren, won(text),
 // lost(text), draw(), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, top() Rekord, restart(S), toast(text), sound(name), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
 // ---------------------------------------------------------------------------
-const GAMES = [Minen, Solitaer, Sudoku, Doppelt, Vier, Schlange];
+const GAMES = [Minen, Solitaer, Sudoku, Doppelt, Vier, Schlange, Farbcode, Paare, Schatz];
 const $ = id => document.getElementById(id);
 let game = null, S = null;       // laufendes Spiel und seine Partie (null = Übersicht)
 
@@ -76,6 +76,7 @@ const api = {
   top: () => Stats.of(game.id, S.level).top,
   finished(title, text, good = false) {
     const record = settle();
+    if (good && counts() && statsOf(game).includes('won')) Stats.count(game.id, S.level, 'won');
     save(); if (record || good) api.sound('gewonnen');
     showResult(record || good, record ? tt('Neuer Rekord!', 'New record!') : title, [text, fmtTime(S.t)].filter(Boolean).join(' · '));
   },
@@ -85,6 +86,10 @@ const api = {
   sound: name => Sfx.play(name),
   facts(list) { $('facts').innerHTML = list.map(([v, n]) => `<div class="fact">${esc(v)}<small>${esc(n)}</small></div>`).join(''); },
   tools(list) {
+    // Unverändert? Dann die Knöpfe stehen lassen – ein Klick während des Neuaufbaus ginge verloren
+    const now = JSON.stringify(list);
+    if ($('tools').dataset.now === now) { list.forEach((t, k) => { $('tools').children[k].onclick = t.run; }); return; }
+    $('tools').dataset.now = now;
     const el = $('tools'), focus = el.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     el.replaceChildren(...list.map(t => {
       const b = document.createElement('button');
