@@ -1,1 +1,58 @@
-# kurzweil
+# Kurzweil
+
+Kleine Spiele für zwischendurch: **Minenfeld**, **Solitär** und **Sudoku** auf einer einzigen Seite.
+
+Läuft komplett im Browser, ohne Installation, ohne Werbung und ohne externe Bibliotheken – online oder als einzelne Datei
+auch ganz ohne Internet. Grafik und Klänge werden im Programm erzeugt.
+
+*English:* a small collection of classic pastimes – minefield, solitaire and sudoku – on a single page. No installation,
+no ads, no external libraries. The games are available in English: use the language button at the top right of the overview.
+
+![Die Übersicht mit den drei Spielen Minenfeld, Solitär und Sudoku](docs/uebersicht.png)
+
+## Spielen
+
+- **Online:** https://masa3418.github.io/kurzweil/
+- **Offline:** Unter [Releases](https://github.com/masa3418/kurzweil/releases/latest) die Datei `kurzweil-offline.html`
+  herunterladen und doppelklicken.
+- **Aus dem Quelltext:** Repository herunterladen und `index.html` doppelklicken.
+
+## Die Spiele
+
+| Spiel | Stufen | Besonderheiten |
+|---|---|---|
+| **Minenfeld** | Leicht 9×9 mit 10 Minen, Mittel 16×16 mit 40, Schwer 30×16 mit 99 | Der erste Klick öffnet immer eine Fläche. Auf dem Handy setzt langes Drücken ein Fähnchen, das breite Feld dreht sich ins Hochformat |
+| **Solitär** (Klondike) | 1 oder 3 Karten ziehen | Karten antippen oder ziehen, unbegrenzt zurücknehmen, Tipps, dieselben Karten noch einmal spielen, fertige Partien von selbst ablegen |
+| **Sudoku** | Leicht, Mittel, Schwer | Jedes Rätsel ist neu, eindeutig und ohne Raten lösbar. Notizen, die sich selbst aufräumen; Tipps mit Begründung |
+
+Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
+Bestzeit (unter **Spielregeln**). Hell und dunkel, Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Seite, Stile, Symbole |
+| `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
+| `js/sfx.js` | Klänge (Web Audio) |
+| `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
+| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js` | Oberfläche je Spiel |
+| `js/app.js` | Rahmen: Übersicht, Leiste, Spielzeit, Speichern, Dialoge, Einstellungen |
+| `manifest.webmanifest`, `sw.js` | Installierbare App für die Online-Fassung |
+| `tools/serve.js` | Lokaler Webserver nur für die Entwicklung (`node tools/serve.js .`) |
+| `tools/test.js` | Automatische Regeltests (`node tools/test.js`) |
+| `tools/pack.js` | Verpackt die Offline-Fassung für einen Release (läuft automatisch auf GitHub) |
+
+Wie ein weiteres Spiel dazukommt, steht in [CONTRIBUTING.md](CONTRIBUTING.md#ein-neues-spiel-hinzufügen).
+
+## Datenschutz
+
+- **Keine Cookies, kein Tracking, keine Analyse-Dienste, keine Inhalte von anderen Servern.**
+- Partien, Statistik und Einstellungen liegen nur in deinem Browser (localStorage). Unter **Einstellungen → Alles löschen**
+  entfernst du sie wieder.
+- Die Online-Fassung liegt auf GitHub Pages. GitHub verarbeitet dabei technisch notwendige Daten wie die IP-Adresse, siehe
+  [Datenschutzerklärung von GitHub](https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement).
+
+## Lizenz
+
+[MIT](LICENSE)

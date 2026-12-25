@@ -1,0 +1,32 @@
+name: Fehler melden / Report a bug
+description: Etwas funktioniert nicht wie erwartet. / Something doesn't work as expected.
+title: "[Fehler] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: spiel
+    attributes:
+      label: Welches Spiel? / Which game?
+      options:
+        - Minenfeld / Minefield
+        - Solitär / Solitaire
+        - Sudoku
+        - Übersicht, Einstellungen, Sonstiges – Overview, settings, other
+    validations:
+      required: true
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert, und was hättest du erwartet? / What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Wie lässt sich der Fehler nachstellen? / How can it be reproduced?
+      description: Schritt für Schritt, gern mit Screenshot. / Step by step, a screenshot helps.
+  - type: input
+    id: browser
+    attributes:
+      label: Gerät und Browser / Device and browser
+      placeholder: "z. B. / e.g. Android, Chrome"

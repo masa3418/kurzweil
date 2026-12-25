@@ -1,0 +1,64 @@
+# Mitmachen bei Kurzweil
+
+*[English version below](#contributing-in-english)*
+
+Schön, dass du helfen möchtest! Kurzweil ist ein kleines Hobbyprojekt – jede Rückmeldung zählt, auch ohne eine Zeile Code.
+Bitte beachte den [Verhaltenskodex](CODE_OF_CONDUCT.md).
+
+**Ohne Programmieren:** Fehler und Ideen (auch für neue Spiele) unter
+[Issues → New issue](https://github.com/masa3418/kurzweil/issues/new/choose). Sicherheitslücken bitte wie in
+[SECURITY.md](SECURITY.md) beschrieben melden.
+
+## Loslegen
+
+Repository klonen, `index.html` öffnen – fertig. Bequemer für die Entwicklung ist ein lokaler Server:
+
+```bash
+node tools/serve.js .
+```
+
+Danach http://localhost:8765 öffnen. Vor einem Pull Request die Tests laufen lassen:
+
+```bash
+node tools/test.js
+```
+
+## Grundsätze
+
+- **Keine Abhängigkeiten, kein Build-Schritt.** Reines HTML, CSS und JavaScript mit klassischen `<script>`-Tags, damit alles per
+  Doppelklick auf `index.html` läuft.
+- **Keine Bild- oder Audiodateien.** Grafik und Klänge entstehen im Code.
+- **Zweisprachig:** jeden sichtbaren Text als `tt('deutsch', 'english')` bzw. mit `data-en="…"` in `index.html`.
+- **Regeln und Oberfläche getrennt:** Regeln in `js/<spiel>-regeln.js`, ohne Zugriff auf die Seite und mit Tests in `tools/test.js`.
+- **Eigenständig:** Spielideen sind frei, aber keine Namen, Grafiken oder Klänge anderer Programme übernehmen.
+- **Gespeichertes nie ungeprüft verwenden:** neue Felder einer Partie in `sanitize` des Spiels aufnehmen.
+- Deutsch in Kommentaren und Commit-Nachrichten; 2 Leerzeichen Einrückung, Semikolons, einfache Anführungszeichen.
+
+## Ein neues Spiel hinzufügen
+
+1. `js/<spiel>-regeln.js` mit den Regeln anlegen und in `tools/test.js` prüfen.
+2. `js/<spiel>.js` mit der Oberfläche anlegen. Was das Spielobjekt können muss, steht am Anfang von `js/app.js`.
+3. Das Objekt in `GAMES` (`js/app.js`) eintragen, dazu eine Farbe `--<spiel>` für hell und dunkel in `index.html`.
+4. Beide Skripte in `index.html` und in `CORE` (`sw.js`) eintragen – ein Test prüft das.
+5. README und CHANGELOG ergänzen.
+
+Übersicht, Speichern, Uhr, Statistik, Stufenwahl und Ergebnisfenster kommen vom Rahmen.
+
+## Releases
+
+`VERSION` in `js/data.js` erhöhen, in `CHANGELOG.md` einen Abschnitt `## X.Y.Z` ergänzen, committen und das Tag `vX.Y.Z` pushen.
+GitHub baut daraus die Offline-Fassung und legt den Release an.
+
+Mit deinem Beitrag erklärst du dich einverstanden, dass er unter der [MIT-Lizenz](LICENSE) veröffentlicht wird.
+
+---
+
+## Contributing in English
+
+Thanks for wanting to help! Report bugs and ideas under
+[Issues → New issue](https://github.com/masa3418/kurzweil/issues/new/choose); English is welcome.
+
+To work on the code, clone the repository and open `index.html`, or run `node tools/serve.js .`. Before a pull request, run
+`node tools/test.js`. No dependencies, no build step, no image or audio files; every visible text in German and English
+(`tt('deutsch', 'english')`). Rules live in `js/<game>-regeln.js` without touching the page, the interface in `js/<game>.js`;
+the top of `js/app.js` describes what a new game has to provide. By contributing you agree to the [MIT license](LICENSE).

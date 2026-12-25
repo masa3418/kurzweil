@@ -1,0 +1,38 @@
+# Kurzweil – Hinweise für Claude
+
+Sammlung kleiner Browserspiele auf einer Seite, technisch nach dem Vorbild von https://github.com/masa3418/archipel.
+Repository: https://github.com/masa3418/kurzweil · Online: https://masa3418.github.io/kurzweil/ (GitHub Pages aus `main`, Root-Ordner).
+
+## Zusammenarbeit
+
+- Sprache: **Deutsch** – im Gespräch, in Kommentaren und Commit-Nachrichten. Die Spiele selbst sind zweisprachig (Deutsch/Englisch).
+- Verständlich über das Ergebnis berichten, ohne Code-Fachjargon. Änderungen vorher im Browser prüfen.
+- Neue Version nur auf Wunsch (Ablauf: [CONTRIBUTING.md](CONTRIBUTING.md#releases)).
+
+## Grundsätze
+
+Stehen in [CONTRIBUTING.md](CONTRIBUTING.md): keine Abhängigkeiten, kein Build, läuft per Doppelklick (`file://`), keine Bild- oder
+Audiodateien (Ausnahmen: `favicon.svg`, `docs/uebersicht.png` fürs README), Regeln getrennt von der Oberfläche, eigene Namen und Grafik.
+Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt der Kopf von `js/app.js`.
+
+## Wichtige Zusammenhänge
+
+- **Gemeinsamer Speicher:** Auf `masa3418.github.io` teilen sich Kurzweil und Archipel localStorage und Cache. Schlüssel nur über
+  `Store` (Vorsilbe `kurzweil-`), Caches ebenso benennen, nie Fremdes löschen.
+- **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `sfx.js`, Regeln, Spiele, `app.js`.
+  Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
+- **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
+  Ändert sich der Aufbau unverträglich: `v` erhöhen, `sanitize` verwirft dann alte Partien.
+- **Statistik:** „gespielt“ zählt beim ersten Zug (`api.started()`), nicht beim Öffnen.
+- **Texte** werden beim Laden festgelegt; ein Sprachwechsel lädt die Seite neu.
+- **Sudoku:** Der Generator nimmt Zahlen weg, solange der Logiklöser das Rätsel schafft. Das garantiert Eindeutigkeit und Lösbarkeit ohne
+  Raten – den Löser deshalb nie durch Ausprobieren ergänzen.
+- **Solitär:** Der Platz des Stapels gilt in `onDown` immer als „ziehen“, weil dort beim schnellen Tippen noch die vorige Karte fliegt.
+  Die Leertaste zieht immer; Karten spielt man mit Enter (eine angeklickte Karte behält den Fokus).
+- **Tipps im Solitär** dürfen nicht im Kreis laufen (Test) – neue Zugarten in `hint` nur, wenn sie die Partie voranbringen.
+
+## Testen
+
+- `node tools/test.js` – Regeln, Speicherprüfung, Dateilisten. `node tools/pack.js` – Offline-Fassung nach `dist/`.
+- Oberfläche von Hand oder mit Playwright im Browser prüfen: `node tools/serve.js .`, dann http://localhost:8765. `S` (Partie) und `game`
+  sind in der Konsole erreichbar. Immer auch Handybreite (390 px), dunkel und Englisch ansehen.

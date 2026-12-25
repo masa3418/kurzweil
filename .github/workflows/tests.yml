@@ -1,0 +1,26 @@
+# Prüft bei jedem Push auf main und bei Pull Requests die Syntax aller Skripte, die Spielregeln und die Offline-Verpackung.
+# Die Online-Fassung (GitHub Pages) wird davon nicht aufgehalten – sie baut unabhängig aus main.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Syntax prüfen
+        run: for f in js/*.js tools/*.js sw.js; do node --check "$f" || exit 1; done
+
+      - name: Regeln testen
+        run: node tools/test.js
+
+      - name: Offline-Fassung bauen
+        run: node tools/pack.js
