@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Kurzweil",
   "short_name": "Kurzweil",
-  "description": "Kleine Spiele für zwischendurch: Minenfeld, Solitär, Sudoku, Verdoppeln, Viererreihe und Schlange.",
+  "description": "Kleine Spiele für zwischendurch: Minenfeld, Solitär, Sudoku, Verdoppeln, Viererreihe, Schlange, Farbcode, Paare finden und Schatzgräber.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kurzweil</title>
-<meta name="description" content="Kleine Spiele für zwischendurch: Minenfeld, Solitär, Sudoku, Verdoppeln, Viererreihe und Schlange – im Browser, ohne Installation, ohne Werbung.">
+<meta name="description" content="Kleine Spiele für zwischendurch: Minenfeld, Solitär, Sudoku, Verdoppeln, Viererreihe, Schlange, Farbcode, Paare finden und Schatzgräber – im Browser, ohne Installation, ohne Werbung.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e6ecee">
@@ -12,7 +12,7 @@
   :root {
     color-scheme: light;
     --bg: #e6ecee; --panel: #ffffff; --panel2: #f1f5f6; --line: #c9d4d8; --text: #15252d; --muted: #526670;
-    --minen: #bd4316; --solitaer: #14724a; --sudoku: #3450bd; --doppelt: #8a3a9c; --vier: #8a5600; --schlange: #0d7378; --accent: #15252d; --on-accent: #ffffff;
+    --minen: #bd4316; --solitaer: #14724a; --sudoku: #3450bd; --doppelt: #8a3a9c; --vier: #8a5600; --schlange: #0d7378; --farbcode: #b02a5c; --paare: #4a5a12; --schatz: #8f4a1c; --accent: #15252d; --on-accent: #ffffff;
     --bad: #c22b2b; --shadow: 0 1px 2px rgba(20,40,50,.12), 0 6px 18px rgba(20,40,50,.08);
     --closed: #a9bcc4; --closed-hi: #c3d1d7; --closed-lo: #8199a3; --open: #edf2f3;
     --n1: #2456c9; --n2: #1c7a3c; --n3: #c5281f; --n4: #5b2a9d; --n5: #8c4a10; --n6: #0d7378; --n7: #15252d; --n8: #63717a;
@@ -20,11 +20,12 @@
     --sel: #b9cbff; --peer: #e4eaf8; --same: #cddafd; --hint: #ffe08a;
     --tray: #cbbbd8; --hole: #dbd0e4; --rack: #35708a; --rack2: #27566b; --p1: #f5b82e; --p2: #7a3a94;
     --meadow: #dcefe4; --meadow2: #cfe7da; --snake: #0f8086; --snake2: #58bfc0; --food: #d8432f; --stem: #6b4a1e;
+    --rose: #ecc9d6; --cover: #6d7f2a; --cover2: #dfe6bd;
   }
   html[data-theme=dark] {
     color-scheme: dark;
     --bg: #10191e; --panel: #19252c; --panel2: #22313a; --line: #33464f; --text: #e6eef1; --muted: #9aafb8;
-    --minen: #ff8a5c; --solitaer: #52c795; --sudoku: #9db1ff; --doppelt: #d79be6; --vier: #f2b53f; --schlange: #5cd3d6; --accent: #e6eef1; --on-accent: #10191e;
+    --minen: #ff8a5c; --solitaer: #52c795; --sudoku: #9db1ff; --doppelt: #d79be6; --vier: #f2b53f; --schlange: #5cd3d6; --farbcode: #ff8fb4; --paare: #bfd35c; --schatz: #f0a56a; --accent: #e6eef1; --on-accent: #10191e;
     --bad: #ff7b74; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
     --closed: #3e5560; --closed-hi: #526c78; --closed-lo: #2a3c45; --open: #19252c;
     --n1: #8db0ff; --n2: #6fd08d; --n3: #ff8a80; --n4: #c9a0ff; --n5: #f0ac6c; --n6: #5cd3d6; --n7: #e6eef1; --n8: #9aafb8;
@@ -32,6 +33,7 @@
     --sel: #3f56a3; --peer: #202d3c; --same: #2f4079; --hint: #7a5f14;
     --tray: #2c2338; --hole: #3a2f49; --rack: #2b586d; --rack2: #1d3f50; --p1: #f5b82e; --p2: #a55cc2;
     --meadow: #182a28; --meadow2: #1d3330; --snake: #35b3b6; --snake2: #126a6e; --food: #ff6b55; --stem: #c79a5a;
+    --rose: #43202e; --cover: #5f7024; --cover2: #283012;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -70,6 +72,14 @@
   .tile .ds { color: var(--muted); font-size: 15px; }
   .tile .st { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .tile .go { color: var(--c); font-weight: 700; }
+  #more { font-size: 20px; margin: 36px 0 12px; }
+  #links { display: grid; grid-template-columns: repeat(auto-fit, minmax(272px, 1fr)); gap: 14px 18px; }
+  #links a { display: flex; align-items: center; gap: 14px; padding: 13px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--text); text-decoration: none; }
+  #links a:hover { border-color: var(--muted); }
+  #links svg { width: 50px; height: 50px; flex: none; }
+  #links strong { font-size: 17px; }
+  #links em { font-style: normal; font-size: 13px; color: var(--muted); margin-left: 4px; }
+  #links small { display: block; font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 1px; }
   #home footer { margin-top: 30px; font-size: 14px; color: var(--muted); }
   #home footer a { color: inherit; }
 
@@ -83,6 +93,7 @@
   @media (max-width: 480px) {
     #bar { gap: 4px; padding: 8px 6px 4px; } #bar .fact { min-width: 42px; font-size: 16px; padding: 0 1px; }
     #bar button { padding: 6px 8px; } #bar select { padding: 6px 2px; max-width: 88px; }
+    #play[data-game=schatz] #bar { gap: 3px; } #play[data-game=schatz] #bar select { max-width: 74px; }
     /* Im Spiel zählt der Platz: Sprache wechselt man in der Übersicht */
     body:has(#play:not([hidden])) #bLang, body:has(#play:not([hidden])) #brandText, body:has(#play:not([hidden])) .sep { display: none; }
   }
@@ -207,6 +218,57 @@
   .sl canvas { border-radius: 10px; border: 3px solid var(--schlange); box-sizing: content-box; }
   .sl .note { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%); width: max-content; max-width: 86%; padding: 11px 17px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 16px; line-height: 1.35; text-align: center; pointer-events: none; }
 
+  /* ---------------------------------------------------------------- Farbcode */
+  .fc { margin: auto; display: flex; gap: 26px; align-items: center; user-select: none; -webkit-user-select: none; }
+  .fc .rows { display: grid; gap: 3px; }
+  .fc .row { display: flex; align-items: center; gap: 6px; padding: 1px 8px 1px 2px; border-radius: calc(var(--s) * .5); }
+  .fc .row.now { background: var(--panel); box-shadow: 0 0 0 2px var(--farbcode); }
+  .fc .row.free:not(.now) { opacity: .55; }
+  .fc .no { width: 24px; text-align: right; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fc .peg { width: var(--s); height: var(--s); min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--line); background: var(--panel2); display: grid; place-items: center; color: var(--muted); font-weight: 700; }
+  .fc .peg:has(svg) { border-color: transparent; background: none; }
+  .fc .peg svg { width: 100%; height: 100%; display: block; }
+  .fc .peg.sel { box-shadow: 0 0 0 3px var(--farbcode); }
+  .fc .code { padding-bottom: 5px; }
+  .fc .pins { display: grid; grid-template-columns: repeat(var(--pins), 13px); gap: 3px; width: calc(var(--pins) * 16px - 3px); margin-left: 6px; }
+  .fc .pins i { width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid var(--line); }
+  .fc .pins .voll { background: var(--text); border-color: var(--text); } .fc .pins .halb { border-color: var(--text); }
+  .fc .side { display: grid; gap: 14px; width: 224px; }
+  .fc .pal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .fc .pal button { padding: 6px; display: grid; justify-items: center; gap: 2px; }
+  .fc .pal svg { width: 42px; height: 42px; display: block; }
+  .fc .pal small { font-size: 12px; line-height: 1; color: var(--muted); }
+  .fc .pal .used { opacity: .4; }
+  .fc .side > button { min-height: 48px; }
+  .fc.tall { flex-direction: column; gap: 10px; }
+  .fc.tall .side { width: min(calc(100vw - 20px), 420px); gap: 8px; }
+  .fc.tall .pal { grid-template-columns: repeat(auto-fit, minmax(38px, 1fr)); gap: 5px; }
+  .fc.tall .pal button { padding: 4px 0; } .fc.tall .pal svg { width: 34px; height: 34px; } .fc.tall .pal small { display: none; }
+
+  /* ---------------------------------------------------------------- Paare finden */
+  .pa { margin: auto; display: grid; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .pa button { width: var(--s); height: var(--s); min-height: 0; padding: 0; border: 0; background: none; border-radius: 12%; perspective: 600px; }
+  .pa .in { display: block; position: relative; width: 100%; height: 100%; border-radius: inherit; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .25s; }
+  .pa .up .in { transform: none; }
+  .pa .front, .pa .back { position: absolute; inset: 0; border-radius: inherit; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .pa .front { background: #fbfcf6; display: grid; place-items: center; }
+  .pa .front svg { width: 72%; height: 72%; }
+  .pa .back { transform: rotateY(180deg); background: var(--cover) radial-gradient(circle at 50% 50%, transparent 0 17%, rgba(255,255,255,.5) 18% 21%, transparent 22% 31%, rgba(255,255,255,.28) 32% 34%, transparent 35%); }
+  .pa button:hover .back { filter: brightness(1.12); }
+  .pa .found { cursor: default; } .pa .found .front { opacity: .62; box-shadow: none; }
+  .pa .f1 .front, .pa .f2 .front { opacity: .8; } .pa .f1 .front { box-shadow: 0 0 0 4px var(--p1); } .pa .f2 .front { box-shadow: 0 0 0 4px var(--p2); }
+
+  /* ---------------------------------------------------------------- Schatzgräber */
+  .sg { margin: auto; display: grid; gap: 8px; justify-items: center; }
+  .sg canvas { display: block; border-radius: 10px; touch-action: none; cursor: pointer; box-shadow: 0 0 0 3px var(--line); }
+  .sg.low canvas { box-shadow: 0 0 0 4px var(--bad); }
+  .sg .shop { width: var(--w); display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 6px; align-items: stretch; }
+  .sg .shop button, .sg .money { padding: 5px 6px; line-height: 1.2; font-size: 14px; text-align: center; min-width: 0; }
+  .sg .shop b { display: block; font-weight: 650; overflow-wrap: anywhere; } .sg .money b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .sg .shop button:disabled { opacity: .72; }
+  .sg .shop small { font-size: 12.5px; color: var(--muted); }
+  .sg .shop button:not(:disabled) { border-color: var(--schatz); box-shadow: 0 0 0 1px var(--schatz); }
+
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 <script src="js/data.js"></script>
@@ -224,6 +286,7 @@
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
   <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 6h11v12H9l-5.5-6zM12 9.5l5 5M17 9.5l-5 5"/></symbol>
   <symbol id="i-end" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 4 3 20h18zM12 11l-4 9M12 11l4 9"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
   <!-- Minenfeld -->
@@ -253,6 +316,15 @@
   <h2 data-en="Little games for in between">Kleine Spiele für zwischendurch</h2>
   <p class="lead" data-en="Pick one and start. Your game is saved automatically, so you can stop at any time and pick up where you left off.">Such dir eins aus und leg los. Deine Partie wird laufend gespeichert – du kannst jederzeit aufhören und später weiterspielen.</p>
   <div id="tiles"></div>
+  <h3 id="more" data-en="More games by the same author">Mehr Spiele vom selben Autor</h3>
+  <div id="links">
+    <a href="https://masa3418.github.io/archipel/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="14" fill="#2f78ae"/><path d="M12 44c-2-9 6-16 14-17 3-6 12-8 18-3 7 1 11 8 9 15-2 7-10 9-17 8-7 2-16 3-21-1-2-1-3-1-3-2z" fill="#e2d39a"/><path d="M16 42c-1-7 6-12 12-13 3-5 10-6 15-2 6 1 8 7 7 11-2 5-8 6-14 6-6 1-13 2-17-1z" fill="#5f9d48"/><path d="M40 16h2.5v22H40z" fill="#2b2b2b"/><path d="m42.5 16.5 13 4-13 4.5z" fill="#fff"/></svg>
+      <span><strong>Archipel</strong> <em>online ↗</em><small data-en="Turn-based strategy: explore islands, capture cities, build fleets.">Rundenbasierte Strategie: Inseln erkunden, Städte erobern, Flotten bauen.</small></span></a>
+    <a href="https://masa3418.github.io/rechtsdrall/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="14" fill="#5b3a22"/><path d="M20 53C16 34 22 20 42 17" fill="none" stroke="#f3e6d2" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 8"/><circle cx="20" cy="47" r="9" fill="#e0452f"/><circle cx="17" cy="44" r="2.5" fill="#fff" opacity=".7"/><circle cx="47" cy="17" r="8" fill="none" stroke="#7fd08a" stroke-width="4"/></svg>
+      <span><strong>Rechtsdrall</strong> <em>online ↗</em><small data-en="A game of skill: the ball always pulls to the right. Get it to the goal anyway.">Geschicklichkeit: Die Kugel zieht immer nach rechts. Bring sie trotzdem ins Ziel.</small></span></a>
+  </div>
   <footer data-en="No ads, no tracking, no account. Everything stays in your browser.">Ohne Werbung, ohne Tracking, ohne Konto. Alles bleibt in deinem Browser.</footer>
 </div></main>
 
@@ -273,12 +345,18 @@
 <script src="js/doppelt-regeln.js"></script>
 <script src="js/vier-regeln.js"></script>
 <script src="js/schlange-regeln.js"></script>
+<script src="js/farbcode-regeln.js"></script>
+<script src="js/paare-regeln.js"></script>
+<script src="js/schatz-regeln.js"></script>
 <script src="js/minen.js"></script>
 <script src="js/solitaer.js"></script>
 <script src="js/sudoku.js"></script>
 <script src="js/doppelt.js"></script>
 <script src="js/vier.js"></script>
 <script src="js/schlange.js"></script>
+<script src="js/farbcode.js"></script>
+<script src="js/paare.js"></script>
+<script src="js/schatz.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
