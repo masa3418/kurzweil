@@ -426,7 +426,7 @@ test('Schatzgräber: gespeicherte Partie wird geprüft', () => {
 // ------------------------------------------------------------------ Worträtsel
 test('Wortlisten: Form, keine doppelten, Frage verrät das Wort nicht', () => {
   for (const [lang, list] of Object.entries(WOERTER)) {
-    ok(list.size > 340, `genug Wörter (${lang}: ${list.size})`);
+    ok(list.size > 850, `genug Wörter (${lang}: ${list.size})`);
     for (const [w, q] of list) { ok(/^[A-Z]{3,11}$/.test(w), 'Form: ' + w); ok(q && q.length < 60 && !new RegExp('\\b' + w + '\\b', 'i').test(q), 'Frage: ' + w); }
     eq((read('js/woerter.js').split(`const ${lang} = \``)[1].split('`')[0].trim().split('\n')).length, list.size, 'kein Wort doppelt ' + lang);
   }
