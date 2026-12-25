@@ -1,16 +1,17 @@
 # Kurzweil
 
 Kleine Spiele für zwischendurch auf einer einzigen Seite: **Minenfeld**, **Solitär**, **Sudoku**, **Verdoppeln**, **Viererreihe**,
-**Schlange**, **Farbcode**, **Paare finden** und **Schatzgräber**.
+**Schlange**, **Farbcode**, **Paare finden**, **Schatzgräber**, **Kreuzworträtsel**, **Wörtergitter** und **Lichtermeer**.
 
 Läuft komplett im Browser, ohne Installation, ohne Werbung und ohne externe Bibliotheken – online oder als einzelne Datei
 auch ganz ohne Internet. Grafik und Klänge werden im Programm erzeugt.
 
 *English:* a small collection of classic pastimes – minefield, solitaire, sudoku, a number-merging
-puzzle, four in a row against the computer, snake, a colour code, pairs and a treasure-digging game – on a single page. No installation,
+puzzle, four in a row against the computer, snake, a colour code, pairs, a treasure-digging game,
+two word puzzles and an incremental game – on a single page. No installation,
 no ads, no external libraries. The games are available in English: use the language button at the top right of the overview.
 
-![Die Übersicht mit den neun Spielen](docs/uebersicht.png)
+![Die Übersicht mit den zwölf Spielen](docs/uebersicht.png)
 
 ## Spielen
 
@@ -32,6 +33,9 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Farbcode** | 4 Plätze und 6 Farben ohne oder mit doppelten, 5 Plätze und 8 Farben | Die geheime Farbfolge knacken. Jede Farbe trägt ein eigenes Zeichen; Tipps schlagen eine Folge vor, die zu allen Antworten passt |
 | **Paare finden** | 8, 12 oder 18 Paare, zu zweit | Aufdecken, merken, wiederfinden, mit 18 gezeichneten Motiven |
 | **Schatzgräber** | Kleine, mittlere, große Welt | Durch eine Würfelwelt graben, Erz einsammeln, die Spitzhacke verbessern und drei Truhen finden, bevor die Kraft ausgeht. Jede Welt ist neu und lösbar |
+| **Kreuzworträtsel** | Klein, Mittel, Groß | Jedes Mal ein neues Rätsel aus rund 400 deutschen oder 360 englischen Wörtern mit eigenen Fragen; auf dem Handy mit eigener Tastatur |
+| **Wörtergitter** | Klein, Mittel, Groß | Alle Wörter sind bekannt, nur ihre Plätze nicht. Jedes Rätsel hat genau eine Lösung |
+| **Lichtermeer** | Kurz (etwa 15 min), Lang (etwa 40 min) | Aufbauspiel in drei Abschnitten: von der handgezogenen Kerze über das erleuchtete Land bis zum Sternenhimmel |
 
 Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
 Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
@@ -49,7 +53,8 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Deutsch und
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge (Web Audio) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
-| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/vier.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js` | Oberfläche je Spiel |
+| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/vier.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
+| `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
 | `js/app.js` | Rahmen: Übersicht, Leiste, Spielzeit, Speichern, Dialoge, Einstellungen |
 | `manifest.webmanifest`, `sw.js` | Installierbare App für die Online-Fassung |
 | `tools/serve.js` | Lokaler Webserver nur für die Entwicklung (`node tools/serve.js .`) |

@@ -8,10 +8,12 @@ const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const store = new Map([['kurzweil-lang', '"de"']]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: k => { store.delete(k); } };
-for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'vier-regeln', 'schlange-regeln', 'farbcode-regeln', 'paare-regeln', 'schatz-regeln']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
+for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'vier-regeln', 'schlange-regeln', 'farbcode-regeln', 'paare-regeln', 'schatz-regeln',
+  'woerter', 'wortnetz', 'kreuzwort-regeln', 'gitter-regeln', 'licht-regeln']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
 // const auf oberster Ebene eines Skripts landet nicht in globalThis – deshalb hier abholen
-const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, VierRegeln: V, SchlangeRegeln: G, FarbcodeRegeln: F, PaareRegeln: P, SchatzRegeln: Z } =
-  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, VierRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln })');
+const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, VierRegeln: V, SchlangeRegeln: G, FarbcodeRegeln: F, PaareRegeln: P, SchatzRegeln: Z,
+  WOERTER, Wortnetz: N, KreuzwortRegeln: X, GitterRegeln: W, LichtRegeln: L } =
+  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, VierRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln, WOERTER, Wortnetz, KreuzwortRegeln, GitterRegeln, LichtRegeln })');
 
 const only = (process.argv[2] || '').toLowerCase();
 let passed = 0, failed = 0;
@@ -419,6 +421,92 @@ test('Schatzgräber: gespeicherte Partie wird geprüft', () => {
   const S = Z.create('mittel', makeRand(5)); for (let k = 0; k < 12; k++) Z.act(S, 'runter');
   eq(Z.sanitize(clone(S)), S, 'gültig');
   for (const bad of [null, {}, { ...S, cells: S.cells.map(() => 0) }, { ...S, power: 9999 }, { ...S, pick: 9 }, { ...S, money: S.points + 1 }, { ...S, at: S.w * S.h - 1 }, { ...S, chests: 2 }]) eq(Z.sanitize(bad), null, 'ungültig');
+});
+
+// ------------------------------------------------------------------ Worträtsel
+test('Wortlisten: Form, keine doppelten, Frage verrät das Wort nicht', () => {
+  for (const [lang, list] of Object.entries(WOERTER)) {
+    ok(list.size > 340, `genug Wörter (${lang}: ${list.size})`);
+    for (const [w, q] of list) { ok(/^[A-Z]{3,11}$/.test(w), 'Form: ' + w); ok(q && q.length < 60 && !new RegExp('\\b' + w + '\\b', 'i').test(q), 'Frage: ' + w); }
+    eq((read('js/woerter.js').split(`const ${lang} = \``)[1].split('`')[0].trim().split('\n')).length, list.size, 'kein Wort doppelt ' + lang);
+  }
+});
+test('Wortnetz: alles hängt zusammen, und jede Buchstabenfolge ist ein Wort', () => {
+  for (const lang of ['de', 'en']) for (let s = 0; s < 8; s++) {
+    const net = N.build([...WOERTER[lang].keys()], 11, 16, makeRand(s)), g = N.letters(net), own = new Set(net.slots.map(k => k.word));
+    ok(net.slots.length >= 10 && N.valid(net, WOERTER[lang], 11), 'gültig');
+    const rows = [...Array(net.h).keys()].map(y => g.slice(y * net.w, (y + 1) * net.w)), columns = [...Array(net.w).keys()].map(x => rows.map(r => r[x]));
+    const runs = [...rows, ...columns].flatMap(r => r.map(c => c || ' ').join('').split(/ +/)).filter(r => r.length > 1);
+    eq(runs.sort(), [...own].sort(), 'Folgen = Wörter');
+    const seen = new Set([net.slots[0]]);     // von Wort zu Wort über Kreuzungen
+    for (const a of seen) for (const b of net.slots) if (!seen.has(b) && N.cellsOf(net, a).some(i => N.cellsOf(net, b).includes(i))) seen.add(b);
+    eq(seen.size, net.slots.length, 'zusammenhängend');
+  }
+});
+test('Kreuzworträtsel: eintragen, prüfen, verraten, gewinnen', () => {
+  const S = X.create('klein', makeRand(1), 'de'), g = N.letters(S.net), i = g.findIndex(c => c), wrong = g[i] === 'A' ? 'B' : 'A';
+  ok(!X.put(S, g.indexOf(''), 'A') && !X.put(S, i, 'ä') && !X.put(S, i, 'AB'), 'nur ein Buchstabe, nur auf Feldern');
+  X.put(S, i, wrong);
+  eq(X.wrong(S), [i], 'Fehler gefunden');
+  ok(X.help(S, i) && !X.put(S, i, wrong), 'verratene Buchstaben bleiben');
+  eq(X.sanitize(clone(S)), S, 'gültig');
+  g.forEach((c, k) => { if (c) X.put(S, k, c); });
+  eq(S.status, 'gewonnen', 'gelöst');
+  const nums = X.numbers(S.net);
+  eq([Math.min(...nums), nums.length], [1, S.net.slots.length], 'Nummern');
+  for (const bad of [null, {}, { ...S, lang: 'constructor' }, { ...S, val: S.val.map(() => '<b>') }, { ...S, net: { ...S.net, slots: [] } }, { ...S, net: { ...S.net, w: 99 } }, { ...S, net: { ...S.net, slots: S.net.slots.map(s => ({ ...s, word: 'XXX' })) } }]) eq(X.sanitize(bad), null, 'ungültig');
+});
+test('Wörtergitter: genau eine Lösung; setzen, umziehen, Tipp', () => {
+  for (const lang of ['de', 'en']) for (const level of Object.keys(W.LEVELS)) for (let s = 0; s < 4; s++) {
+    const S = W.create(level, makeRand(s), lang);
+    eq(N.arrangements(S.net, S.given), 1, 'eindeutig');
+    ok(W.put(S, S.given[0], S.net.slots[0].word) === null, 'vorgegebenes Wort bleibt');
+    for (let k = 0; S.status !== 'gewonnen'; k++) { ok(k < 60, 'Tipps kommen ans Ziel'); W.hint(S); }
+    eq(S.place, S.net.slots.map(k => k.word), 'gelöst');
+  }
+  const S = W.create('mittel', makeRand(7), 'de'), n = S.place.findIndex(p => !p), word = S.net.slots[n].word;
+  const other = S.net.slots.findIndex((s, k) => k !== n && !S.place[k] && s.word.length !== word.length);
+  eq([W.put(S, other, word), W.put(S, n, word), S.place[n]], ['nein', 'ok', word], 'falsche Länge passt nicht');
+  eq(W.sanitize(clone(S)), S, 'gültig');
+  ok(W.take(S, n) && !S.place[n], 'herausnehmen');
+  for (const bad of [null, {}, { ...S, given: [] }, { ...S, place: S.place.map(() => word) }, { ...S, place: [1] }]) eq(W.sanitize(bad), null, 'ungültig');
+});
+
+// ------------------------------------------------------------------ Lichtermeer
+// Einfacher Testspieler: handelt jede Sekunde, hält den Preis im Blick
+function shine(level) {
+  const S = L.create(level), speed = L.LEVELS[level].speed;
+  let sec = 0;
+  L.pull(S);
+  for (; S.status === 'laeuft' && sec < 9000; sec++) {
+    L.tick(S, 1);
+    if (S.phase === 1) {
+      if (S.machine < 8) for (let k = 0; k < 3; k++) L.pull(S);
+      if (S.wax < Math.max(200, L.makeRate(S) * 10 * speed)) L.buyWax(S);
+      if (S.stock > L.makeRate(S) * 6 + 20) L.setPrice(S, S.price - 1); else if (S.stock < L.makeRate(S) * 1.5 + 3) L.setPrice(S, S.price + 1);
+      if (S.money > L.waxCost(S) * 2) { if (S.stock > 50) L.buy(S, 'ads'); L.buy(S, 'machine'); }
+    } else if (S.phase === 2) L.buy(S, L.power(S) < L.need(S) + 8 ? 'wind' : 'works');
+    else L.setShare(S, S.bots * 300 * speed > 1e7 ? 20 : 90);
+    for (const k of L.open(S)) L.invent(S, k);
+    if (sec % 300 === 0) eq(L.sanitize(clone(S)), S, 'gültig');
+  }
+  return { S, min: sec / 60 };
+}
+test('Lichtermeer: lässt sich zu Ende spielen, in passender Zeit', () => {
+  const a = shine('kurz'), b = shine('normal');
+  eq([a.S.status, b.S.status], ['gewonnen', 'gewonnen'], 'geschafft');
+  ok(a.min > 8 && a.min < 18, `kurz: ${a.min.toFixed(1)} Minuten`);
+  ok(b.min > 25 && b.min < 48, `lang: ${b.min.toFixed(1)} Minuten`);
+});
+test('Lichtermeer: niemand bleibt stecken, Zeitsprünge stimmen', () => {
+  const S = L.create('normal');
+  Object.assign(S, { wax: 0, money: 0, stock: 0, status: 'laeuft' });
+  ok(!L.pull(S) && L.buyWax(S) && S.wax === 100 && L.pull(S), 'geschenktes Wachs');
+  const start = () => Object.assign(L.create('normal'), { status: 'laeuft', machine: 5, wax: 5000, price: 20 }), A = start(), B = start();
+  L.tick(A, 600); for (let k = 0; k < 3000; k++) L.tick(B, .2);
+  ok(Math.abs(A.total - B.total) < 5 && Math.abs(A.money / B.money - 1) < .02, 'ein großer Sprung wie viele kleine');
+  ok(!L.invent(A, 'strom') && !L.buy(A, 'works') && !L.setPrice(A, 0), 'nichts vor der Zeit');
+  for (const bad of [null, {}, { ...A, money: -1 }, { ...A, money: null }, { ...A, phase: 3 }, { ...A, done: ['toString'] }, { ...A, machine: 1.5 }, { ...A, done: ['band'] }]) eq(L.sanitize(bad), null, 'ungültig');
 });
 
 // ------------------------------------------------------------------ Rahmen

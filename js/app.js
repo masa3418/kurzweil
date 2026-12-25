@@ -19,7 +19,7 @@
 // und kommt unten in GAMES. Von api bekommt das Spiel: started() beim ersten Zug, save() nach jedem weiteren, won(text),
 // lost(text), draw(), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, top() Rekord, restart(S), toast(text), sound(name), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
 // ---------------------------------------------------------------------------
-const GAMES = [Minen, Solitaer, Sudoku, Doppelt, Vier, Schlange, Farbcode, Paare, Schatz];
+const GAMES = [Minen, Solitaer, Sudoku, Doppelt, Vier, Schlange, Farbcode, Paare, Schatz, Kreuzwort, Gitter, Licht];
 const $ = id => document.getElementById(id);
 let game = null, S = null;       // laufendes Spiel und seine Partie (null = Übersicht)
 
