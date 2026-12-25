@@ -11,6 +11,9 @@ body:
         - Minenfeld / Minefield
         - Solitär / Solitaire
         - Sudoku
+        - Verdoppeln / Double Up
+        - Viererreihe / Four Across
+        - Schlange / Snake
         - Übersicht, Einstellungen, Sonstiges – Overview, settings, other
     validations:
       required: true

@@ -20,15 +20,23 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Gemeinsamer Speicher:** Auf `masa3418.github.io` teilen sich Kurzweil und Archipel localStorage und Cache. Schlüssel nur über
   `Store` (Vorsilbe `kurzweil-`), Caches ebenso benennen, nie Fremdes löschen.
 - **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `sfx.js`, Regeln, Spiele, `app.js`.
-  Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
+  Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Vier`, `Schlange`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
 - **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
   Ändert sich der Aufbau unverträglich: `v` erhöhen, `sanitize` verwirft dann alte Partien.
-- **Statistik:** „gespielt“ zählt beim ersten Zug (`api.started()`), nicht beim Öffnen.
+- **Statistik:** „gespielt“ zählt beim ersten Zug (`api.started()`), nicht beim Öffnen. Welche Spalten ein Spiel hat, steht in seinem
+  Feld `stats`; bei Punktespielen hält der Rahmen die Punkte auch fest, wenn eine Partie aufgegeben wird (`settle`).
 - **Texte** werden beim Laden festgelegt; ein Sprachwechsel lädt die Seite neu.
 - **Sudoku:** Der Generator nimmt Zahlen weg, solange der Logiklöser das Rätsel schafft. Das garantiert Eindeutigkeit und Lösbarkeit ohne
   Raten – den Löser deshalb nie durch Ausprobieren ergänzen.
 - **Solitär:** Der Platz des Stapels gilt in `onDown` immer als „ziehen“, weil dort beim schnellen Tippen noch die vorige Karte fliegt.
   Die Leertaste zieht immer; Karten spielt man mit Enter (eine angeklickte Karte behält den Fokus).
+- **Viererreihe:** Gespeichert wird nur die Zugfolge, alles andere entsteht durch Nachspielen. `laeuft` gilt erst nach dem ersten Zug eines
+  Menschen – sonst käme die Rückfrage schon, wenn nur der Computer begonnen hat. Beim Ändern des Gegners die Staffelung der Stärken messen (Test).
+- **Schlange:** startet nach dem Laden immer in Pause; `halt()` ruft der Rahmen bei Fensterwechsel und Dialogen auf. Farben liest sie aus den
+  CSS-Variablen (`recolor`).
+- **Namen:** „Vier gewinnt“, „Minesweeper“, „Tetris“ usw. nicht verwenden, auch nicht die typische Farbgebung der Originale.
+- **Wischtests mit Playwright:** Touch-Bewegungen mit kleinen Pausen senden. Bei einer Bewegung ohne Zeitabstand verschluckt Chromium den
+  nächsten Klick – auch auf fremden Seiten, kein Fehler von Kurzweil.
 - **Tipps im Solitär** dürfen nicht im Kreis laufen (Test) – neue Zugarten in `hint` nur, wenn sie die Partie voranbringen.
 
 ## Testen

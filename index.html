@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kurzweil</title>
-<meta name="description" content="Kleine Spiele für zwischendurch: Minenfeld, Solitär und Sudoku – im Browser, ohne Installation, ohne Werbung.">
+<meta name="description" content="Kleine Spiele für zwischendurch: Minenfeld, Solitär, Sudoku, Verdoppeln, Viererreihe und Schlange – im Browser, ohne Installation, ohne Werbung.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e6ecee">
@@ -12,22 +12,26 @@
   :root {
     color-scheme: light;
     --bg: #e6ecee; --panel: #ffffff; --panel2: #f1f5f6; --line: #c9d4d8; --text: #15252d; --muted: #526670;
-    --minen: #bd4316; --solitaer: #14724a; --sudoku: #3450bd; --accent: #15252d; --on-accent: #ffffff;
+    --minen: #bd4316; --solitaer: #14724a; --sudoku: #3450bd; --doppelt: #8a3a9c; --vier: #8a5600; --schlange: #0d7378; --accent: #15252d; --on-accent: #ffffff;
     --bad: #c22b2b; --shadow: 0 1px 2px rgba(20,40,50,.12), 0 6px 18px rgba(20,40,50,.08);
     --closed: #a9bcc4; --closed-hi: #c3d1d7; --closed-lo: #8199a3; --open: #edf2f3;
     --n1: #2456c9; --n2: #1c7a3c; --n3: #c5281f; --n4: #5b2a9d; --n5: #8c4a10; --n6: #0d7378; --n7: #15252d; --n8: #63717a;
     --felt: #1c7650; --felt2: #15613f; --card: #ffffff; --card-line: #b9c5c9; --card-red: #c4262b; --card-black: #17242b; --back: #274b8f; --back2: #3f69b8;
     --sel: #b9cbff; --peer: #e4eaf8; --same: #cddafd; --hint: #ffe08a;
+    --tray: #cbbbd8; --hole: #dbd0e4; --rack: #35708a; --rack2: #27566b; --p1: #f5b82e; --p2: #7a3a94;
+    --meadow: #dcefe4; --meadow2: #cfe7da; --snake: #0f8086; --snake2: #58bfc0; --food: #d8432f; --stem: #6b4a1e;
   }
   html[data-theme=dark] {
     color-scheme: dark;
     --bg: #10191e; --panel: #19252c; --panel2: #22313a; --line: #33464f; --text: #e6eef1; --muted: #9aafb8;
-    --minen: #ff8a5c; --solitaer: #52c795; --sudoku: #9db1ff; --accent: #e6eef1; --on-accent: #10191e;
+    --minen: #ff8a5c; --solitaer: #52c795; --sudoku: #9db1ff; --doppelt: #d79be6; --vier: #f2b53f; --schlange: #5cd3d6; --accent: #e6eef1; --on-accent: #10191e;
     --bad: #ff7b74; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
     --closed: #3e5560; --closed-hi: #526c78; --closed-lo: #2a3c45; --open: #19252c;
     --n1: #8db0ff; --n2: #6fd08d; --n3: #ff8a80; --n4: #c9a0ff; --n5: #f0ac6c; --n6: #5cd3d6; --n7: #e6eef1; --n8: #9aafb8;
     --felt: #164a36; --felt2: #103a2a; --card: #f2f5f6; --card-line: #7b8d94;
     --sel: #3f56a3; --peer: #202d3c; --same: #2f4079; --hint: #7a5f14;
+    --tray: #2c2338; --hole: #3a2f49; --rack: #2b586d; --rack2: #1d3f50; --p1: #f5b82e; --p2: #a55cc2;
+    --meadow: #182a28; --meadow2: #1d3330; --snake: #35b3b6; --snake2: #126a6e; --food: #ff6b55; --stem: #c79a5a;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -170,6 +174,39 @@
   .su.tall .pad .d { grid-column: span 2; min-height: 54px; padding: 2px 0; }
   .su.tall .pad .wide { grid-column: span 9; min-height: 44px; }
 
+  /* ---------------------------------------------------------------- Verdoppeln */
+  #play[data-game=doppelt] #stage, #play[data-game=schlange] #stage { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .db { margin: auto; position: relative; display: grid; gap: var(--gap); padding: var(--gap); background: var(--tray); border-radius: 12px; }
+  .db .hole { height: var(--s); background: var(--hole); border-radius: calc(var(--s) * .12); }
+  .db .tile2 { position: absolute; left: var(--gap); top: var(--gap); width: var(--s); height: var(--s); transition: transform .11s ease-out; }
+  .db .tile2 span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: calc(var(--s) * .12); font-weight: 750; letter-spacing: -.02em; }
+  .db .neu span { animation: grow .15s ease-out; }
+  .db .pop { z-index: 1; } .db .pop span { animation: pop .16s ease-out; }
+  @keyframes grow { from { transform: scale(.2); opacity: 0; } }
+  @keyframes pop { 50% { transform: scale(1.13); } }
+
+  /* ---------------------------------------------------------------- Viererreihe */
+  .vi { margin: auto; position: relative; width: calc(7 * var(--s)); height: calc(7 * var(--s)); flex: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .vi .air { position: absolute; inset: 0; }
+  .vi .wall { position: absolute; left: -8px; right: -8px; bottom: -8px; top: calc(var(--s) - 8px); border-radius: 16px; filter: drop-shadow(0 5px 0 var(--rack2)); }
+  .vi .wall::before { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 8px solid var(--rack); }
+  .vi .wall::after { content: ''; position: absolute; inset: 8px; background-size: var(--s) var(--s); background-image: radial-gradient(circle at center, transparent calc(var(--s) * .4), var(--rack2) calc(var(--s) * .405), var(--rack2) calc(var(--s) * .43), var(--rack) calc(var(--s) * .435)); }
+  .vi .disc { position: absolute; width: var(--s); height: var(--s); }
+  .vi .disc svg { position: absolute; inset: 6%; width: 88%; height: 88%; border-radius: 50%; background: var(--p1); }
+  .vi .p2 svg { background: var(--p2); }
+  .vi.done .disc:not(.win) { opacity: .38; }
+  .vi button { position: absolute; top: 0; width: var(--s); height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 12px; background: none; opacity: 1; }
+  .vi button::before { content: ''; position: absolute; left: 10%; top: calc(var(--s) * .06); width: 80%; height: calc(var(--s) * .8); border-radius: 50%; background: var(--p1); opacity: 0; }
+  .vi[data-turn="2"] button::before { background: var(--p2); }
+  @media (hover: hover) { .vi button:hover:not(:disabled)::before { opacity: 1; } }
+  .vi button:focus-visible::before, .vi button.tip::before { opacity: 1; }
+  .vi button.tip { background: rgba(255, 213, 74, .3); box-shadow: 0 0 0 3px #ffd54a; }
+
+  /* ---------------------------------------------------------------- Schlange */
+  .sl { margin: auto; position: relative; line-height: 0; }
+  .sl canvas { border-radius: 10px; border: 3px solid var(--schlange); box-sizing: content-box; }
+  .sl .note { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%); width: max-content; max-width: 86%; padding: 11px 17px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 16px; line-height: 1.35; text-align: center; pointer-events: none; }
+
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 <script src="js/data.js"></script>
@@ -187,6 +224,8 @@
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
   <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 6h11v12H9l-5.5-6zM12 9.5l5 5M17 9.5l-5 5"/></symbol>
   <symbol id="i-end" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
   <!-- Minenfeld -->
   <symbol id="m-flag" viewBox="0 0 24 24"><path d="M7 21V3" stroke="#15252d" stroke-width="2.6" stroke-linecap="round"/><path d="M8 3.5 20 8.3 8 13z" fill="#e2421b" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/></symbol>
   <symbol id="m-mine" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="13.5" r="8"/><path d="M9.8 3.4h4.4v4H9.8z"/></g><path d="M12 3.5c0-2 3-2.5 4.5-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="11" r="1.9" fill="#fff" opacity=".65"/></symbol>
@@ -231,9 +270,15 @@
 <script src="js/minen-regeln.js"></script>
 <script src="js/solitaer-regeln.js"></script>
 <script src="js/sudoku-regeln.js"></script>
+<script src="js/doppelt-regeln.js"></script>
+<script src="js/vier-regeln.js"></script>
+<script src="js/schlange-regeln.js"></script>
 <script src="js/minen.js"></script>
 <script src="js/solitaer.js"></script>
 <script src="js/sudoku.js"></script>
+<script src="js/doppelt.js"></script>
+<script src="js/vier.js"></script>
+<script src="js/schlange.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,14 +1,16 @@
 # Kurzweil
 
-Kleine Spiele für zwischendurch: **Minenfeld**, **Solitär** und **Sudoku** auf einer einzigen Seite.
+Kleine Spiele für zwischendurch auf einer einzigen Seite: **Minenfeld**, **Solitär**, **Sudoku**, **Verdoppeln**, **Viererreihe**
+und **Schlange**.
 
 Läuft komplett im Browser, ohne Installation, ohne Werbung und ohne externe Bibliotheken – online oder als einzelne Datei
 auch ganz ohne Internet. Grafik und Klänge werden im Programm erzeugt.
 
-*English:* a small collection of classic pastimes – minefield, solitaire and sudoku – on a single page. No installation,
+*English:* a small collection of classic pastimes – minefield, solitaire, sudoku, a number-merging
+puzzle, four in a row against the computer and snake – on a single page. No installation,
 no ads, no external libraries. The games are available in English: use the language button at the top right of the overview.
 
-![Die Übersicht mit den drei Spielen Minenfeld, Solitär und Sudoku](docs/uebersicht.png)
+![Die Übersicht mit den sechs Spielen](docs/uebersicht.png)
 
 ## Spielen
 
@@ -24,9 +26,12 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Minenfeld** | Leicht 9×9 mit 10 Minen, Mittel 16×16 mit 40, Schwer 30×16 mit 99 | Der erste Klick öffnet immer eine Fläche. Auf dem Handy setzt langes Drücken ein Fähnchen, das breite Feld dreht sich ins Hochformat |
 | **Solitär** (Klondike) | 1 oder 3 Karten ziehen | Karten antippen oder ziehen, unbegrenzt zurücknehmen, Tipps, dieselben Karten noch einmal spielen, fertige Partien von selbst ablegen |
 | **Sudoku** | Leicht, Mittel, Schwer | Jedes Rätsel ist neu, eindeutig und ohne Raten lösbar. Notizen, die sich selbst aufräumen; Tipps mit Begründung |
+| **Verdoppeln** | 4×4 bis 2048, 3×3 bis 256, 5×5 bis 4096 | Gleiche Zahlen zusammenschieben, per Wischen oder Pfeiltasten. Nach dem Ziel geht es weiter, es zählt der Punkterekord |
+| **Viererreihe** | Leicht, Mittel, Schwer, zu zweit | Vier Steine in eine Reihe bringen – gegen den Computer oder an einem Gerät gegeneinander. Wer beginnt, wechselt |
+| **Schlange** | Gemütlich, Flott, Rasant | Fressen, wachsen, nirgends anstoßen. Pausiert von selbst, wenn du das Fenster wechselst |
 
 Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
-Bestzeit (unter **Spielregeln**). Hell und dunkel, Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
+Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
 
 ## Aufbau
 
@@ -36,7 +41,7 @@ Bestzeit (unter **Spielregeln**). Hell und dunkel, Deutsch und Englisch, bedienb
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge (Web Audio) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
-| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js` | Oberfläche je Spiel |
+| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/vier.js`, `js/schlange.js` | Oberfläche je Spiel |
 | `js/app.js` | Rahmen: Übersicht, Leiste, Spielzeit, Speichern, Dialoge, Einstellungen |
 | `manifest.webmanifest`, `sw.js` | Installierbare App für die Online-Fassung |
 | `tools/serve.js` | Lokaler Webserver nur für die Entwicklung (`node tools/serve.js .`) |
