@@ -10,11 +10,16 @@
 //   create(level)        neue Partie; jede hat { v: 1, level, status: 'neu'|'laeuft'|'gewonnen'|'verloren', t: Sekunden }
 //   sanitize(raw)        gespeicherte Partie prüfen, null wenn unbrauchbar;  forSave(S) was gespeichert wird
 //   start(stage, api, S) Partie im Element stage aufbauen;  resize() neu einpassen;  key(e) Taste, true = verbraucht
-//   stop()               freiwillig: laufende Zeitgeber beenden
+// Freiwillig:
+//   stop()               laufende Zeitgeber beenden
+//   stats                Spalten der Statistik: 'played', 'won', 'best' (Zeit), 'top' (Punkte in S.points), 'draw', 'goal' (Ziel erreicht)
+//   uncounted            Stufen ohne Statistik
+//   halt(), idle()       anhalten (Fenster gewechselt, Dialog offen) / steht das Spiel gerade? Dann steht auch die Uhr
+//   recolor()            Farben haben gewechselt (nur nötig, wenn das Spiel sie selbst ausliest)
 // und kommt unten in GAMES. Von api bekommt das Spiel: started() beim ersten Zug, save() nach jedem weiteren, won(text),
-// lost(text), restart(S), toast(text), sound(name), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
+// lost(text), draw(), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, top() Rekord, restart(S), toast(text), sound(name), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
 // ---------------------------------------------------------------------------
-const GAMES = [Minen, Solitaer, Sudoku];
+const GAMES = [Minen, Solitaer, Sudoku, Doppelt, Vier, Schlange];
 const $ = id => document.getElementById(id);
 let game = null, S = null;       // laufendes Spiel und seine Partie (null = Übersicht)
 
@@ -30,6 +35,7 @@ function applyTheme() {
   const t = Store.get('farben', 'auto'), dark = t === 'dunkel' || (t !== 'hell' && darkQuery.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]').content = dark ? '#19252c' : '#ffffff';
+  if (game && game.recolor) game.recolor();
 }
 darkQuery.addEventListener('change', applyTheme);
 
@@ -41,21 +47,37 @@ addEventListener('pagehide', save);
 
 // ------------------------------------------------------------------ Spielzeit: läuft nur, solange man wirklich spielt
 setInterval(() => {
-  if (!S || S.status !== 'laeuft' || document.hidden || $('dlg').open) return;
+  if (!S || S.status !== 'laeuft' || document.hidden || $('dlg').open || (game.idle && game.idle())) return;
   S.t++;
   showTime();
   if (S.t % 10 === 0) save();
 }, 1000);
+const halt = () => { if (game && game.halt) game.halt(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { halt(); save(); } });
+addEventListener('blur', halt);
 const showTime = () => { const el = $('fTime'); if (el) el.textContent = fmtTime(S.t); };
 
 // ------------------------------------------------------------------ Was die Spiele vom Rahmen bekommen
+const statsOf = g => g.stats || ['played', 'won', 'best'];
+const counts = () => !(game.uncounted || []).includes(S.level);
+// Punktzahl einer beendeten oder aufgegebenen Partie festhalten
+const settle = () => statsOf(game).includes('top') && counts() && Stats.points(game.id, S.level, S.points);
 const api = {
-  started() { Stats.started(game.id, S.level); save(); },
+  started() { if (counts()) Stats.count(game.id, S.level, 'played'); save(); },
   save,
   won(text) {
-    const best = Stats.won(game.id, S.level, S.t);
+    let best = false;
+    if (counts()) { if (statsOf(game).includes('best')) best = Stats.won(game.id, S.level, S.t); else Stats.count(game.id, S.level, 'won'); }
     save(); api.sound('gewonnen');
     showResult(true, best ? tt('Neue Bestzeit!', 'New best time!') : tt('Geschafft!', 'Well done!'), [fmtTime(S.t), text].filter(Boolean).join(' · '));
+  },
+  draw() { if (counts()) Stats.count(game.id, S.level, 'draw'); save(); showResult(true, tt('Unentschieden.', "It's a draw."), fmtTime(S.t)); },
+  goal() { Stats.count(game.id, S.level, 'won'); api.sound('gewonnen'); },
+  top: () => Stats.of(game.id, S.level).top,
+  finished(title, text, good = false) {
+    const record = settle();
+    save(); if (record || good) api.sound('gewonnen');
+    showResult(record || good, record ? tt('Neuer Rekord!', 'New record!') : title, [text, fmtTime(S.t)].filter(Boolean).join(' · '));
   },
   lost(text) { save(); showResult(false, text, fmtTime(S.t)); },
   restart(next) { confirmLeave(() => begin(game, next), tt('Diese Partie von vorn beginnen?', 'Start this game over?'), tt('Von vorn', 'Start over')); },
@@ -84,12 +106,12 @@ function showHome() {
   $('stage').replaceChildren();
   $('tiles').replaceChildren(...GAMES.map(g => {
     const saved = loadGame(g), running = saved && saved.status === 'laeuft', b = document.createElement('button');
-    const won = g.levels.reduce((n, [l]) => n + Stats.of(g.id, l).won, 0);
+    const list = g.levels.map(([l]) => Stats.of(g.id, l)), won = list.reduce((n, e) => n + e.won, 0), top = Math.max(...list.map(e => e.top));
     b.className = 'tile';
     b.style.cssText = `--c: var(--${g.id}); --picbg: ${g.picbg}`;
     b.innerHTML = `<span class="pic">${g.preview()}</span><span class="tx"><strong>${esc(g.name)}</strong><span class="ds">${esc(g.text)}</span>
       <span class="st"><span class="go">${running ? tt('Weiterspielen', 'Continue') + ' · ' + fmtTime(saved.t) : tt('Spielen', 'Play')}</span>
-      <span>${won ? tt(`${won}× gewonnen`, `${won}× won`) : ''}</span></span></span>`;
+      <span>${top ? tt(`Rekord ${top}`, `Best ${top}`) : won ? tt(`${won}× gewonnen`, `${won}× won`) : ''}</span></span></span>`;
     b.onclick = () => { location.hash = g.id; };
     return b;
   }));
@@ -106,7 +128,7 @@ function showView() {
 // ------------------------------------------------------------------ Spiel öffnen
 function openGame(g) {
   if (game) { save(); if (game.stop) game.stop(); }
-  game = g;
+  game = g; S = null;
   $('bar').innerHTML = `<select id="fLevel" aria-label="${tt('Stufe', 'Level')}">${g.levels.map(([l, n]) => `<option value="${l}">${esc(n)}</option>`).join('')}</select>
     <button id="bNew" aria-label="${tt('Neue Partie', 'New game')}" title="${tt('Neue Partie', 'New game')}"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">${tt('Neu', 'New')}</span></button>
     <div class="fact"><span id="fTime"></span><small>${tt('Zeit', 'Time')}</small></div><div id="facts" style="display:contents"></div><div id="tools" style="display:contents"></div>`;
@@ -120,6 +142,7 @@ function openGame(g) {
 function newGame(level) { Store.set('stufe-' + game.id, level); begin(game, game.create(level)); }
 function begin(g, state) {
   if (g.stop) g.stop();
+  if (S && S.status === 'laeuft') settle();      // aufgegeben – die Punkte zählen trotzdem
   S = state;
   hideResult(); $('toast').hidden = true;
   $('fLevel').value = S.level;
@@ -140,10 +163,13 @@ function showResult(won, title, text) {
   el.innerHTML = `<div><strong>${esc(title)}</strong><span class="rt">${esc(text)}</span></div>
     <div class="rb"><button class="primary" id="rNew">${tt('Neue Partie', 'New game')}</button><button id="rHome">${tt('Übersicht', 'Overview')}</button></div>`;
   el.hidden = false;
+  // Verdeckt das Fenster einen Teil des Spielfelds (etwa die Siegreihe), rückt das Feld nach oben und wird passend kleiner
+  const board = $('stage').firstElementChild, h = el.offsetHeight;
+  if (board && board.getBoundingClientRect().bottom > innerHeight - h - 24) $('play').style.paddingBottom = h + 28 + 'px';
   $('rNew').onclick = () => newGame(S.level);
   $('rHome').onclick = () => { location.hash = ''; };
 }
-const hideResult = () => { $('result').hidden = true; };
+const hideResult = () => { $('result').hidden = true; $('play').style.paddingBottom = ''; };
 let toastTimer = 0;
 function toast(text) {
   const el = $('toast');
@@ -153,6 +179,7 @@ function toast(text) {
 
 // ------------------------------------------------------------------ Dialoge
 function dialog(html) {
+  halt();
   const d = $('dlg');
   d.innerHTML = html;
   d.onclose = null;
@@ -174,9 +201,12 @@ function ask(text, label, yes, no = () => {}) {
   d.onclose = () => { if (!done) no(); };
 }
 function showHelp() {
-  const rows = game.levels.map(([l, n]) => { const e = Stats.of(game.id, l); return `<tr><td>${esc(n)}</td><td>${e.played}</td><td>${e.won}</td><td>${e.best ? fmtTime(e.best) : '–'}</td></tr>`; }).join('');
+  const COLS = { played: [tt('Gespielt', 'Played'), e => e.played], won: [tt('Gewonnen', 'Won'), e => e.won], goal: [tt('Ziel erreicht', 'Goal reached'), e => e.won],
+    draw: [tt('Unentschieden', 'Drawn'), e => e.draw], best: [tt('Bestzeit', 'Best time'), e => (e.best ? fmtTime(e.best) : '–')], top: [tt('Rekord', 'Best score'), e => e.top || '–'] };
+  const cols = statsOf(game).map(k => COLS[k]), levels = game.levels.filter(([l]) => !(game.uncounted || []).includes(l));
+  const rows = levels.map(([l, n]) => { const e = Stats.of(game.id, l); return `<tr><td>${esc(n)}</td>${cols.map(c => `<td>${c[1](e)}</td>`).join('')}</tr>`; }).join('');
   dialog(`<h2>${esc(game.name)}</h2>${game.help}<h3>${tt('Deine Statistik', 'Your statistics')}</h3>
-    <table><tr><th>${tt('Stufe', 'Level')}</th><th>${tt('Gespielt', 'Played')}</th><th>${tt('Gewonnen', 'Won')}</th><th>${tt('Bestzeit', 'Best time')}</th></tr>${rows}</table>
+    <table><tr><th>${tt('Stufe', 'Level')}</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr>${rows}</table>
     <div class="btns"><button class="primary" data-close>${tt('Schließen', 'Close')}</button></div>`);
 }
 function showSettings() {

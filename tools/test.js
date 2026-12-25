@@ -8,10 +8,10 @@ const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const store = new Map([['kurzweil-lang', '"de"']]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: k => { store.delete(k); } };
-for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
+for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'vier-regeln', 'schlange-regeln']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
 // const auf oberster Ebene eines Skripts landet nicht in globalThis – deshalb hier abholen
-const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U } =
-  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln })');
+const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, VierRegeln: V, SchlangeRegeln: G } =
+  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, VierRegeln, SchlangeRegeln })');
 
 const only = (process.argv[2] || '').toLowerCase();
 let passed = 0, failed = 0;
@@ -197,15 +197,126 @@ test('Sudoku: gespeicherte Partie wird geprüft', () => {
   for (const bad of [null, {}, changed, { ...S, sol: S.val }, { ...S, notes: ['<img>'] }, { ...S, undo: [[1, 2]] }]) eq(U.sanitize(bad), null, 'ungültig');
 });
 
+// ------------------------------------------------------------------ Verdoppeln
+test('Verdoppeln: schieben und verschmelzen', () => {
+  const row = (cells, dir) => { const r = D.slide([...cells, ...new Array(12).fill(0)], 4, dir); return r && [r.next.slice(0, 4), r.gained]; };
+  eq(row([2, 2, 2, 2], 'links'), [[4, 4, 0, 0], 8], 'je zwei, nicht alle auf einmal');
+  eq(row([2, 2, 4, 0], 'links'), [[4, 4, 0, 0], 4], 'jeder Stein verschmilzt nur einmal je Zug');
+  eq(row([2, 0, 2, 2], 'rechts'), [[0, 0, 2, 4], 4], 'das vordere Paar zuerst');
+  eq(row([4, 2, 0, 0], 'links'), null, 'ohne Bewegung kein Zug');
+  eq(D.slide([2, 0, 0, 2, 0, 0, 4, 0, 0], 3, 'runter').next, [0, 0, 0, 4, 0, 0, 4, 0, 0], 'nach unten');
+});
+test('Verdoppeln: Ziel zählt einmal, Zurück nimmt genau einen Zug', () => {
+  const S = D.create('klein', makeRand(1));
+  Object.assign(S, { cells: [128, 128, 0, 0, 0, 0, 0, 0, 0], points: 100 });
+  ok(D.move(S, 'links', makeRand(2)).goal, 'Ziel erreicht');
+  eq([S.points, S.status], [356, 'laeuft'], 'Punkte, es geht weiter');
+  ok(D.undo(S) && !D.undo(S), 'nur einmal zurück');
+  eq([S.cells[0], S.points], [128, 100], 'wie vorher');
+  ok(!D.move(S, 'links', makeRand(2)).goal, 'zählt nicht noch einmal');
+});
+test('Verdoppeln: Ende, wenn nichts mehr geht; gespeicherte Partie wird geprüft', () => {
+  for (const level of Object.keys(D.LEVELS)) for (let seed = 0; seed < 15; seed++) {
+    const r = makeRand(seed), S = D.create(level, r);
+    for (let k = 0; S.status !== 'verloren'; k++) {
+      ok(k < 20000, 'endet irgendwann');
+      const sum1 = sum(S.cells), m = D.move(S, D.DIRS[Math.floor(r() * 4)], r);
+      if (!m) continue;
+      eq(sum(S.cells), sum1 + m.spawned.v, 'Summe wächst nur um den neuen Stein');
+      if (k === 20) eq(D.sanitize(clone(S)), S, 'gültig');
+    }
+    ok(D.stuck(S), 'wirklich kein Zug');
+  }
+  const S = D.create('normal', makeRand(3));
+  for (const bad of [null, {}, { ...S, cells: S.cells.map(() => 3) }, { ...S, cells: S.cells.map(() => 0) }, { ...S, cells: [2] }, { ...S, points: '<b>' }, { ...S, prev: {} }]) eq(D.sanitize(bad), null, 'ungültig');
+});
+
+// ------------------------------------------------------------------ Viererreihe
+const vier = (hist, level = 'zuzweit', first = 1) => V.replay(level, first, hist);
+test('Viererreihe: waagerecht, senkrecht, schräg, unentschieden', () => {
+  eq(vier([0, 0, 1, 1, 2, 2, 3]).line, [0, 1, 2, 3], 'waagerecht');
+  eq(vier([4, 5, 4, 5, 4, 5, 4]).line, [4, 11, 18, 25], 'senkrecht');
+  eq(vier([0, 1, 1, 2, 2, 3, 2, 3, 3, 6, 3]).line, [0, 8, 16, 24], 'steigend');
+  eq(vier([6, 5, 5, 4, 4, 3, 4, 3, 3, 0, 3]).line, [24, 18, 12, 6], 'fallend');
+  eq(vier([5, 6, 5, 6, 5, 0, 6]).line, null, 'nicht um die Ecke');
+  eq(vier([0, 0, 0, 0, 0, 0, 0]), null, 'Spalte voll');
+});
+test('Viererreihe: Zurück nimmt die Antwort des Computers mit', () => {
+  const S = vier([3, 3, 2, 4], 'mittel');
+  ok(V.undo(S), 'zurück');
+  eq([S.hist, S.turn, S.status], [[3, 3], 1, 'laeuft'], 'du bist wieder dran');
+  const T = vier([3], 'mittel', 2);
+  eq([T.status, V.undoCount(T)], ['neu', 0], 'der erste Zug des Computers bleibt');
+  const Z = vier([3, 3]);
+  V.undo(Z);
+  eq([Z.hist, Z.turn], [[3], 2], 'zu zweit ein Zug');
+});
+test('Viererreihe: Computer gewinnt, wenn er kann, und wehrt ab', () => {
+  for (const level of ['leicht', 'mittel', 'schwer']) eq(V.choose(vier([0, 3, 0, 3, 1, 3, 6], level), makeRand(1)), 3, level + ' vollendet');
+  for (const level of ['mittel', 'schwer']) for (let s = 0; s < 5; s++) eq(V.choose(vier([3, 0, 3, 0, 3], level), makeRand(s)), 3, level + ' blockt');
+});
+test('Viererreihe: Stärken sind gestaffelt', () => {
+  const duel = (a, b, games) => {
+    let points = 0;
+    for (let s = 0; s < games; s++) {
+      const r = makeRand(s), S = V.create('zuzweit', s % 2 + 1);
+      while (S.status === 'neu' || S.status === 'laeuft') ok(V.play(S, V.choose(S, r, S.turn === 1 ? a : b)) >= 0, 'erlaubter Zug');
+      points += S.winner === 1 ? 1 : S.winner ? 0 : .5;
+    }
+    return points / games;
+  };
+  ok(duel('mittel', 'leicht', 30) > .8, 'Mittel schlägt Leicht');
+  ok(duel('schwer', 'mittel', 8) > .6, 'Schwer schlägt Mittel');
+});
+test('Viererreihe: gespeicherte Partie wird geprüft', () => {
+  const S = vier([3, 2, 4], 'schwer');
+  eq(V.sanitize(clone(V.forSave(S))), S, 'gültig');
+  const f = V.forSave(S);
+  for (const bad of [null, {}, { ...f, hist: [9] }, { ...f, hist: ['3'] }, { ...f, hist: [1, 1, 1, 1, 1, 1, 1] }, { ...f, first: 3 }]) eq(V.sanitize(bad), null, 'ungültig');
+});
+
+// ------------------------------------------------------------------ Schlange
+test('Schlange: laufen, fressen, wachsen', () => {
+  const S = G.create('flott', makeRand(1)), head = S.snake[0];
+  S.food = head + 2;
+  eq(G.step(S, makeRand(1)), 'weiter', 'ein Schritt');
+  eq(S.snake, [head + 1, head, head - 1], 'gleich lang');
+  eq(G.step(S, makeRand(1)), 'frisst', 'Futter');
+  eq([S.snake.length, S.points], [4, 1], 'gewachsen');
+  ok(!S.snake.includes(S.food), 'neues Futter liegt frei');
+});
+test('Schlange: lenken ohne Umdrehen, zwei Richtungen vorgemerkt', () => {
+  const S = G.create('flott', makeRand(1));
+  ok(!G.steer(S, 'links'), 'nicht umdrehen');
+  ok(G.steer(S, 'hoch') && G.steer(S, 'links') && !G.steer(S, 'runter'), 'höchstens zwei');
+  S.food = 0; G.step(S, makeRand(1)); G.step(S, makeRand(1));
+  eq([S.dir, S.status], ['links', 'laeuft'], 'schnelle Kehre klappt');
+});
+test('Schlange: Rand und eigener Körper beenden, das Schwanzfeld ist frei', () => {
+  const at = (x, y) => y * G.N + x, S = G.create('flott', makeRand(1));
+  S.food = 0; S.snake = [at(16, 5), at(15, 5), at(14, 5)];
+  eq([G.step(S, makeRand(1)), S.status], ['ende', 'verloren'], 'Rand');
+  const T = { ...G.create('flott', makeRand(1)), food: 0, dir: 'hoch', snake: [at(5, 5), at(5, 6), at(6, 6), at(6, 5)], turns: ['rechts'] };
+  eq(G.step(T, makeRand(1)), 'weiter', 'im Kreis hinter dem Schwanz her');
+  const B = { ...G.create('flott', makeRand(1)), food: 0, dir: 'hoch', snake: [at(5, 5), at(5, 6), at(6, 6), at(6, 5), at(6, 4)], turns: ['rechts'] };
+  eq(G.step(B, makeRand(1)), 'ende', 'in den Körper');
+});
+test('Schlange: gespeicherte Partie wird geprüft', () => {
+  const S = G.create('rasant', makeRand(4)); G.step(S, makeRand(1));
+  eq(G.sanitize(clone(G.forSave(S))), S, 'gültig');
+  for (const bad of [null, {}, { ...S, dir: 'constructor' }, { ...S, snake: [1, 5, 9] }, { ...S, snake: [1, 2, 1] }, { ...S, points: 7 }, { ...S, food: S.snake[1] }]) eq(G.sanitize(bad), null, 'ungültig');
+});
+
 // ------------------------------------------------------------------ Rahmen
-test('Statistik: Bestzeit und Zähler', () => {
-  Stats.started('x', 'a');
+test('Statistik: Bestzeit, Punkte und Zähler', () => {
+  Stats.count('x', 'a', 'played'); Stats.count('x', 'a', 'draw');
   eq(Stats.won('x', 'a', 50), false, 'erste Zeit ist kein Rekord');
   eq(Stats.won('x', 'a', 60), false, 'langsamer');
   eq(Stats.won('x', 'a', 40), true, 'schneller');
-  eq(Stats.of('x', 'a'), { played: 1, won: 3, best: 40 }, 'Stand');
+  eq([Stats.points('x', 'a', 10), Stats.points('x', 'a', 5), Stats.points('x', 'a', 10), Stats.points('x', 'a', 11)], [false, false, false, true], 'Punkterekord');
+  eq(Stats.of('x', 'a'), { played: 1, won: 3, best: 40, top: 11, draw: 1 }, 'Stand');
   store.set('kurzweil-statistik', '{"x":{"a":{"won":"<b>"}}}');
-  eq(Stats.of('x', 'a'), { played: 0, won: 0, best: 0 }, 'Unsinn wird ignoriert');
+  eq(Stats.of('x', 'a'), { played: 0, won: 0, best: 0, top: 0, draw: 0 }, 'Unsinn wird ignoriert');
   ok([...store.keys()].every(k => k.startsWith('kurzweil-')), 'alle Schlüssel mit Vorsilbe');
 });
 test('Zeitangaben', () => { eq([fmtTime(7), fmtTime(754), fmtTime(3723)], ['0:07', '12:34', '1:02:03'], 'Format'); });
