@@ -1,0 +1,52 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Service Worker – nur für die Online-Fassung auf GitHub Pages (installierbare App, Start ohne Internet).
+// Nicht Teil des Releases (tools/pack.js lässt ihn weg). Angemeldet in app.js, nur über https bzw. localhost.
+//
+// Strategie „erst das Netz, dann der Zwischenspeicher“ (erprobt in Archipel): Online kommt immer die aktuelle Fassung.
+// Dafür fragt fromNet jedes Mal beim Server nach, und askFirst verhindert, dass der Browser beim Neuladen zur frischen
+// Seite alte Skripte aus seinem Arbeitsspeicher nimmt (GitHub Pages erlaubt sonst 10 Minuten Wiederverwendung).
+// ---------------------------------------------------------------------------
+const CACHE = 'kurzweil-v1';
+const CORE = ['./', 'index.html', 'favicon.svg', 'manifest.webmanifest',
+  'js/data.js', 'js/sfx.js', 'js/minen-regeln.js', 'js/solitaer-regeln.js', 'js/sudoku-regeln.js',
+  'js/minen.js', 'js/solitaer.js', 'js/sudoku.js', 'js/app.js'];
+
+const fromNet = req => req.mode === 'navigate'
+  ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+  : fetch(req, { cache: 'no-cache' });
+const askFirst = res => {
+  const h = new Headers(res.headers);
+  h.set('Cache-Control', 'no-cache');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+};
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'no-cache' }))))
+    .catch(() => {}).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  // Nur eigene alte Zwischenspeicher löschen – auf GitHub Pages teilen sich alle Projekte eines Kontos den Speicher
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('kurzweil-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => caches.open(CACHE))
+    .then(c => c.keys().then(reqs => Promise.all(reqs
+      .filter(r => { const p = new URL(r.url).pathname, i = p.lastIndexOf('/js/'); return i >= 0 && p.endsWith('.js') && !CORE.includes(p.slice(i + 1)); })
+      .map(r => c.delete(r)))))
+    .catch(() => {})
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (/\/(docs|tools)\//.test(url.pathname) || req.headers.has('range')) return;
+  e.respondWith(
+    fromNet(req).then(res => {
+      if (!res.ok) return res;
+      const copy = res.clone();
+      e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}));
+      return askFirst(res);
+    }).catch(() => caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true })
+      .then(hit => hit || (req.mode === 'navigate' ? c.match('index.html') : Response.error()))))
+  );
+});

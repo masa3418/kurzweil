@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Kurzweil",
+  "short_name": "Kurzweil",
+  "description": "Kleine Spiele für zwischendurch: Minenfeld, Solitär und Sudoku.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6ecee",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

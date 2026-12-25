@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kurzweil</title>
+<meta name="description" content="Kleine Spiele für zwischendurch: Minenfeld, Solitär und Sudoku – im Browser, ohne Installation, ohne Werbung.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e6ecee">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #e6ecee; --panel: #ffffff; --panel2: #f1f5f6; --line: #c9d4d8; --text: #15252d; --muted: #526670;
+    --minen: #bd4316; --solitaer: #14724a; --sudoku: #3450bd; --accent: #15252d; --on-accent: #ffffff;
+    --bad: #c22b2b; --shadow: 0 1px 2px rgba(20,40,50,.12), 0 6px 18px rgba(20,40,50,.08);
+    --closed: #a9bcc4; --closed-hi: #c3d1d7; --closed-lo: #8199a3; --open: #edf2f3;
+    --n1: #2456c9; --n2: #1c7a3c; --n3: #c5281f; --n4: #5b2a9d; --n5: #8c4a10; --n6: #0d7378; --n7: #15252d; --n8: #63717a;
+    --felt: #1c7650; --felt2: #15613f; --card: #ffffff; --card-line: #b9c5c9; --card-red: #c4262b; --card-black: #17242b; --back: #274b8f; --back2: #3f69b8;
+    --sel: #b9cbff; --peer: #e4eaf8; --same: #cddafd; --hint: #ffe08a;
+  }
+  html[data-theme=dark] {
+    color-scheme: dark;
+    --bg: #10191e; --panel: #19252c; --panel2: #22313a; --line: #33464f; --text: #e6eef1; --muted: #9aafb8;
+    --minen: #ff8a5c; --solitaer: #52c795; --sudoku: #9db1ff; --accent: #e6eef1; --on-accent: #10191e;
+    --bad: #ff7b74; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
+    --closed: #3e5560; --closed-hi: #526c78; --closed-lo: #2a3c45; --open: #19252c;
+    --n1: #8db0ff; --n2: #6fd08d; --n3: #ff8a80; --n4: #c9a0ff; --n5: #f0ac6c; --n6: #5cd3d6; --n7: #e6eef1; --n8: #9aafb8;
+    --felt: #164a36; --felt2: #103a2a; --card: #f2f5f6; --card-line: #7b8d94;
+    --sel: #3f56a3; --peer: #202d3c; --same: #2f4079; --hint: #7a5f14;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; height: 100dvh; }
+  h1, h2, h3 { font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, "Segoe UI", sans-serif; line-height: 1.15; margin: 0; text-wrap: balance; }
+  button, select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; min-height: 40px; padding: 6px 13px; cursor: pointer; }
+  button:hover:not(:disabled), select:hover { border-color: var(--muted); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  :focus-visible { outline: 3px solid var(--sudoku); outline-offset: 2px; }
+  .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+
+  /* ---------------------------------------------------------------- Kopfzeile */
+  header { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); background: var(--panel); border-bottom: 1px solid var(--line); }
+  #brand { display: flex; align-items: center; gap: 9px; border: 0; background: none; padding: 4px 6px; margin-left: -6px; font-weight: 700; font-size: 18px; font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; }
+  #brand img { width: 28px; height: 28px; display: block; }
+  header h1 { font-size: 18px; font-weight: 700; color: var(--accent); }
+  header .sep { color: var(--muted); }
+  header .space { flex: 1; }
+  header .round { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 40px; padding: 6px 9px; }
+
+  /* ---------------------------------------------------------------- Übersicht */
+  #home { flex: 1; overflow: auto; padding: 34px 20px 28px; }
+  #home .in { max-width: 1040px; margin: 0 auto; }
+  #home h2 { font-size: clamp(27px, 5vw, 40px); letter-spacing: -.02em; }
+  #home .lead { margin: 8px 0 26px; color: var(--muted); max-width: 58ch; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(272px, 1fr)); gap: 18px; }
+  .tile { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); text-align: left; padding: 0; transition: transform .15s, border-color .15s; }
+  .tile:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--c); }
+  .tile .pic { display: block; width: 100%; height: 168px; background: var(--picbg); }
+  .tile .pic svg { width: 100%; height: 100%; display: block; }
+  .tile .tx { padding: 15px 17px 17px; display: flex; flex-direction: column; gap: 5px; flex: 1; width: 100%; }
+  .tile strong { font-size: 21px; font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; }
+  .tile .ds { color: var(--muted); font-size: 15px; }
+  .tile .st { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tile .go { color: var(--c); font-weight: 700; }
+  #home footer { margin-top: 30px; font-size: 14px; color: var(--muted); }
+  #home footer a { color: inherit; }
+
+  /* ---------------------------------------------------------------- Spielansicht */
+  #play { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px 4px; }
+  #bar .fact { min-width: 66px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 650; font-size: 18px; line-height: 1.1; padding: 0 5px; }
+  #bar .fact small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  #bar button { display: flex; align-items: center; gap: 7px; }
+  @media (max-width: 720px) { #bar .lbl { display: none; } #bar button { padding: 6px 10px; } #bar { gap: 6px; } header .lbl { display: none; } }
+  @media (max-width: 480px) {
+    #bar { gap: 4px; padding: 8px 6px 4px; } #bar .fact { min-width: 42px; font-size: 16px; padding: 0 1px; }
+    #bar button { padding: 6px 8px; } #bar select { padding: 6px 2px; max-width: 88px; }
+    /* Im Spiel zählt der Platz: Sprache wechselt man in der Übersicht */
+    body:has(#play:not([hidden])) #bLang, body:has(#play:not([hidden])) #brandText, body:has(#play:not([hidden])) .sep { display: none; }
+  }
+  #stage { flex: 1; min-height: 0; overflow: auto; position: relative; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); display: flex; }
+
+  /* Das Ergebnis schwebt unten, Hinweise oben über der Kopfzeile – so bleibt das Spielfeld sichtbar */
+  #result, #toast { position: fixed; left: 50%; transform: translateX(-50%); z-index: 300; width: max-content; max-width: calc(100vw - 24px); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 34px rgba(0,0,0,.3); }
+  #result { bottom: calc(18px + env(safe-area-inset-bottom)); padding: 15px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 20px; border-top: 4px solid var(--accent); animation: rise .25s ease-out; }
+  #result.lost { border-top-color: var(--bad); }
+  #result strong { display: block; font-size: 19px; }
+  #result .rt { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+  #result .rb { display: flex; gap: 8px; }
+  #toast { top: 7px; pointer-events: none; border-color: var(--accent); padding: 9px 16px; z-index: 310; font-size: 15px; max-width: min(460px, calc(100vw - 24px)); }
+  @keyframes rise { from { opacity: 0; transform: translate(-50%, 14px); } }
+
+  /* ---------------------------------------------------------------- Dialoge */
+  dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); padding: 22px; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+  dialog::backdrop { background: rgba(8,16,20,.55); }
+  dialog h2 { font-size: 22px; margin-bottom: 12px; }
+  dialog h3 { font-size: 16px; margin: 16px 0 4px; }
+  dialog p { margin: 0 0 10px; }
+  dialog ul { margin: 0 0 10px; padding-left: 20px; }
+  dialog li { margin-bottom: 5px; }
+  dialog .btns { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  dialog .row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  dialog .note { color: var(--muted); font-size: 14px; margin-top: 12px; }
+  dialog table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+  dialog th, dialog td { text-align: right; padding: 5px 0 5px 8px; border-bottom: 1px solid var(--line); }
+  dialog th { font-weight: 400; color: var(--muted); font-size: 13px; }
+  dialog th:first-child, dialog td:first-child { text-align: left; padding-left: 0; }
+  kbd { font: 13px/1 ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 2px 6px; background: var(--panel2); white-space: nowrap; }
+
+  /* ---------------------------------------------------------------- Minenfeld */
+  .mf { margin: auto; display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 4px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  .mf button { width: var(--s); height: var(--s); min-height: 0; padding: 0; border-radius: 2px; font: 700 calc(var(--s) * .6)/1 system-ui, "Segoe UI", sans-serif; display: grid; place-items: center;
+    border: calc(var(--s) * .08) solid; border-color: var(--closed-hi) var(--closed-lo) var(--closed-lo) var(--closed-hi); background: var(--closed); }
+  .mf button:hover:not(.o) { border-color: var(--closed-hi) var(--closed-lo) var(--closed-lo) var(--closed-hi); background: var(--closed-hi); }
+  .mf button.o { border: 0; background: var(--open); cursor: default; }
+  .mf button.boom { background: var(--bad); }
+  .mf button.wrong { background: repeating-linear-gradient(45deg, var(--closed) 0 4px, var(--bad) 4px 7px); }
+  .mf button:focus-visible { outline-offset: -3px; z-index: 1; }
+  .mf svg { width: 76%; height: 76%; display: block; pointer-events: none; }
+  .mf .o svg { width: 68%; height: 68%; }
+  .n1 { color: var(--n1); } .n2 { color: var(--n2); } .n3 { color: var(--n3); } .n4 { color: var(--n4); } .n5 { color: var(--n5); } .n6 { color: var(--n6); } .n7 { color: var(--n7); } .n8 { color: var(--n8); }
+
+  /* ---------------------------------------------------------------- Solitär */
+  #play[data-game=solitaer] #stage { background: radial-gradient(120% 90% at 50% 0, var(--felt), var(--felt2)); margin-top: 6px; overflow-x: hidden; }
+  .so { position: relative; margin: 0 auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; flex: none; }
+  .so .slot, .so .card { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .09); }
+  .so .slot { border: 2px solid rgba(255,255,255,.28); color: rgba(255,255,255,.34); display: grid; place-items: center; background: rgba(0,0,0,.08); padding: 0; }
+  .so .slot svg { width: 44%; height: auto; aspect-ratio: 1; }
+  .so .card { transition: transform .2s ease-out; perspective: 700px; touch-action: none; cursor: pointer; }
+  .so .card.drag { transition: none; filter: drop-shadow(0 9px 9px rgba(0,0,0,.4)); cursor: grabbing; }
+  .so .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .22s; transform: rotateY(180deg); }
+  .so .up .in { transform: none; }
+  .so .front, .so .back { position: absolute; inset: 0; border-radius: inherit; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 1px solid var(--card-line); box-shadow: 0 1px 2px rgba(0,0,0,.25); overflow: hidden; }
+  .so .in { border-radius: inherit; }
+  .so .deep .front, .so .deep .back { box-shadow: none; }   /* sonst summieren sich die Schatten im Stapel */
+  .so .front { background: var(--card); color: var(--card-black); }
+  .so .front.r { color: var(--card-red); }
+  .so .back { transform: rotateY(180deg); background: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255,255,255,.13) 5px 7px), repeating-linear-gradient(-45deg, var(--back) 0 5px, var(--back2) 5px 7px); border: calc(var(--cw) * .05) solid #fff; outline: 1px solid var(--card-line); outline-offset: -1px; }
+  .so .ix { position: absolute; left: 7%; top: 3.5%; display: flex; align-items: center; gap: calc(var(--cw) * .05); font: 700 calc(var(--cw) * .33)/1 system-ui, "Segoe UI", sans-serif; letter-spacing: -.04em; }
+  .so .ix svg { width: calc(var(--cw) * .24); height: calc(var(--cw) * .24); }
+  .so .mid { position: absolute; left: 50%; top: 64%; transform: translate(-50%, -50%); width: 56%; aspect-ratio: 1; }
+  .so .mid svg { width: 100%; height: 100%; display: block; }
+  .so .tip .front, .so .slot.tip { box-shadow: 0 0 0 4px #ffd54a; }
+  .so .card:focus-visible, .so .slot:focus-visible { outline: 3px solid #ffd54a; outline-offset: 1px; }
+
+  /* ---------------------------------------------------------------- Sudoku */
+  .su { margin: auto; display: flex; gap: 18px; align-items: center; justify-content: center; }
+  .su .grid { width: var(--g); height: var(--g); display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); background: var(--panel); border: 2px solid var(--text); border-radius: 6px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .su .cell { min-height: 0; min-width: 0; padding: 0; border: 0; border-radius: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: none; font: 500 calc(var(--g) * .062)/1 system-ui, "Segoe UI", sans-serif; color: var(--sudoku); display: grid; place-items: center; }
+  .su .cell.gv { color: var(--text); font-weight: 700; }
+  .su .cell.br { border-right: 2px solid var(--text); } .su .cell.bb { border-bottom: 2px solid var(--text); }
+  .su .cell.er { border-right: 0; } .su .cell.eb { border-bottom: 0; }
+  .su .cell.peer { background: var(--peer); } .su .cell.same { background: var(--same); } .su .cell.sel { background: var(--sel); }
+  .su .cell.bad { color: var(--bad); text-decoration: underline wavy 2px; text-underline-offset: 3px; }
+  .su .cell.tip { background: var(--hint); }
+  .su .cell:focus-visible { outline-offset: -3px; }
+  .su .nt { display: grid; grid-template-columns: repeat(3, 1fr); width: 92%; height: 92%; font-size: calc(var(--g) * .026); font-weight: 500; color: var(--muted); place-items: center; }
+  .su .nt .on { color: var(--text); font-weight: 800; }
+  .su .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; width: 216px; flex: none; }
+  .su .pad button { min-height: 58px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .su .pad .d { font-size: 25px; line-height: 1.05; font-weight: 600; color: var(--sudoku); }
+  .su .pad .d small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .su .pad .wide { grid-column: 1 / -1; min-height: 46px; flex-direction: row; gap: 8px; }
+  .su.tall { flex-direction: column; gap: 10px; }
+  .su.tall .pad { width: var(--g); grid-template-columns: repeat(18, 1fr); gap: 5px; }
+  .su.tall .pad .d { grid-column: span 2; min-height: 54px; padding: 2px 0; }
+  .su.tall .pad .wide { grid-column: span 9; min-height: 44px; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+<script src="js/data.js"></script>
+</head>
+<body>
+<!-- Symbole: alles selbst gezeichnet, keine Bilddateien -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2.9-1.2 1.8M12 16.8v.1"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4"/></symbol>
+  <symbol id="i-again" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M17.5 3v4.3h-4.3"/></symbol>
+  <symbol id="i-tip" viewBox="0 0 24 24"><path d="M9 17h6M10 20.5h4M8.6 14.2a6 6 0 1 1 6.8 0c-.4.4-.6 1-.6 1.6v1.2H9.2v-1.2c0-.6-.2-1.2-.6-1.6z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M7 21V4M7 5l11 4-11 4.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 6h11v12H9l-5.5-6zM12 9.5l5 5M17 9.5l-5 5"/></symbol>
+  <symbol id="i-end" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <!-- Minenfeld -->
+  <symbol id="m-flag" viewBox="0 0 24 24"><path d="M7 21V3" stroke="#15252d" stroke-width="2.6" stroke-linecap="round"/><path d="M8 3.5 20 8.3 8 13z" fill="#e2421b" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/></symbol>
+  <symbol id="m-mine" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="13.5" r="8"/><path d="M9.8 3.4h4.4v4H9.8z"/></g><path d="M12 3.5c0-2 3-2.5 4.5-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="11" r="1.9" fill="#fff" opacity=".65"/></symbol>
+  <!-- Kartenfarben und Bildkarten -->
+  <symbol id="s0" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a4.9 4.9 0 0 0-4.3 7.2A4.9 4.9 0 1 0 11 16.8C10.9 19 10 20.7 8.3 22h7.4C14 20.7 13.1 19 13 16.8a4.9 4.9 0 1 0 3.3-7.6A4.9 4.9 0 0 0 12 2z"/></symbol>
+  <symbol id="s1" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.5 20 12l-8 10.5L4 12z"/></symbol>
+  <symbol id="s2" viewBox="0 0 24 24"><path fill="currentColor" d="M12 22C5 16 2 12.5 2 8.3A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 10 2.3C22 12.5 19 16 12 22z"/></symbol>
+  <symbol id="s3" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.5c5.5 5 9.5 8 9.5 12.3a4.7 4.7 0 0 1-8.4 2.9c.1 2.2 1 4 2.7 5.3H8.2c1.7-1.3 2.6-3.1 2.7-5.3a4.7 4.7 0 0 1-8.4-2.9C2.5 9.5 6.5 6.5 12 1.5z"/></symbol>
+  <symbol id="c10" viewBox="0 0 24 24"><path fill="currentColor" d="M3 15.5C3 10 7 7 12 7s9 3 9 8.5c-5-1.7-13-1.7-18 0z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M15 8c0-4 2.5-6 6-6-.3 3.5-2.5 5.5-6 6M3 19c5-1.7 13-1.7 18 0"/></symbol>
+  <symbol id="c11" viewBox="0 0 24 24"><path fill="currentColor" d="M3 17c0-5 1-8 1-8l4 3.5L12 6l4 6.5L20 9s1 3 1 8c-5-1.5-13-1.5-18 0z"/><circle cx="12" cy="3.8" r="1.7" fill="currentColor"/><circle cx="3.8" cy="6.5" r="1.4" fill="currentColor"/><circle cx="20.2" cy="6.5" r="1.4" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M3.5 20.5c5-1.5 12-1.5 17 0"/></symbol>
+  <symbol id="c12" viewBox="0 0 24 24"><path fill="currentColor" d="M3 17.5V8.5h3.6v3h3.2v-4H8V5.3h2.9V2.5h2.2v2.8H16v2.2h-1.8v4h3.2v-3H21v9z"/><path fill="currentColor" d="M3 19h18v3H3z"/></symbol>
+</svg>
+
+<header>
+  <button id="brand" aria-label="Kurzweil – Übersicht" data-en-aria-label="Kurzweil – overview"><img src="favicon.svg" alt=""><span id="brandText">Kurzweil</span></button>
+  <span class="sep" id="titleSep" hidden aria-hidden="true">/</span>
+  <h1 id="gameTitle" hidden></h1>
+  <span class="space"></span>
+  <button id="bHelp" class="round" hidden aria-label="Spielregeln" data-en-aria-label="How to play"><svg class="ic"><use href="#i-help"/></svg><span class="lbl" data-en="How to play">Spielregeln</span></button>
+  <button id="bLang" class="round"></button>
+  <button id="bSet" class="round" aria-label="Einstellungen" data-en-aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
+</header>
+
+<main id="home"><div class="in">
+  <h2 data-en="Little games for in between">Kleine Spiele für zwischendurch</h2>
+  <p class="lead" data-en="Pick one and start. Your game is saved automatically, so you can stop at any time and pick up where you left off.">Such dir eins aus und leg los. Deine Partie wird laufend gespeichert – du kannst jederzeit aufhören und später weiterspielen.</p>
+  <div id="tiles"></div>
+  <footer data-en="No ads, no tracking, no account. Everything stays in your browser.">Ohne Werbung, ohne Tracking, ohne Konto. Alles bleibt in deinem Browser.</footer>
+</div></main>
+
+<main id="play" hidden>
+  <div id="bar"></div>
+  <div id="stage"></div>
+</main>
+
+<div id="result" hidden role="status"></div>
+<div id="toast" hidden role="status"></div>
+<dialog id="dlg"></dialog>
+
+<!-- Reihenfolge: erst Regeln, dann die Spiele, zuletzt der Rahmen. Neue Skripte auch in sw.js (CORE) eintragen. -->
+<script src="js/sfx.js"></script>
+<script src="js/minen-regeln.js"></script>
+<script src="js/solitaer-regeln.js"></script>
+<script src="js/sudoku-regeln.js"></script>
+<script src="js/minen.js"></script>
+<script src="js/solitaer.js"></script>
+<script src="js/sudoku.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

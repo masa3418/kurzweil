@@ -1,0 +1,224 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Kurzweil – Rahmen: Übersicht, Wechsel zwischen den Spielen, Leiste, Spielzeit, Speichern, Dialoge, Einstellungen
+//
+// Ein neues Spiel braucht ein Objekt mit
+//   id, name, text       Kennung (auch Adresse #id und Farbe --id in index.html), Name, ein Satz für die Übersicht
+//   levels               Liste [Kennung, Name] der Stufen
+//   help                 Spielregeln als HTML
+//   preview(), picbg     Vorschaubild (SVG) und sein Hintergrund
+//   create(level)        neue Partie; jede hat { v: 1, level, status: 'neu'|'laeuft'|'gewonnen'|'verloren', t: Sekunden }
+//   sanitize(raw)        gespeicherte Partie prüfen, null wenn unbrauchbar;  forSave(S) was gespeichert wird
+//   start(stage, api, S) Partie im Element stage aufbauen;  resize() neu einpassen;  key(e) Taste, true = verbraucht
+//   stop()               freiwillig: laufende Zeitgeber beenden
+// und kommt unten in GAMES. Von api bekommt das Spiel: started() beim ersten Zug, save() nach jedem weiteren, won(text),
+// lost(text), restart(S), toast(text), sound(name), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
+// ---------------------------------------------------------------------------
+const GAMES = [Minen, Solitaer, Sudoku];
+const $ = id => document.getElementById(id);
+let game = null, S = null;       // laufendes Spiel und seine Partie (null = Übersicht)
+
+// ------------------------------------------------------------------ Sprache und Farben
+function applyLang() {
+  document.documentElement.lang = LANG;
+  if (!EN) return;
+  document.querySelectorAll('[data-en]').forEach(el => { el.textContent = el.dataset.en; });
+  document.querySelectorAll('[data-en-aria-label]').forEach(el => el.setAttribute('aria-label', el.dataset.enAriaLabel));
+}
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = Store.get('farben', 'auto'), dark = t === 'dunkel' || (t !== 'hell' && darkQuery.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#19252c' : '#ffffff';
+}
+darkQuery.addEventListener('change', applyTheme);
+
+// ------------------------------------------------------------------ Speichern
+const saveKey = g => 'spiel-' + g.id;
+function save() { if (game && S) Store.set(saveKey(game), game.forSave(S)); }
+function loadGame(g) { try { return g.sanitize(Store.get(saveKey(g))); } catch (e) { return null; } }
+addEventListener('pagehide', save);
+
+// ------------------------------------------------------------------ Spielzeit: läuft nur, solange man wirklich spielt
+setInterval(() => {
+  if (!S || S.status !== 'laeuft' || document.hidden || $('dlg').open) return;
+  S.t++;
+  showTime();
+  if (S.t % 10 === 0) save();
+}, 1000);
+const showTime = () => { const el = $('fTime'); if (el) el.textContent = fmtTime(S.t); };
+
+// ------------------------------------------------------------------ Was die Spiele vom Rahmen bekommen
+const api = {
+  started() { Stats.started(game.id, S.level); save(); },
+  save,
+  won(text) {
+    const best = Stats.won(game.id, S.level, S.t);
+    save(); api.sound('gewonnen');
+    showResult(true, best ? tt('Neue Bestzeit!', 'New best time!') : tt('Geschafft!', 'Well done!'), [fmtTime(S.t), text].filter(Boolean).join(' · '));
+  },
+  lost(text) { save(); showResult(false, text, fmtTime(S.t)); },
+  restart(next) { confirmLeave(() => begin(game, next), tt('Diese Partie von vorn beginnen?', 'Start this game over?'), tt('Von vorn', 'Start over')); },
+  toast,
+  sound: name => Sfx.play(name),
+  facts(list) { $('facts').innerHTML = list.map(([v, n]) => `<div class="fact">${esc(v)}<small>${esc(n)}</small></div>`).join(''); },
+  tools(list) {
+    const el = $('tools'), focus = el.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+    el.replaceChildren(...list.map(t => {
+      const b = document.createElement('button');
+      b.dataset.id = t.id; b.disabled = !!t.off; b.title = t.label; b.setAttribute('aria-label', t.label);
+      if ('pressed' in t) b.setAttribute('aria-pressed', !!t.pressed);
+      b.innerHTML = `<svg class="ic"><use href="#${t.icon}"/></svg><span class="${t.keep ? '' : 'lbl'}">${esc(t.label)}</span>`;
+      b.onclick = t.run;
+      return b;
+    }));
+    if (focus) { const b = el.querySelector(`[data-id="${focus}"]`); if (b) b.focus(); }
+  },
+};
+
+// ------------------------------------------------------------------ Übersicht
+function showHome() {
+  if (game) { save(); if (game.stop) game.stop(); }
+  game = S = null;
+  hideResult(); $('toast').hidden = true;
+  $('stage').replaceChildren();
+  $('tiles').replaceChildren(...GAMES.map(g => {
+    const saved = loadGame(g), running = saved && saved.status === 'laeuft', b = document.createElement('button');
+    const won = g.levels.reduce((n, [l]) => n + Stats.of(g.id, l).won, 0);
+    b.className = 'tile';
+    b.style.cssText = `--c: var(--${g.id}); --picbg: ${g.picbg}`;
+    b.innerHTML = `<span class="pic">${g.preview()}</span><span class="tx"><strong>${esc(g.name)}</strong><span class="ds">${esc(g.text)}</span>
+      <span class="st"><span class="go">${running ? tt('Weiterspielen', 'Continue') + ' · ' + fmtTime(saved.t) : tt('Spielen', 'Play')}</span>
+      <span>${won ? tt(`${won}× gewonnen`, `${won}× won`) : ''}</span></span></span>`;
+    b.onclick = () => { location.hash = g.id; };
+    return b;
+  }));
+  showView();
+}
+function showView() {
+  $('home').hidden = !!game; $('play').hidden = !game;
+  for (const id of ['titleSep', 'gameTitle', 'bHelp']) $(id).hidden = !game;
+  document.title = game ? game.name + ' – Kurzweil' : 'Kurzweil';
+  if (game) { $('gameTitle').textContent = game.name; document.documentElement.style.setProperty('--accent', `var(--${game.id})`); $('play').dataset.game = game.id; }
+  else document.documentElement.style.removeProperty('--accent');
+}
+
+// ------------------------------------------------------------------ Spiel öffnen
+function openGame(g) {
+  if (game) { save(); if (game.stop) game.stop(); }
+  game = g;
+  $('bar').innerHTML = `<select id="fLevel" aria-label="${tt('Stufe', 'Level')}">${g.levels.map(([l, n]) => `<option value="${l}">${esc(n)}</option>`).join('')}</select>
+    <button id="bNew" aria-label="${tt('Neue Partie', 'New game')}" title="${tt('Neue Partie', 'New game')}"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">${tt('Neu', 'New')}</span></button>
+    <div class="fact"><span id="fTime"></span><small>${tt('Zeit', 'Time')}</small></div><div id="facts" style="display:contents"></div><div id="tools" style="display:contents"></div>`;
+  $('fLevel').onchange = e => { const l = e.target.value; confirmLeave(() => newGame(l), undefined, undefined, () => { e.target.value = S.level; }); };
+  $('bNew').onclick = () => confirmLeave(() => newGame(S.level));
+  showView();
+  const saved = loadGame(g), last = Store.get('stufe-' + g.id);
+  if (saved && (saved.status === 'neu' || saved.status === 'laeuft')) begin(g, saved);
+  else newGame(g.levels.some(([l]) => l === last) ? last : g.levels[0][0]);
+}
+function newGame(level) { Store.set('stufe-' + game.id, level); begin(game, game.create(level)); }
+function begin(g, state) {
+  if (g.stop) g.stop();
+  S = state;
+  hideResult(); $('toast').hidden = true;
+  $('fLevel').value = S.level;
+  g.start($('stage'), api, S);
+  showTime(); save();
+}
+// Läuft gerade eine Partie, erst nachfragen
+function confirmLeave(yes, text = tt('Laufende Partie aufgeben und neu beginnen?', 'Give up the current game and start a new one?'), label = tt('Neu beginnen', 'Start new game'), no = () => {}) {
+  if (!S || S.status !== 'laeuft') return yes();
+  ask(text, label, yes, no);
+}
+
+// ------------------------------------------------------------------ Ergebnis und kurze Hinweise
+function showResult(won, title, text) {
+  $('toast').hidden = true;
+  const el = $('result');
+  el.className = won ? '' : 'lost';
+  el.innerHTML = `<div><strong>${esc(title)}</strong><span class="rt">${esc(text)}</span></div>
+    <div class="rb"><button class="primary" id="rNew">${tt('Neue Partie', 'New game')}</button><button id="rHome">${tt('Übersicht', 'Overview')}</button></div>`;
+  el.hidden = false;
+  $('rNew').onclick = () => newGame(S.level);
+  $('rHome').onclick = () => { location.hash = ''; };
+}
+const hideResult = () => { $('result').hidden = true; };
+let toastTimer = 0;
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 5000);
+}
+
+// ------------------------------------------------------------------ Dialoge
+function dialog(html) {
+  const d = $('dlg');
+  d.innerHTML = html;
+  d.onclose = null;
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+  d.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => d.close(); });
+  return d;
+}
+// Klick neben das Fenster schließt es
+$('dlg').addEventListener('click', e => {
+  if (e.target !== $('dlg')) return;
+  const r = $('dlg').getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('dlg').close();
+});
+function ask(text, label, yes, no = () => {}) {
+  const d = dialog(`<h2>${esc(text)}</h2><div class="btns"><button data-close>${tt('Abbrechen', 'Cancel')}</button><button class="primary" id="dYes">${esc(label)}</button></div>`);
+  let done = false;
+  $('dYes').onclick = () => { done = true; d.close(); yes(); };
+  d.onclose = () => { if (!done) no(); };
+}
+function showHelp() {
+  const rows = game.levels.map(([l, n]) => { const e = Stats.of(game.id, l); return `<tr><td>${esc(n)}</td><td>${e.played}</td><td>${e.won}</td><td>${e.best ? fmtTime(e.best) : '–'}</td></tr>`; }).join('');
+  dialog(`<h2>${esc(game.name)}</h2>${game.help}<h3>${tt('Deine Statistik', 'Your statistics')}</h3>
+    <table><tr><th>${tt('Stufe', 'Level')}</th><th>${tt('Gespielt', 'Played')}</th><th>${tt('Gewonnen', 'Won')}</th><th>${tt('Bestzeit', 'Best time')}</th></tr>${rows}</table>
+    <div class="btns"><button class="primary" data-close>${tt('Schließen', 'Close')}</button></div>`);
+}
+function showSettings() {
+  const t = Store.get('farben', 'auto'), opt = (v, n) => `<option value="${v}"${v === t ? ' selected' : ''}>${n}</option>`;
+  dialog(`<h2>${tt('Einstellungen', 'Settings')}</h2>
+    <label class="row">${tt('Farben', 'Colours')}<select id="sTheme">${opt('auto', tt('Wie das Gerät', 'Match device'))}${opt('hell', tt('Hell', 'Light'))}${opt('dunkel', tt('Dunkel', 'Dark'))}</select></label>
+    <div class="row"><span id="sSoundL">${tt('Töne', 'Sounds')}</span><button id="sSound" aria-labelledby="sSoundL sSound"></button></div>
+    <div class="row"><span>${tt('Partien, Statistik und Einstellungen', 'Games, statistics and settings')}</span><button id="sReset">${tt('Alles löschen', 'Delete all')}</button></div>
+    <p class="note">Kurzweil ${VERSION} · <a href="https://github.com/masa3418/kurzweil" target="_blank" rel="noopener" style="color:inherit">${tt('Quelltext auf GitHub', 'Source on GitHub')}</a></p>
+    <div class="btns"><button class="primary" data-close>${tt('Schließen', 'Close')}</button></div>`);
+  const label = () => { $('sSound').textContent = Sfx.on ? tt('An', 'On') : tt('Aus', 'Off'); };
+  label();
+  $('sSound').onclick = () => { Sfx.on = !Sfx.on; label(); Sfx.play('klick'); };
+  $('sTheme').onchange = e => { Store.set('farben', e.target.value); applyTheme(); };
+  $('sReset').onclick = () => ask(tt('Alle Partien, Bestzeiten und Einstellungen löschen?', 'Delete all games, best times and settings?'), tt('Alles löschen', 'Delete all'), () => {
+    S = game = null;             // sonst speichert „pagehide“ die Partie beim Neuladen wieder
+    Store.clear(); location.hash = ''; location.reload();
+  });
+}
+
+// ------------------------------------------------------------------ Eingaben, Adresse, Start
+addEventListener('keydown', e => {
+  if (!game || $('dlg').open || e.altKey || (e.target.closest && e.target.closest('select'))) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() !== 'z') return;    // nur Strg+Z gehört uns
+  if (game.key(e)) e.preventDefault();
+});
+let sizeTimer = 0;
+new ResizeObserver(() => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => { if (game) game.resize(); }, 40); }).observe($('stage'));
+function route() {
+  if ($('dlg').open) $('dlg').close();
+  const g = GAMES.find(x => x.id === location.hash.slice(1));
+  if (g) { if (g !== game) openGame(g); } else showHome();
+}
+addEventListener('hashchange', route);
+$('brand').onclick = () => { location.hash = ''; };
+$('bHelp').onclick = showHelp;
+$('bSet').onclick = showSettings;
+$('bLang').textContent = EN ? 'Deutsch' : 'English';
+$('bLang').lang = EN ? 'de' : 'en';
+$('bLang').onclick = () => { save(); Store.set('lang', EN ? 'de' : 'en'); location.reload(); };
+
+applyTheme(); applyLang(); route();
+
+// Installierbare App nur online (GitHub Pages) – per Doppelklick geöffnet gibt es keinen Service Worker
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

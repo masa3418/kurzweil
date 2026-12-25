@@ -1,0 +1,16 @@
+name: Idee oder Wunsch / Idea or request
+description: Ein neues Spiel oder eine Verbesserung. / A new game or an improvement.
+title: "[Idee] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Was wünschst du dir? / What would you like?
+      description: Bei einem neuen Spiel bitte kurz die Regeln. / For a new game, please outline the rules.
+    validations:
+      required: true
+  - type: textarea
+    id: warum
+    attributes:
+      label: Warum wäre das gut? / Why would it help?
