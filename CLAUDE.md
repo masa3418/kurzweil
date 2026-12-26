@@ -48,7 +48,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Knöpfe der Leiste** (`api.tools`) baut der Rahmen nur neu, wenn sich etwas ändert – sonst ginge ein Klick während des Spiels verloren.
 - **Klänge:** Kurze Klicks erzeugt `sfx.js` selbst (`SOUNDS`), Aufnahmen (`SAMPLES`) stehen in `toene.js`. `karte` nur für echte Spielkarten,
   sonst `schieben`. `musik.js` ist absichtlich nicht in `index.html` und `CORE`: Sie wird erst beim Einschalten nachgeladen;
-  `pack.js` bettet sie in die Offline-Datei ein. Die Aufnahmen stammen aus Stable Audio 3.0 (API, 8 Credits je Ton); der Hinweis „mit KI
+  für die Offline-Fassung legt `pack.js` sie als `kurzweil-musik.paket` daneben (Wunsch des Nutzers: Musik getrennt, Effekte eingebettet).
+  Format `MUSIK = { v: 1, stuecke: [...] }` beibehalten, damit neue Pakete auch mit älteren Offline-Fassungen laufen. Die Aufnahmen stammen aus Stable Audio 3.0 (API, 8 Credits je Ton); der Hinweis „mit KI
   erzeugt“ im README ist nach deren Bedingungen nötig, wenn man nicht das Gegenteil behaupten will – stehen lassen.
 - **Verweise** auf Archipel und Rechtsdrall stehen in `index.html` (`#links`) und im README.
 - **Namen:** „Vier gewinnt“, „Minesweeper“, „Tetris“, „Memory“, „Mastermind“, „Minecraft“, „Universal Paperclips“ usw. nicht verwenden, auch nicht die typische Farbgebung der Originale.

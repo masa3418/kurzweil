@@ -10,9 +10,10 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 
 - **Neue Klänge** für Spielkarten, Explosionen, Platschen und Siege, dazu ruhige **Hintergrundmusik**. Sie ist anfangs aus und lässt sich
   in den Einstellungen einschalten. Diese Klänge sind mit KI erzeugt (Stable Audio).
+- Für die Offline-Fassung ist die Musik ein eigenes Paket: `kurzweil-musik.paket` in denselben Ordner legen.
 
 *English:* new sounds for cards, explosions, splashes and victories, plus calm background music that you can switch on in the
-settings (AI-generated with Stable Audio). Sink the Fleet replaces Four Across – hide your ships and track down the computer's. It plays fair and can be beaten
+settings (AI-generated with Stable Audio). For the offline copy, put `kurzweil-musik.paket` into the same folder. Sink the Fleet replaces Four Across – hide your ships and track down the computer's. It plays fair and can be beaten
 even on Hard.
 
 ## 0.2.0

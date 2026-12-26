@@ -1,7 +1,8 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // Klänge und Musik (Web Audio). Kurze Klicks entstehen hier im Code, größere Klänge sind Aufnahmen aus toene.js.
-// Die Musik (musik.js) ist anfangs aus und wird erst beim Einschalten geladen.
+// Die Musik ist anfangs aus und wird erst beim Einschalten geladen: auf der Webseite aus js/musik.js, in der Offline-Fassung aus dem
+// Musikpaket im selben Ordner (tools/pack.js trägt dessen Namen bei MUSIC_FILE ein). Fehlt das Paket, bietet die Einstellung es an.
 // ---------------------------------------------------------------------------
 const Sfx = (() => {
   // je Ton: [Frequenz, Beginn, Dauer, Lautstärke, Wellenform, Endfrequenz]
@@ -21,9 +22,10 @@ const Sfx = (() => {
   };
   // Aufnahmen: [Lautstärke, Namen in TOENE] – bei mehreren entscheidet der Zufall
   const SAMPLES = { karte: [.5, 'karte-a', 'karte-b'], boom: [.7, 'explosion'], platsch: [.5, 'platsch'], gewonnen: [.55, 'sieg'] };
-  const MUSIC_VOLUME = .45;
+  const MUSIC_FILE = 'js/musik.js';
+  const MUSIC_VOLUME = .45, ROUNDS = 5;           // so oft läuft ein Stück, bevor das nächste kommt (nur bei mehreren)
   let ctx = null, on = Store.get('ton', true) !== false, musicOn = Store.get('musik', false) === true;
-  let song = null, songGain = null, songWanted = 0;
+  let song = null, songGain = null, songWanted = 0, piece = -1, nextTimer = 0, missing = false;
   const buffers = {};
 
   // Der Browser erlaubt Ton erst nach einer Eingabe – deshalb entsteht alles beim ersten Bedarf
@@ -61,12 +63,11 @@ const Sfx = (() => {
   }
 
   // ---------------------------------------------------------------- Musik
-  // In der Offline-Datei ist MUSIK schon eingebettet, sonst musik.js jetzt nachladen
   let loading = null;
   const loadMusic = () => loading || (loading = new Promise((ok, no) => {
-    if (typeof MUSIK !== 'undefined') return ok();
-    const s = document.createElement('script');
-    s.src = 'js/musik.js'; s.onload = ok; s.onerror = () => { loading = null; s.remove(); no(new Error('musik.js')); };
+    const s = document.createElement('script'), fail = () => { loading = null; missing = true; s.remove(); no(new Error(MUSIC_FILE)); };
+    s.src = MUSIC_FILE; s.onerror = fail;
+    s.onload = () => { if (typeof MUSIK === 'object' && Array.isArray(MUSIK.stuecke) && MUSIK.stuecke.length) { missing = false; ok(); } else fail(); };
     document.head.append(s);
   }));
   async function startMusic() {
@@ -75,23 +76,27 @@ const Sfx = (() => {
     try {
       wake();
       await loadMusic();
-      const buffer = await (buffers.musik || (buffers.musik = decode(MUSIK.data)));
+      const list = MUSIK.stuecke;
+      if (piece < 0) piece = Math.floor(Math.random() * list.length);
+      const p = list[piece % list.length], buffer = await decode(p.data);
       if (!musicOn || song || mine !== songWanted) return;
       song = ctx.createBufferSource(); songGain = ctx.createGain();
-      Object.assign(song, { buffer, loop: true, loopStart: MUSIK.start, loopEnd: MUSIK.end });
+      Object.assign(song, { buffer, loop: true, loopStart: p.start, loopEnd: p.end });
       songGain.gain.setValueAtTime(.0001, ctx.currentTime);
       songGain.gain.linearRampToValueAtTime(MUSIC_VOLUME, ctx.currentTime + 1.5);
       song.connect(songGain).connect(ctx.destination);
-      song.start(0, MUSIK.start);
-    } catch (e) { /* ohne Musik weiterspielen, beim nächsten Einschalten neuer Versuch */ }
+      song.start(0, p.start);
+      if (list.length > 1) nextTimer = setTimeout(() => { fadeOut(1); piece++; startMusic(); }, (p.end - p.start) * ROUNDS * 1000);
+    } catch (e) { /* ohne Musik weiterspielen */ }
   }
-  function stopMusic() {
-    songWanted++;
+  function fadeOut(sec) {
+    clearTimeout(nextTimer);
     if (!song) return;
     const t = ctx.currentTime;
-    songGain.gain.cancelScheduledValues(t); songGain.gain.setTargetAtTime(0, t, .12);
-    song.stop(t + .7); song = songGain = null;
+    songGain.gain.cancelScheduledValues(t); songGain.gain.setTargetAtTime(0, t, sec / 5);
+    song.stop(t + sec); song = songGain = null;
   }
+  function stopMusic() { songWanted++; fadeOut(.7); }
   // Musik leiser, solange die Siegmelodie läuft
   function duck(sec) {
     if (!songGain) return;
@@ -99,7 +104,7 @@ const Sfx = (() => {
     g.cancelScheduledValues(t); g.setTargetAtTime(MUSIC_VOLUME * .2, t, .15); g.setTargetAtTime(MUSIC_VOLUME, t + sec * .85, .6);
   }
   // War die Musik beim letzten Mal an, beginnt sie mit der ersten Eingabe
-  for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (musicOn && !song) startMusic(); }, { capture: true });
+  for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (musicOn && !song && !missing) startMusic(); }, { capture: true });
   // Fenster im Hintergrund: Ruhe
   document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) ctx.suspend(); else ctx.resume(); } });
 
@@ -107,5 +112,7 @@ const Sfx = (() => {
     play, get on() { return on; }, set on(v) { on = !!v; Store.set('ton', on); },
     get music() { return musicOn; }, set music(v) { musicOn = !!v; Store.set('musik', musicOn); if (musicOn) startMusic(); else stopMusic(); },
     get playing() { return !!song; },
+    // Offline-Fassung: Musik kommt aus einem eigenen Paket. findMusic() sucht es (auch wiederholt)
+    get pack() { return MUSIC_FILE === 'js/musik.js' ? '' : MUSIC_FILE; }, findMusic: loadMusic,
   };
 })();

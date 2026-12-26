@@ -218,7 +218,7 @@ function showSettings() {
   dialog(`<h2>${tt('Einstellungen', 'Settings')}</h2>
     <label class="row">${tt('Farben', 'Colours')}<select id="sTheme">${opt('auto', tt('Wie das Gerät', 'Match device'))}${opt('hell', tt('Hell', 'Light'))}${opt('dunkel', tt('Dunkel', 'Dark'))}</select></label>
     <div class="row"><span id="sSoundL">${tt('Töne', 'Sounds')}</span><button id="sSound" aria-labelledby="sSoundL sSound"></button></div>
-    <div class="row"><span id="sMusicL">${tt('Musik', 'Music')}</span><button id="sMusic" aria-labelledby="sMusicL sMusic"></button></div>
+    <div class="row" id="sMusicRow"><span id="sMusicL">${tt('Musik', 'Music')}</span><button id="sMusic" aria-labelledby="sMusicL sMusic"></button></div>
     <div class="row"><span>${tt('Partien, Statistik und Einstellungen', 'Games, statistics and settings')}</span><button id="sReset">${tt('Alles löschen', 'Delete all')}</button></div>
     <p class="note">Kurzweil ${VERSION} · <a href="https://github.com/masa3418/kurzweil" target="_blank" rel="noopener" style="color:inherit">${tt('Quelltext auf GitHub', 'Source on GitHub')}</a></p>
     <div class="btns"><button class="primary" data-close>${tt('Schließen', 'Close')}</button></div>`);
@@ -226,6 +226,14 @@ function showSettings() {
   label();
   $('sSound').onclick = () => { Sfx.on = !Sfx.on; label(); Sfx.play('klick'); };
   $('sMusic').onclick = () => { Sfx.music = !Sfx.music; label(); };
+  // Offline-Fassung: Liegt das Musikpaket daneben? Sonst sagen, woher es kommt
+  if (Sfx.pack) {
+    $('sMusic').disabled = true;
+    Sfx.findMusic().then(() => { if ($('sMusic')) $('sMusic').disabled = false; }, () => {
+      if ($('sMusicRow')) $('sMusicRow').innerHTML = `<span>${tt('Musik', 'Music')}<small class="note" style="display:block;margin:2px 0 0">${tt(`Dafür die Datei <b>${Sfx.pack}</b> in denselben Ordner legen wie dieses Spiel.`, `Put the file <b>${Sfx.pack}</b> into the same folder as this game.`)}</small></span>
+        <a href="https://github.com/masa3418/kurzweil/releases" target="_blank" rel="noopener" style="color:inherit;white-space:nowrap">${tt('Herunterladen ↗', 'Download ↗')}</a>`;
+    });
+  }
   $('sTheme').onchange = e => { Store.set('farben', e.target.value); applyTheme(); };
   $('sReset').onclick = () => ask(tt('Alle Partien, Bestzeiten und Einstellungen löschen?', 'Delete all games, best times and settings?'), tt('Alles löschen', 'Delete all'), () => {
     S = game = null;             // sonst speichert „pagehide“ die Partie beim Neuladen wieder

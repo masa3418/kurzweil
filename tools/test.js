@@ -551,9 +551,9 @@ test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
   ok(used.length > 30, 'Aufrufe gefunden');
   eq([...new Set(used.filter(k => !known.has(k)))], [], 'unbekannte Töne');
   const { TOENE, MUSIK } = vm.runInNewContext(read('js/toene.js') + read('js/musik.js') + ';({ TOENE, MUSIK })');
-  for (const [name, data] of [...Object.entries(TOENE), ['musik', MUSIK.data]]) { const b = Buffer.from(data, 'base64'); ok(b.length > 1500 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); }
+  for (const [name, data] of [...Object.entries(TOENE), ...MUSIK.stuecke.map(p => [p.name, p.data])]) { const b = Buffer.from(data, 'base64'); ok(b.length > 1500 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); }
   for (const m of part('SAMPLES').matchAll(/'([\w-]+)'/g)) ok(TOENE[m[1]], 'Aufnahme ' + m[1]);
-  ok(MUSIK.end - MUSIK.start > 20, 'Schleife');
+  ok(MUSIK.stuecke.length && MUSIK.stuecke.every(p => p.name && p.start > .1 && p.end - p.start > 20), 'Schleifen');
 });
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

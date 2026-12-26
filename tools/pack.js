@@ -1,7 +1,9 @@
 // Verpackt die Spiele für einen Release – zum Spielen und Entwickeln ist das NICHT nötig.
 //   node tools/pack.js
 // erzeugt im Ordner dist/ (nicht im Repository):
-//   kurzweil-offline.html  alles in einer einzigen Datei (Skripte und Symbol eingebettet)
+//   kurzweil-offline.html  alles in einer einzigen Datei (Skripte und Symbol eingebettet), nur ohne die Musik
+//   kurzweil-musik.paket   Hintergrundmusik zum Danebenlegen. Endung absichtlich nicht .js: Browser warnen sonst beim Herunterladen, und
+//                          unter Windows würde ein Doppelklick sie ausführen. Der Browser lädt sie trotzdem als Skript.
 //   NOTES.md               Text des Releases: Hinweis zum Offline-Spielen + Abschnitt der Version aus CHANGELOG.md
 // Die Versionsnummer steht in js/data.js (VERSION). Läuft das Skript auf GitHub für ein Tag vX.Y.Z, muss das Tag dazu passen.
 'use strict';
@@ -23,11 +25,17 @@ fs.mkdirSync(dist, { recursive: true });
 // 1) Einzeldatei. Den Verweis auf manifest.webmanifest gibt es nur online; sw.js meldet app.js über file:// nicht an.
 const manifest = '<link rel="manifest" href="manifest.webmanifest">\n';
 if (!read('index.html').includes(manifest)) throw new Error('Verweis auf manifest.webmanifest nicht gefunden');
+const PACK = 'kurzweil-musik.paket', line = "const MUSIC_FILE = 'js/musik.js';";
+function withPack(code) {
+  if (!code.includes(line)) throw new Error('MUSIC_FILE in js/sfx.js nicht gefunden');
+  return code.replace(line, `const MUSIC_FILE = '${PACK}';`);
+}
+fs.writeFileSync(path.join(dist, PACK), read('js/musik.js'));
 let count = 0;
 let single = read('index.html').replace(manifest, '').replace(/<script src="(js\/[\w.-]+)"><\/script>/g, (m, src) => {
   count++;
-  // Die Musik lädt die Seite sonst erst bei Bedarf nach – in der Einzeldatei muss sie schon drinstecken
-  const code = src === 'js/sfx.js' ? read('js/musik.js') + '\n' + read(src) : read(src);
+  // Die Musik ist ein eigenes Paket: In der Offline-Fassung sucht sfx.js es im selben Ordner statt unter js/
+  const code = src === 'js/sfx.js' ? withPack(read(src)) : read(src);
   return '<script>\n' + code.replace(/<\/script/gi, '<\\/script') + '\n</script>';
 });
 single = single.replaceAll('"favicon.svg"', () => `"data:image/svg+xml;base64,${Buffer.from(read('favicon.svg')).toString('base64')}"`);
@@ -46,10 +54,10 @@ const section = raw.split('\n').reduce((out, line) => {
   else out.push(line);
   return out;
 }, []).join('\n');
-fs.writeFileSync(path.join(dist, 'NOTES.md'), `**Offline spielen:** \`kurzweil-offline.html\` herunterladen und doppelklicken – alle Spiele stecken in dieser einen Datei, ohne Installation und ohne Internet.
+fs.writeFileSync(path.join(dist, 'NOTES.md'), `**Offline spielen:** \`kurzweil-offline.html\` herunterladen und doppelklicken – alle Spiele stecken in dieser einen Datei, ohne Installation und ohne Internet. Für die Hintergrundmusik zusätzlich \`${PACK}\` herunterladen, in denselben Ordner legen und im Spiel unter „Einstellungen“ einschalten.
 
-**Play offline:** download \`kurzweil-offline.html\` and double-click it – all games are in this one file, no installation, no internet.
+**Play offline:** download \`kurzweil-offline.html\` and double-click it – all games are in this one file, no installation, no internet. For background music, also download \`${PACK}\`, put it into the same folder and switch it on under “Settings”.
 
 ${section}
 `);
-console.log(`Kurzweil ${version}: dist/kurzweil-offline.html (${Math.round(single.length / 1024)} kB, ${count} Skripte eingebettet), dist/NOTES.md`);
+console.log(`Kurzweil ${version}: dist/kurzweil-offline.html (${Math.round(single.length / 1024)} kB, ${count} Skripte eingebettet), dist/${PACK} (${Math.round(read('js/musik.js').length / 1024)} kB), dist/NOTES.md`);
