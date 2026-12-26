@@ -536,8 +536,12 @@ test('Wortlisten: Form, keine doppelten, Frage verrät das Wort nicht', () => {
 });
 test('Wortnetz: alles hängt zusammen, und jede Buchstabenfolge ist ein Wort', () => {
   for (const lang of ['de', 'en']) for (let s = 0; s < 8; s++) {
-    const net = N.build([...WOERTER[lang].keys()], 11, 16, makeRand(s)), g = N.letters(net), own = new Set(net.slots.map(k => k.word));
-    ok(net.slots.length >= 10 && N.valid(net, WOERTER[lang], 11), 'gültig');
+    const net = N.build(WOERTER[lang], 11, makeRand(s)), g = N.letters(net), own = new Set(net.slots.map(k => k.word));
+    ok(N.valid(net, WOERTER[lang], 11), 'gültig');
+    // Davon lebt ein Kreuzworträtsel: viele Kreuzungen, kaum Wörter, die nur an einem Buchstaben hängen
+    const count = new Map(); for (const k of net.slots) for (const i of N.cellsOf(net, k)) count.set(i, (count.get(i) || 0) + 1);
+    const cross = [...count.values()].filter(c => c > 1).length, loose = net.slots.filter(k => N.cellsOf(net, k).filter(i => count.get(i) > 1).length < 2).length;
+    ok(net.slots.length >= 22 && cross >= 30 && loose <= 5, `dicht: ${net.slots.length} Wörter, ${cross} Kreuzungen, ${loose} lose`);
     const rows = [...Array(net.h).keys()].map(y => g.slice(y * net.w, (y + 1) * net.w)), columns = [...Array(net.w).keys()].map(x => rows.map(r => r[x]));
     const runs = [...rows, ...columns].flatMap(r => r.map(c => c || ' ').join('').split(/ +/)).filter(r => r.length > 1);
     eq(runs.sort(), [...own].sort(), 'Folgen = Wörter');
