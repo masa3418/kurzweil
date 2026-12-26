@@ -8,8 +8,10 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - **Musikplayer:** Hinter dem Lautsprecher gibt es eine Liste aller Stücke. Antippen spielt eines sofort, das Häkchen bestimmt, ob es in der
   Zufallsfolge vorkommt.
 - Die Musik läuft jetzt in zufälliger Reihenfolge. Jedes Stück kommt einmal dran, bevor sich eines wiederholt.
+- **Schlange:** Auf „Flott“ und „Rasant“ wird sie mit jedem Bissen etwas schneller, bis 40 Punkte erreicht sind.
 
 *English:* a music player behind the speaker button – tap a piece to play it, untick it to leave it out. Music now plays in random order.
+In Snake, Brisk and Rapid speed up a little with every bite.
 
 ## 0.3.0
 

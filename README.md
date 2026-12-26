@@ -31,7 +31,7 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Sudoku** | Leicht, Mittel, Schwer | Jedes Rätsel ist neu, eindeutig und ohne Raten lösbar. Notizen, die sich selbst aufräumen; Tipps mit Begründung |
 | **Verdoppeln** | 4×4 bis 2048, 3×3 bis 256, 5×5 bis 4096 | Gleiche Zahlen zusammenschieben, per Wischen oder Pfeiltasten. Nach dem Ziel geht es weiter, es zählt der Punkterekord |
 | **Schiffe versenken** | Leicht, Mittel, Schwer | Flotte aufstellen und die des Computers aufspüren. Er weiß nur, was seine Schüsse verraten, und ist auch auf „Schwer“ schlagbar |
-| **Schlange** | Gemütlich, Flott, Rasant | Fressen, wachsen, nirgends anstoßen. Pausiert von selbst, wenn du das Fenster wechselst |
+| **Schlange** | Gemütlich, Flott, Rasant | Fressen, wachsen, nirgends anstoßen. Auf „Flott“ und „Rasant“ wird sie beim Fressen schneller. Pausiert von selbst, wenn du das Fenster wechselst |
 | **Farbcode** | 4 Plätze und 6 Farben ohne oder mit doppelten, 5 Plätze und 8 Farben | Die geheime Farbfolge knacken. Jede Farbe trägt ein eigenes Zeichen; Tipps schlagen eine Folge vor, die zu allen Antworten passt |
 | **Paare finden** | 8, 12 oder 18 Paare, zu zweit | Aufdecken, merken, wiederfinden, mit 18 gezeichneten Motiven |
 | **Schatzgräber** | Kleine, mittlere, große Welt | Durch eine Würfelwelt graben, Erz einsammeln, die Spitzhacke verbessern und drei Truhen finden, bevor die Kraft ausgeht. Jede Welt ist neu und lösbar |

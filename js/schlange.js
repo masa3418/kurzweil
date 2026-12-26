@@ -52,7 +52,7 @@ const Schlange = (() => {
   }
   function loop(now) {
     if (!run) return;
-    const ms = R.LEVELS[S.level].ms;
+    const ms = R.pace(S);
     sum += Math.min(now - last, 3 * ms);          // nach einer Stockung nicht mehrere Felder auf einmal springen
     last = now;
     while (sum >= ms && run) { sum -= ms; step(); }
@@ -144,7 +144,7 @@ const Schlange = (() => {
       <p>Lenke die Schlange zum Futter. Mit jedem Bissen wächst sie um ein Feld und du bekommst einen Punkt.</p>
       <ul><li>Stößt sie an den Rand oder an sich selbst, ist die Partie vorbei.</li>
       <li>Umdrehen auf der Stelle geht nicht.</li>
-      <li>Die Stufen unterscheiden sich nur im Tempo.</li></ul>
+      <li>Die Stufen unterscheiden sich nur im Tempo. Auf „Flott“ und „Rasant“ wird die Schlange mit jedem Bissen etwas schneller, bis ${R.FULL} Punkte erreicht sind; auf „Gemütlich“ bleibt sie gleich schnell.</li></ul>
       <h3>Bedienung</h3>
       <ul><li><b>Finger:</b> irgendwo wischen lenkt, tippen macht Pause</li>
       <li><b>Tastatur:</b> Pfeiltasten oder <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>Leertaste</kbd> macht Pause</li></ul>
@@ -152,7 +152,7 @@ const Schlange = (() => {
       <p>Steer the snake to the food. Every bite makes it one square longer and scores a point.</p>
       <ul><li>If it hits the edge or itself, the game is over.</li>
       <li>It cannot turn around on the spot.</li>
-      <li>The levels differ only in speed.</li></ul>
+      <li>The levels differ only in speed. On Brisk and Rapid the snake gets a little faster with every bite, up to ${R.FULL} points; on Relaxed it keeps its pace.</li></ul>
       <h3>Controls</h3>
       <ul><li><b>Touch:</b> swipe anywhere to steer, tap to pause</li>
       <li><b>Keyboard:</b> arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>Space</kbd> to pause</li></ul>

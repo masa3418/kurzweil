@@ -302,6 +302,14 @@ test('Schlange: laufen, fressen, wachsen', () => {
   eq([S.snake.length, S.points], [4, 1], 'gewachsen');
   ok(!S.snake.includes(S.food), 'neues Futter liegt frei');
 });
+test('Schlange: Tempo steigt mit den Punkten, gemütlich bleibt gleich', () => {
+  for (const level of Object.keys(G.LEVELS)) {
+    const L = G.LEVELS[level], at = points => G.pace({ level, points });
+    eq([at(0), at(G.FULL), at(G.N * G.N - 3)], [L.ms, L.end, L.end], level);
+    for (let p = 0; p < G.FULL; p++) ok(level === 'gemuetlich' ? at(p + 1) === at(p) : at(p + 1) < at(p), level + ' ' + p);
+  }
+  for (const p of [0, G.FULL]) ok(G.pace({ level: 'gemuetlich', points: p }) > G.pace({ level: 'flott', points: p }) && G.pace({ level: 'flott', points: p }) > G.pace({ level: 'rasant', points: p }), 'Reihenfolge der Stufen');
+});
 test('Schlange: lenken ohne Umdrehen, zwei Richtungen vorgemerkt', () => {
   const S = G.create('flott', makeRand(1));
   ok(!G.steer(S, 'links'), 'nicht umdrehen');
