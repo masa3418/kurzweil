@@ -34,7 +34,7 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Schlange** | Gemütlich, Flott, Rasant | Fressen, wachsen, nirgends anstoßen. Auf „Flott“ und „Rasant“ wird sie beim Fressen schneller. Pausiert von selbst, wenn du das Fenster wechselst |
 | **Farbcode** | 4 Plätze und 6 Farben ohne oder mit doppelten, 5 Plätze und 8 Farben | Die geheime Farbfolge knacken. Jede Farbe trägt ein eigenes Zeichen; Tipps schlagen eine Folge vor, die zu allen Antworten passt |
 | **Paare finden** | 8, 12 oder 18 Paare, zu zweit | Aufdecken, merken, wiederfinden, mit 18 gezeichneten Motiven |
-| **Schatzgräber** | Kleine, mittlere, große Welt | Durch eine Würfelwelt graben, Erz einsammeln, die Spitzhacke verbessern und drei Truhen finden, bevor die Kraft ausgeht. Jede Welt ist neu und lösbar |
+| **Schatzgräber** | Kleine, mittlere, große Welt, Abgrund | Durch eine Würfelwelt graben, Erz einsammeln, Ausrüstung kaufen und drei Truhen finden, bevor die Kraft ausgeht. In den größeren Welten drohen Geröll, Wasser, Gas, Lava und der Winter; im Abgrund wartet eine Schatzkammer. Jede Welt ist neu und lösbar |
 | **Kreuzworträtsel** | Klein, Mittel, Groß | Jedes Mal ein neues Rätsel aus rund 1.000 deutschen oder 900 englischen Wörtern mit eigenen Fragen; auf dem Handy mit eigener Tastatur |
 | **Wörtergitter** | Klein, Mittel, Groß | Alle Wörter sind bekannt, nur ihre Plätze nicht. Jedes Rätsel hat genau eine Lösung |
 | **Lichtermeer** | Kurz (etwa 15 min), Lang (etwa 40 min) | Aufbauspiel in drei Abschnitten: von der handgezogenen Kerze über das erleuchtete Land bis zum Sternenhimmel |

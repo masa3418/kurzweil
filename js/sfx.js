@@ -22,7 +22,18 @@ const Sfx = (() => {
     boom:     [.7, 'explosion'],
     platsch:  [.5, 'platsch'],
     treffer:  [.55, 'treffer'],
-    hacke:    [.3, 'hacke-a', 'hacke-b', 'hacke-c'],
+    hacke:    [.4, 'stein-a', 'stein-b', 'stein-c', 'stein-d'],
+    bruch:    [.5, 'bruch-a', 'bruch-b'],
+    wackelt:  [.5, 'rumpeln'],
+    geroell:  [.7, 'geroell'],
+    wasser:   [.35, 'wasser'],
+    lava:     [.45, 'lava'],
+    gas:      [.45, 'gas'],
+    lunte:    [.35, 'lunte'],
+    holz:     [.55, 'holz'],
+    beute:    [.5, 'beute'],
+    kammer:   [.6, 'kammer'],
+    winter:   [.55, 'winter'],
     graben:   [.45, 'graben-a', 'graben-b', 'graben-c'],
     truhe:    [.5, 'truhe'],
     happs:    [.4, 'biss'],
@@ -58,7 +69,8 @@ const Sfx = (() => {
   let song = null, songGain = null, wish = 0, starting = false, nextTimer = 0, current = null, changed = () => {};
   const buffers = {};
   // Melodien am Ende einer Partie warten, bis der Klang davor im Wesentlichen vorbei ist (Sekunden)
-  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25 };
+  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5 };
+  const VARY = ['hacke', 'bruch', 'graben'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
   let clear = 0;
   const lastOf = {};
 
@@ -85,6 +97,7 @@ const Sfx = (() => {
         sample(lastOf[name] = names[Math.floor(Math.random() * names.length)]).then(buffer => {
           const s = ctx.createBufferSource(), g = ctx.createGain();
           s.buffer = buffer; g.gain.value = volume;
+          if (VARY.includes(name)) s.playbackRate.value = .92 + .16 * Math.random();
           s.connect(g).connect(soundOut); s.start(ctx.currentTime + wait);
           if (MELODY.includes(name)) duck(wait + buffer.duration);
         }).catch(() => {});
