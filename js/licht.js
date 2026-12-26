@@ -100,7 +100,7 @@ const Licht = (() => {
     el = {};
     box.querySelectorAll('[data-v]').forEach(e => { el[e.dataset.v] = e; });
     const on = (name, fn, sound) => { const b = box.querySelector(`[data-do=${name}]`); if (b) b.onclick = () => act(fn, sound); };
-    on('pull', () => R.pull(S)); on('wax', () => R.buyWax(S), 'karte');
+    on('pull', () => R.pull(S)); on('wax', () => R.buyWax(S), 'schieben');
     on('less', () => R.setPrice(S, S.price - 1)); on('more', () => R.setPrice(S, S.price + 1));
     box.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.buy, +b.dataset.n || 1), 'ablegen'); });
     const range = box.querySelector('input[type=range]');

@@ -71,7 +71,7 @@ const api = {
     save(); api.sound('gewonnen');
     showResult(true, best ? tt('Neue Bestzeit!', 'New best time!') : tt('Geschafft!', 'Well done!'), [fmtTime(S.t), text].filter(Boolean).join(' · '));
   },
-  goal() { Stats.count(game.id, S.level, 'won'); api.sound('gewonnen'); },
+  goal() { Stats.count(game.id, S.level, 'won'); api.sound('ziel'); },
   top: () => Stats.of(game.id, S.level).top,
   finished(title, text, good = false) {
     const record = settle();
@@ -218,12 +218,14 @@ function showSettings() {
   dialog(`<h2>${tt('Einstellungen', 'Settings')}</h2>
     <label class="row">${tt('Farben', 'Colours')}<select id="sTheme">${opt('auto', tt('Wie das Gerät', 'Match device'))}${opt('hell', tt('Hell', 'Light'))}${opt('dunkel', tt('Dunkel', 'Dark'))}</select></label>
     <div class="row"><span id="sSoundL">${tt('Töne', 'Sounds')}</span><button id="sSound" aria-labelledby="sSoundL sSound"></button></div>
+    <div class="row"><span id="sMusicL">${tt('Musik', 'Music')}</span><button id="sMusic" aria-labelledby="sMusicL sMusic"></button></div>
     <div class="row"><span>${tt('Partien, Statistik und Einstellungen', 'Games, statistics and settings')}</span><button id="sReset">${tt('Alles löschen', 'Delete all')}</button></div>
     <p class="note">Kurzweil ${VERSION} · <a href="https://github.com/masa3418/kurzweil" target="_blank" rel="noopener" style="color:inherit">${tt('Quelltext auf GitHub', 'Source on GitHub')}</a></p>
     <div class="btns"><button class="primary" data-close>${tt('Schließen', 'Close')}</button></div>`);
-  const label = () => { $('sSound').textContent = Sfx.on ? tt('An', 'On') : tt('Aus', 'Off'); };
+  const word = v => (v ? tt('An', 'On') : tt('Aus', 'Off')), label = () => { $('sSound').textContent = word(Sfx.on); $('sMusic').textContent = word(Sfx.music); };
   label();
   $('sSound').onclick = () => { Sfx.on = !Sfx.on; label(); Sfx.play('klick'); };
+  $('sMusic').onclick = () => { Sfx.music = !Sfx.music; label(); };
   $('sTheme').onchange = e => { Store.set('farben', e.target.value); applyTheme(); };
   $('sReset').onclick = () => ask(tt('Alle Partien, Bestzeiten und Einstellungen löschen?', 'Delete all games, best times and settings?'), tt('Alles löschen', 'Delete all'), () => {
     S = game = null;             // sonst speichert „pagehide“ die Partie beim Neuladen wieder

@@ -109,7 +109,7 @@ const Gitter = (() => {
     if (over()) { slot = -1; render(); api.won(); return; }
     api.sound('ablegen'); api.save(); render();
   }
-  function remove() { if (R.take(S, slot)) { api.sound('karte'); api.save(); render(); } }
+  function remove() { if (R.take(S, slot)) { api.sound('schieben'); api.save(); render(); } }
   function showHint() {
     const fresh = S.status === 'neu', n = R.hint(S, slot);
     if (n < 0) return;

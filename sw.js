@@ -9,13 +9,16 @@
 // ---------------------------------------------------------------------------
 const CACHE = 'kurzweil-v1';
 const CORE = ['./', 'index.html', 'favicon.svg', 'manifest.webmanifest',
-  'js/data.js', 'js/sfx.js', 'js/minen-regeln.js', 'js/solitaer-regeln.js', 'js/sudoku-regeln.js',
+  'js/data.js', 'js/toene.js', 'js/sfx.js', 'js/minen-regeln.js', 'js/solitaer-regeln.js', 'js/sudoku-regeln.js',
   'js/doppelt-regeln.js', 'js/schiffe-regeln.js', 'js/schlange-regeln.js',
   'js/farbcode-regeln.js', 'js/paare-regeln.js', 'js/schatz-regeln.js',
   'js/woerter.js', 'js/wortnetz.js', 'js/kreuzwort-regeln.js', 'js/gitter-regeln.js', 'js/licht-regeln.js',
   'js/minen.js', 'js/solitaer.js', 'js/sudoku.js', 'js/doppelt.js', 'js/schiffe.js', 'js/schlange.js',
   'js/farbcode.js', 'js/paare.js', 'js/schatz.js',
   'js/kreuzwort.js', 'js/gitter.js', 'js/licht.js', 'js/app.js'];
+
+// Wird nur auf Wunsch geladen: nicht vorab holen, aber behalten, wenn es einmal da ist
+const OPTIONAL = ['js/musik.js'];
 
 const fromNet = req => req.mode === 'navigate'
   ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
@@ -36,7 +39,7 @@ self.addEventListener('activate', e => {
     .then(keys => Promise.all(keys.filter(k => k.startsWith('kurzweil-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => caches.open(CACHE))
     .then(c => c.keys().then(reqs => Promise.all(reqs
-      .filter(r => { const p = new URL(r.url).pathname, i = p.lastIndexOf('/js/'); return i >= 0 && p.endsWith('.js') && !CORE.includes(p.slice(i + 1)); })
+      .filter(r => { const p = new URL(r.url).pathname, i = p.lastIndexOf('/js/'); return i >= 0 && p.endsWith('.js') && ![...CORE, ...OPTIONAL].includes(p.slice(i + 1)); })
       .map(r => c.delete(r)))))
     .catch(() => {})
     .then(() => self.clients.claim()));
