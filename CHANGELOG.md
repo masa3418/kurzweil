@@ -6,10 +6,10 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 ## Unveröffentlicht
 
 - **Lichtermeer:** Statt „× 10“ steht auf dem Knopf jetzt, wie viele du auf einmal kaufen kannst und was sie zusammen kosten. Außerdem
-  ist klarer, woher die Ideen kommen: Die Tüftler sammeln sie von allein, und mehr Lichter locken weitere Tüftler an.
+  ist jetzt zu sehen, was es mit den Tüftlern auf sich hat: Licht lockt sie an, sie denken sich Ideen aus, und damit bezahlt man Erfindungen.
 
 *English:* in Sea of Lights, the “× 10” button now shows how many you can buy at once and their total price,
-and it is clearer where ideas come from: tinkerers collect them by themselves.
+and it is easy to see what tinkerers do: light attracts them, they come up with ideas, and ideas pay for inventions.
 
 ## 0.4.0
 
