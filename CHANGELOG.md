@@ -3,36 +3,36 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
-## Unveröffentlicht
+## 0.4.0
 
-- **Musikplayer:** Hinter dem Lautsprecher gibt es eine Liste aller Stücke. Antippen spielt eines sofort, das Häkchen bestimmt, ob es in der
-  Zufallsfolge vorkommt.
-- Die Musik läuft jetzt in zufälliger Reihenfolge. Jedes Stück kommt einmal dran, bevor sich eines wiederholt.
-- Am Rechner spielt die Musik weiter, wenn du in ein anderes Programm oder einen anderen Tab wechselst. Die Spiele pausieren wie bisher.
-- **Schlange:** Auf „Flott“ und „Rasant“ wird sie mit jedem Bissen etwas schneller, bis 40 Punkte erreicht sind.
+Sechs Spiele sind gewachsen oder klarer geworden, und die Musik hat einen eigenen Player.
+
 - **Schatzgräber ausgebaut:** Ab der mittleren Welt gibt es fallendes Geröll, Wasser und einen Rucksack, dessen Erz erst am Zelt zählt, dazu
   Lampe, Stützbalken und Dynamit. In der großen Welt kommen Gas, Lava und ein früher Winter hinzu. Neu ist der **Abgrund** mit einer
   Schatzkammer, die sich nur mit drei Schlüsselteilen öffnet. Die kleine Welt bleibt, wie sie war. Angefangene Partien in der mittleren und
   großen Welt beginnen neu.
 - **Neue Klänge im Schatzgräber:** Stein klingt jetzt dumpf statt schrill und zerbröckelt hörbar; dazu Geröll, Wasser, Lava, Gas, Lunte und mehr.
+- **Lichtermeer** erklärt sich jetzt selbst: Eine Leiste nennt immer den nächsten sinnvollen Schritt und führt per Tipp zum richtigen Knopf.
+  Neues taucht erst auf, wenn man es braucht, und die Kette aus Wachs, Kerzen und Geld ist immer zu sehen. Knöpfe sagen, was sie bringen, und
+  füllen sich, bis das Geld reicht. Neu ist die Verkäuferin, die den Preis selbst einstellt.
 - **Kreuzworträtsel und Wörtergitter** sind viel dichter verflochten: Jedes Wort kreuzt im Schnitt mehr als drei andere,
   und nur wenige haben bloß drei Buchstaben. Dazu fast 1.400 neue Wörter mit Fragen. Beide Spiele sind außerdem in
   jeder Stufe größer: 11, 13 oder 15 Felder breit.
 - **Wörtergitter:** meist Wörter mit 6 bis 8 Buchstaben. Keine Wortlänge kommt nur einmal vor, denn dann wäre der Platz geschenkt.
-- **Lichtermeer** erklärt sich jetzt selbst: Eine Leiste nennt immer den nächsten sinnvollen Schritt und führt per Tipp zum richtigen Knopf.
-  Neues taucht erst auf, wenn man es braucht, und die Kette aus Wachs, Kerzen und Geld ist immer zu sehen. Knöpfe sagen, was sie bringen, und
-  füllen sich, bis das Geld reicht. Neu ist die Verkäuferin, die den Preis selbst einstellt.
 - **Paare finden, zu zweit:** Eine farbige Leiste und ein Rahmen ums Brett zeigen deutlich, wer dran ist. Nach einem Fehlversuch deckt ein
   schneller Tipp nicht mehr versehentlich eine Karte für den anderen auf.
+- **Schlange:** Auf „Flott“ und „Rasant“ wird sie mit jedem Bissen etwas schneller, bis 40 Punkte erreicht sind.
+- **Musikplayer:** Hinter dem Lautsprecher gibt es eine Liste aller Stücke. Antippen spielt eines sofort, das Häkchen bestimmt, ob es in der
+  Zufallsfolge vorkommt.
+- Die Musik läuft jetzt in zufälliger Reihenfolge. Jedes Stück kommt einmal dran, bevor sich eines wiederholt.
+- Am Rechner spielt die Musik weiter, wenn du in ein anderes Programm oder einen anderen Tab wechselst. Die Spiele pausieren wie bisher.
 
-*English:* a music player behind the speaker button – tap a piece to play it, untick it to leave it out. Music now plays in random order
-and, on a computer, keeps playing when you switch to another window.
-In Snake, Brisk and Rapid speed up a little with every bite. Find the Pairs for two now shows clearly whose turn it is.
-Sea of Lights now always tells you the next sensible step, introduces things one at a time and has a shopkeeper who sets the price.
-Treasure Digger has grown: boulders, water, gas, lava, a backpack, beams and dynamite, an early winter, and the new Abyss with its vault.
-Crossword and Word Grid are far more tightly woven: each word crosses more than three others on average, with almost 1,400 new words.
-Both are larger at every level, and Word Grid
-now uses longer words and never a word length that appears only once.
+*English:* Treasure Digger has grown: boulders, water, gas, lava, a backpack, beams and dynamite, an early winter, and the new Abyss with its
+vault. Sea of Lights now always tells you the next sensible step, introduces things one at a time and has a shopkeeper who sets the price.
+Crossword and Word Grid are larger and far more tightly woven, with almost 1,400 new words; Word Grid never has a word length that appears
+only once. Find the Pairs for two shows clearly whose turn it is, and in Snake, Brisk and Rapid speed up a little with every bite. A music
+player behind the speaker button lets you pick pieces or leave them out; music plays in random order and, on a computer, keeps playing when you
+switch to another window.
 
 ## 0.3.0
 
