@@ -11,12 +11,12 @@ const Wortnetz = (() => {
   // ---------------------------------------------------------------- Netz bauen
   // Wörter dürfen dicht nebeneinanderliegen, solange auch quer dazu überall Wörter der Liste entstehen. build füllt das Feld, nimmt
   // dann viele Male eine Gegend heraus und füllt sie neu; bessere Netze bleiben, anfangs auch etwas schlechtere (simuliertes Abkühlen).
-  // Zwei Arten: „dicht“ mit vielen kurzen Wörtern und den meisten Kreuzungen insgesamt, „lang“ mit vor allem 6 bis 8 Buchstaben, die jedes für
-  // sich mehr andere kreuzen. cell/one/half/extra/lengths bewerten ein Netz (lengths je Wortlänge, die letzte gilt auch für längere),
-  // square/luck die Wahl des nächsten Wortes, zusammen mit lengths; first: Länge des ersten Wortes, heat: Anfangshitze,
-  // rare: Anteil der Netze, die als Ausnahme ein Paar gleich langer Wörter ab 9 Buchstaben bekommen sollen.
+  // Zwei Arten: „misch“ fürs Kreuzworträtsel mit Wörtern von 4 bis 8 Buchstaben und wenigen kürzeren, „lang“ fürs Wörtergitter mit vor
+  // allem 6 bis 8. cell/one/half/extra/lengths bewerten ein Netz (lengths je Wortlänge, die letzte gilt auch für längere), square/luck die
+  // Wahl des nächsten Wortes, zusammen mit lengths; first: Länge des ersten Wortes, heat: Anfangshitze, rare: Anteil der Netze, die als
+  // Ausnahme ein Paar gleich langer Wörter ab 9 Buchstaben bekommen sollen.
   const STYLES = {
-    dicht: { cell: 2, one: 14, half: 4, extra: 0, lengths: [0], square: 4, luck: 7, first: [8, 99], heat: 14 },
+    misch: { cell: 2, one: 20, half: 6, extra: 8, lengths: [0, 0, 0, -24, -1, 5, 9, 13, 12, -20, -30], square: 4, luck: 7, first: [7, 9], heat: 14, rare: .3 },
     lang: { cell: 3, one: 24, half: 8, extra: 14, lengths: [0, 0, 0, -44, -26, -12, 11, 15, 22, -30, -40], square: 2, luck: 9, first: [7, 8], heat: 18, rare: .3 },
   };
   const code = c => c.charCodeAt(0) - 65;
@@ -168,7 +168,7 @@ const Wortnetz = (() => {
   }
   // Netz in höchstens size × size Feldern.
   // twins: Jede Wortlänge soll mindestens zweimal vorkommen. accept(net): Nur Netze, für die das wahr ist, kommen infrage (null, wenn keines).
-  function build(words, size, rand, { rounds = 350, style = 'dicht', twins = false, accept = null } = {}) {
+  function build(words, size, rand, { rounds = 350, style = 'misch', twins = false, accept = null } = {}) {
     const P = STYLES[style], B = builder(words, size, rand, P), rate = list => B.value(list) - (twins ? 60 * lonely(list) : 0);
     let list = null;
     while (!list) list = B.fill(B.seed());

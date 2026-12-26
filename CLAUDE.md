@@ -48,7 +48,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   angefangene Partien ungültig. Unerwünschte Wörter deshalb nicht löschen, sondern in `WOERTER_ALT` eintragen. In der deutschen Liste nur Wörter,
   die im Deutschen wirklich üblich sind (Wunsch des Nutzers). Das Wörtergitter verwirft Netze ohne eindeutige Lösung (`arrangements`).
   Rätsel leben von den Kreuzungen (Wunsch des Nutzers): `build` legt Wörter auch dicht nebeneinander und bessert das Netz viele Male nach; der
-  Test prüft eine Mindestdichte. Am meisten helfen weitere kurze Wörter mit 3 bis 5 Buchstaben. Das Kreuzworträtsel baut im Stil `dicht`, das Wörtergitter im
+  Test prüft eine Mindestdichte. Das Kreuzworträtsel baut im Stil `misch` (4 bis 8 Buchstaben, wenige mit 3), das Wörtergitter im
   Stil `lang` (`STYLES`): meist 6 bis 8 Buchstaben, kürzere weniger, ab 9 nur als Ausnahme-Paar (`rare`). Dort darf keine Wortlänge nur einmal vorkommen, auch nicht ohne das vorgegebene Wort (Wunsch des Nutzers).
 - **Lichtermeer:** `tick` rechnet beliebig lange Zeitsprünge (Hintergrund, Abwesenheit bis 30 min). Werte zum Abstimmen stehen oben in
   `licht-regeln.js`; der Test spielt beide Längen durch und prüft die Dauer (kurz 8–18, lang 25–48 Minuten).
