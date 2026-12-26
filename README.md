@@ -19,7 +19,8 @@ no ads, no external libraries. The games are available in English: use the langu
 - **Online:** https://masa3418.github.io/kurzweil/
 - **Offline:** Unter [Releases](https://github.com/masa3418/kurzweil/releases/latest) die Datei `kurzweil-offline.html`
   herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei; einschalten lässt sie sich über
-  den Lautsprecher oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`: ebenfalls herunterladen und in denselben Ordner legen.
+  den Lautsprecher oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`, zwölf Lieder mit Gesang in `kurzweil-radio.paket`: ebenfalls herunterladen
+  und in denselben Ordner legen.
 - **Aus dem Quelltext:** Repository herunterladen und `index.html` doppelklicken.
 
 ## Die Spiele
@@ -56,6 +57,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und a
 | `js/sfx.js` | Klänge und Musik (Web Audio) |
 | `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst beim Einschalten |
 | `musik/` | Zwölf weitere Musikstücke; online lädt jedes erst, wenn es an der Reihe ist, für die Offline-Fassung werden sie zum Musikpaket |
+| `radio/` | Zwölf Lieder mit Gesang für die Liste „Altes Radio“, mit [eigener Lizenz](radio/LIZENZ.md) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
 | `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/schiffe.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
@@ -92,6 +94,21 @@ springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stück
 | Auf der Veranda | Ragtime-Gitarre (USA) |
 | Nachtlicht | Lo-Fi mit Klavier und Gitarre |
 
+### Altes Radio
+
+Im Player lässt sich von „Weltreise“ auf „Altes Radio“ umschalten: zwölf neue Lieder im Klang der Dreißiger- bis Fünfzigerjahre, zu jedem Spiel eines.
+Musik und Gesang sind **mit KI erzeugt** ([Suno](https://suno.com/)), die Texte stammen von Claude.
+*Old Radio: twelve new songs in the sound of the 1930s to 50s, one for each game. Music and vocals were generated with AI (Suno), lyrics by Claude.*
+
+| Lied | Spiel | Lied | Spiel |
+|---|---|---|---|
+| Watch Your Step, Darling | Minenfeld | Maybe Red, Maybe Blue | Farbcode |
+| Solitaire for Two | Solitär | I Know I've Seen That Face | Paare finden |
+| Nine Little Numbers | Sudoku | Digging for You | Schatzgräber |
+| Double It, Baby | Verdoppeln | Seven Letters, Starts With F | Kreuzworträtsel |
+| You Sank My Heart | Schiffe versenken | Wo gehörst du hin? | Wörtergitter |
+| Longer Every Day | Schlange | A Million Little Lights | Lichtermeer |
+
 ## Datenschutz
 
 - **Keine Cookies, kein Tracking, keine Analyse-Dienste, keine Inhalte von anderen Servern.** Einzig die Verweise auf Archipel und Rechtsdrall
@@ -103,4 +120,5 @@ springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stück
 
 ## Lizenz
 
-[MIT](LICENSE)
+[MIT](LICENSE), mit einer Ausnahme: Die Lieder in `radio/` gehören zum Spiel, fallen aber **nicht** unter die MIT-Lizenz, siehe
+[radio/LIZENZ.md](radio/LIZENZ.md). *MIT, except for the songs in `radio/`, see there.*

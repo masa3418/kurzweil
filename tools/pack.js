@@ -2,7 +2,7 @@
 //   node tools/pack.js
 // erzeugt im Ordner dist/ (nicht im Repository):
 //   kurzweil-offline.html  alles in einer einzigen Datei (Skripte, Symbol und Standardmusik eingebettet)
-//   kurzweil-musik.paket   weitere Musikstücke zum Danebenlegen (aus musik/). Endung absichtlich nicht .js: Browser warnen sonst beim Herunterladen, und
+//   kurzweil-musik.paket   weitere Musikstücke zum Danebenlegen (aus musik/), kurzweil-radio.paket die Lieder (aus radio/, mit eigener Lizenz). Endung absichtlich nicht .js: Browser warnen sonst beim Herunterladen, und
 //                          unter Windows würde ein Doppelklick sie ausführen. Der Browser lädt sie trotzdem als Skript.
 //   NOTES.md               Text des Releases: Hinweis zum Offline-Spielen + Abschnitt der Version aus CHANGELOG.md
 // Die Versionsnummer steht in js/data.js (VERSION). Läuft das Skript auf GitHub für ein Tag vX.Y.Z, muss das Tag dazu passen.
@@ -25,14 +25,16 @@ fs.mkdirSync(dist, { recursive: true });
 // 1) Einzeldatei. Den Verweis auf manifest.webmanifest gibt es nur online; sw.js meldet app.js über file:// nicht an.
 const manifest = '<link rel="manifest" href="manifest.webmanifest">\n';
 if (!read('index.html').includes(manifest)) throw new Error('Verweis auf manifest.webmanifest nicht gefunden');
-// Musikpaket aus allen zusätzlichen Stücken in musik/ – gibt es (noch) keine, entfällt es
-const extra = fs.existsSync(path.join(root, 'musik')) ? fs.readdirSync(path.join(root, 'musik')).filter(f => f.endsWith('.js')).sort() : [];
-const PACK = extra.length ? 'kurzweil-musik.paket' : '';
-if (PACK) fs.writeFileSync(path.join(dist, PACK), extra.map(f => read('musik/' + f)).join('\n'));
+// Je Ordner ein Paket aus allen Stücken darin
+const PACKS = [['musik', 'kurzweil-musik.paket'], ['radio', 'kurzweil-radio.paket']].map(([dir, name]) => {
+  const files = fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.js')).sort();
+  fs.writeFileSync(path.join(dist, name), files.map(f => read(dir + '/' + f)).join('\n'));
+  return { name, count: files.length };
+});
 function offlineMusic(code) {
   const swap = (find, put) => { if (!find.test(code)) throw new Error('js/sfx.js: ' + find + ' nicht gefunden'); code = code.replace(find, put); };
   swap(/const FILES = \{\s*('js\/musik\.js': \[[^\]]*\]),[^}]*\};/, 'const FILES = { $1 };');
-  swap(/const PACK = '';/, `const PACK = '${PACK}';`);
+  swap(/const PACKS = \[\];/, `const PACKS = ['${PACKS.map(p => p.name).join("', '")}'];`);
   return code;
 }
 let count = 0;
@@ -58,10 +60,10 @@ const section = raw.split('\n').reduce((out, line) => {
   else out.push(line);
   return out;
 }, []).join('\n');
-fs.writeFileSync(path.join(dist, 'NOTES.md'), `**Offline spielen:** \`kurzweil-offline.html\` herunterladen und doppelklicken – alle Spiele stecken in dieser einen Datei, ohne Installation und ohne Internet. Leise Hintergrundmusik ist dabei (Lautsprecher oben rechts).${PACK ? ` Weitere Stücke stecken in \`${PACK}\`: herunterladen und in denselben Ordner legen.` : ''}
+fs.writeFileSync(path.join(dist, 'NOTES.md'), `**Offline spielen:** \`kurzweil-offline.html\` herunterladen und doppelklicken – alle Spiele stecken in dieser einen Datei, ohne Installation und ohne Internet. Leise Hintergrundmusik ist dabei (Lautsprecher oben rechts). Weitere Stücke stecken in \`kurzweil-musik.paket\`, zwölf Lieder mit Gesang in \`kurzweil-radio.paket\`: herunterladen und in denselben Ordner legen. Die Lieder sind mit KI erzeugt und fallen nicht unter die MIT-Lizenz (radio/LIZENZ.md).
 
-**Play offline:** download \`kurzweil-offline.html\` and double-click it – all games are in this one file, no installation, no internet. Quiet background music is included (speaker button at the top right).${PACK ? ` For more pieces, download \`${PACK}\` and put it into the same folder.` : ''}
+**Play offline:** download \`kurzweil-offline.html\` and double-click it – all games are in this one file, no installation, no internet. Quiet background music is included (speaker button at the top right). For more pieces, download \`kurzweil-musik.paket\`, for twelve songs with vocals \`kurzweil-radio.paket\`, and put them into the same folder. The songs are AI-generated and not covered by the MIT license (radio/LIZENZ.md).
 
 ${section}
 `);
-console.log(`Kurzweil ${version}: dist/kurzweil-offline.html (${Math.round(single.length / 1024)} kB, ${count} Skripte eingebettet), ${PACK ? `dist/${PACK} (${extra.length} Stücke, ${Math.round(fs.statSync(path.join(dist, PACK)).size / 1024)} kB), ` : ''}dist/NOTES.md`);
+console.log(`Kurzweil ${version}: dist/kurzweil-offline.html (${Math.round(single.length / 1024)} kB, ${count} Skripte eingebettet), ${PACKS.map(p => `dist/${p.name} (${p.count} Stücke, ${Math.round(fs.statSync(path.join(dist, p.name)).size / 1024)} kB), `).join('')}dist/NOTES.md`);

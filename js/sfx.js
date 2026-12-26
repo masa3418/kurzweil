@@ -42,7 +42,7 @@ const Sfx = (() => {
   };
   // Musikstücke mit deutschem und englischem Namen (dieselben wie in der Datei). Das erste ist der Standard: Es springt ein, wenn ein anderes
   // nicht erreichbar ist. Weitere Dateien aus musik/ hier anhängen (Aufbau siehe CONTRIBUTING.md).
-  // In der Offline-Fassung ist nur das erste eingebettet; die übrigen stecken im Musikpaket (tools/pack.js trägt dessen Namen bei PACK ein).
+  // In der Offline-Fassung ist nur das erste eingebettet; die übrigen stecken in Paketen, je Liste eines (tools/pack.js trägt die Namen bei PACKS ein).
   const FILES = {
     'js/musik.js': ['Leises Trio', 'Quiet Trio'],
     'musik/bossa.js': ['Nachmittag in Rio', 'Rio Afternoon'],
@@ -57,8 +57,21 @@ const Sfx = (() => {
     'musik/highlife.js': ['Abend in Accra', 'Accra Evening'],
     'musik/veranda.js': ['Auf der Veranda', 'On the Porch'],
     'musik/nachtlicht.js': ['Nachtlicht', 'Night Light'],
+    // Zweite Liste „Altes Radio“: Lieder mit Gesang, zu jedem Spiel eines (Lizenz siehe radio/LIZENZ.md)
+    'radio/watch-your-step.js': ['Watch Your Step, Darling', 'Watch Your Step, Darling'],
+    'radio/solitaire-for-two.js': ['Solitaire for Two', 'Solitaire for Two'],
+    'radio/nine-little-numbers.js': ['Nine Little Numbers', 'Nine Little Numbers'],
+    'radio/double-it-baby.js': ['Double It, Baby', 'Double It, Baby'],
+    'radio/you-sank-my-heart.js': ['You Sank My Heart', 'You Sank My Heart'],
+    'radio/longer-every-day.js': ['Longer Every Day', 'Longer Every Day'],
+    'radio/maybe-red-maybe-blue.js': ['Maybe Red, Maybe Blue', 'Maybe Red, Maybe Blue'],
+    'radio/seen-that-face.js': ['I Know I\'ve Seen That Face', 'I Know I\'ve Seen That Face'],
+    'radio/digging-for-you.js': ['Digging for You', 'Digging for You'],
+    'radio/seven-letters.js': ['Seven Letters, Starts With F', 'Seven Letters, Starts With F'],
+    'radio/wo-gehoerst-du-hin.js': ['Wo gehörst du hin?', 'Wo gehörst du hin?'],
+    'radio/million-little-lights.js': ['A Million Little Lights', 'A Million Little Lights'],
   };
-  const PACK = '';
+  const PACKS = [];
   const MUSIC_VOLUME = .45;
   const PLAY_SEC = 240;                         // etwa so lange läuft ein Stück, bevor das nächste kommt (immer ganze Durchläufe)
   // Lautstärken 0 … 100, gespeichert; 70 entspricht den oben eingestellten Werten
@@ -124,18 +137,22 @@ const Sfx = (() => {
     s.src = file; s.onload = ok; s.onerror = () => { delete scripts[file]; s.remove(); no(new Error(file)); };
     document.head.append(s);
   }));
-  // Offline-Fassung: Musikpaket im selben Ordner suchen (false = keins da). Nur beim ersten Mal und wenn jemand die Steuerung öffnet
-  let packState = null;
-  const findPack = () => (PACK ? loadScript(PACK).then(() => true, () => false).then(v => { packState = v; return v; }) : Promise.resolve(true));
+  // Offline-Fassung: Pakete im selben Ordner suchen. Nur beim ersten Mal und wenn jemand die Steuerung öffnet
+  let packState = null;                         // nicht gefundene Pakete, null = noch nicht gesucht
+  const findPack = () => Promise.all(PACKS.map(p => loadScript(p).then(() => '', () => p))).then(v => (packState = v.filter(Boolean)));
   const ids = () => [...new Set([...Object.keys(FILES).map(idOf), ...known().map(p => p.id)])];
   function nameOf(id) {
     const file = Object.keys(FILES).find(f => idOf(f) === id), p = known().find(q => q.id === id), n = file ? FILES[file] : p && p.name ? [p.name.de, p.name.en] : [];
     return String((EN ? n[1] : n[0]) || n[0] || id);
   }
+  // Zwei Listen: „welt“ (Hintergrundmusik) und „radio“ (Lieder). Gespielt und gemischt wird immer nur innerhalb der gewählten.
+  const listOf = id => (Object.keys(FILES).some(f => idOf(f) === id && f.startsWith('radio/')) || known().some(p => p.id === id && p.list === 'radio') ? 'radio' : 'welt');
+  let list = Store.get('musik-liste') === 'radio' ? 'radio' : 'welt';
+  const here = () => { const a = ids().filter(id => listOf(id) === list); return a.length ? a : ids().filter(id => listOf(id) === 'welt'); };
   // Zufallsfolge: gespeichert sind die abgewählten Stücke, so sind neue von selbst dabei. Jedes kommt einmal dran, bevor sich eines
   // wiederholt. Sind alle abgewählt oder nicht (mehr) da, gelten alle.
   let off = new Set((v => (Array.isArray(v) ? v.filter(id => typeof id === 'string') : []))(Store.get('musik-aus'))), bag = [];
-  const active = () => { const a = ids().filter(id => !off.has(id)); return a.length ? a : ids(); };
+  const active = () => { const a = here().filter(id => !off.has(id)); return a.length ? a : here(); };
   function draw() {
     const a = active(), last = current && current.id;
     bag = bag.filter(id => a.includes(id) && id !== last);
@@ -163,13 +180,16 @@ const Sfx = (() => {
       const [p, buffer] = await fetchPiece(id).catch(e => { if (id === ids()[0]) throw e; return fetchPiece(ids()[0]); });
       if (mine !== wish) return;
       song = ctx.createBufferSource(); songGain = ctx.createGain(); current = p;
-      Object.assign(song, { buffer, loop: true, loopStart: p.start, loopEnd: p.end });
+      // Hintergrundmusik läuft als Schleife, Lieder (once) einmal bis zum Ende, dann kommt das nächste
+      Object.assign(song, p.once ? { buffer } : { buffer, loop: true, loopStart: p.start, loopEnd: p.end });
+      const mySong = song;
+      if (p.once) song.onended = () => { if (song === mySong) skip(); };
       songGain.gain.setValueAtTime(.0001, ctx.currentTime);
       songGain.gain.linearRampToValueAtTime(MUSIC_VOLUME, ctx.currentTime + 1.5);
       song.connect(songGain).connect(musicOut);
       song.start(0, p.start);
       const len = p.end - p.start;
-      if (active().length > 1 || !active().includes(p.id)) later(len * Math.max(1, Math.round(PLAY_SEC / len)));
+      if (!p.once && (active().length > 1 || !active().includes(p.id))) later(len * Math.max(1, Math.round(PLAY_SEC / len)));
       starting = false;
       changed();
     } catch (e) { changed(); /* ohne Musik weiterspielen; erst Aus- und Einschalten versucht es wieder */ }
@@ -210,7 +230,15 @@ const Sfx = (() => {
     get playing() { return !!song; }, get loading() { return musicOn && starting; },
     get title() { return song ? nameOf(current.id) : ''; },
     // Für die Liste: alle Stücke; pick spielt eines sofort, choose nimmt es in die Zufallsfolge auf oder heraus (mindestens eines bleibt)
-    get pieces() { const a = active(); return ids().map(id => ({ id, name: nameOf(id), on: a.includes(id), last: a.length === 1 && a[0] === id, playing: !!song && current.id === id })); },
+    get pieces() { const a = active(); return here().map(id => ({ id, name: nameOf(id), on: a.includes(id), last: a.length === 1 && a[0] === id, playing: !!song && current.id === id })); },
+    // Welche Listen es gibt (die zweite offline nur mit Paket) und welche gewählt ist; ein Wechsel spielt gleich aus der neuen
+    get lists() { return ['welt', 'radio'].filter(l => ids().some(id => listOf(id) === l)); },
+    get list() { return this.lists.includes(list) ? list : 'welt'; },
+    set list(v) {
+      if (!['welt', 'radio'].includes(v) || v === list) return;
+      list = v; bag = []; Store.set('musik-liste', v);
+      if (musicOn) skip(); else changed();
+    },
     next() { if (musicOn && active().some(id => !song || id !== current.id)) skip(); },
     pick(id) { if (!ids().includes(id)) return; musicOn = true; Store.set('musik', true); skip(id); },
     choose(id, v) {
@@ -220,9 +248,9 @@ const Sfx = (() => {
       Store.set('musik-aus', [...off]);
       if (song && !v && current.id === id) return skip();
       // Wechsel neu planen: vielleicht gibt es jetzt erst ein nächstes Stück, oder keines mehr
-      if (song) { const len = current.end - current.start; clearTimeout(nextTimer); if (active().some(k => k !== current.id)) later(len * Math.max(1, Math.round(PLAY_SEC / len))); }
+      if (song && !current.once) { const len = current.end - current.start; clearTimeout(nextTimer); if (active().some(k => k !== current.id)) later(len * Math.max(1, Math.round(PLAY_SEC / len))); }
       changed();
     },
-    pack: PACK, findPack, set onchange(fn) { changed = fn; },
+    packs: PACKS, findPack, set onchange(fn) { changed = fn; },
   };
 })();

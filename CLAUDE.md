@@ -69,6 +69,10 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   im Hintergrund weiter (Wunsch des Nutzers), am Handy nicht; Töne schweigen dort immer. Ist ein
   Stück nicht erreichbar, springt der Standard ein. Aufbau der Dateien: CONTRIBUTING.md; das Format beibehalten, damit neue Pakete auch mit
   älteren Offline-Fassungen laufen.
+- **Altes Radio:** zweite Liste im Player (`listOf`, `Sfx.list`), zwölf Lieder mit Gesang in `radio/`, vom Nutzer mit Suno erzeugt (Bezahl-Abo), Texte von
+  Claude. Sie laufen einmal durch (`once`), dann kommt das nächste. Eigene Lizenz (`radio/LIZENZ.md`, nicht MIT), der Vermerk „made with suno“ in den MP3s
+  muss bleiben (Test). Offline ein eigenes Paket, damit `kurzweil-musik.paket` unverändert bleibt. Umwandeln: `tools/musik.py lied`.
+  In neuen Texten und Titeln keine Künstler, fremden Liedzeilen oder fremden Spiele nennen.
 - **Stücke tauschen:** Die zwölf Zusatzstücke sind nach Messwerten gewählt, der Nutzer hat sie noch nicht alle angehört. Zu jedem gibt es sechs
   fertige Varianten, die der Nutzer als Archiv aufbewahrt (`kurzweil-varianten-1.zip`, `-2.zip`, Dateien wie `08a-koto.js`). Eingebaut sind 01b, 02c,
   03a, 04b, 05a, 06b, 07f, 08f, 09f, 10b, 11f, 12d. Zum Tauschen die Datei ohne Nummer nach `musik/` legen (`koto.js`), Stil im README anpassen.

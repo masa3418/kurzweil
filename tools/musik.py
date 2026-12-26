@@ -5,6 +5,7 @@ Braucht python3 mit numpy, ffmpeg und Zugang zur Stability-API (8 Credits je Anl
   python3 tools/musik.py erzeugen ORDNER NAME SEKUNDEN "Beschreibung (englisch)"   → ORDNER/NAME.wav
   python3 tools/musik.py schleife ORDNER NAME [--min 90] [--max 240]                → ORDNER/NAME.npy und NAME-probe.mp3 zum Anhören
   python3 tools/musik.py einbauen ORDNER NAME ID "Name deutsch" "Name englisch"     → musik/ID.js (danach mit beiden Namen in FILES in js/sfx.js eintragen)
+  python3 tools/musik.py lied DATEI.mp3 ID "Name deutsch" "Name englisch"          → radio/ID.js: fertiges Lied mit Gesang, läuft einmal durch
 
 ORDNER außerhalb des Repositorys wählen. „schleife“ sucht zwei Stellen, die sich am ähnlichsten sind, richtet sie auf die Probe genau aus und
 blendet kurz über; bei Stücken mit Takt entstehen so ganze Takte. Die Probe spielt nach dem Ende noch 25 Sekunden weiter (Übergang hörbar)
@@ -112,6 +113,22 @@ def einbauen(folder, name, ident, german, english):
     print(f'musik/{ident}.js', round(len(data) / 1024), 'kB – jetzt in FILES (js/sfx.js) eintragen')
 
 
+
+def lied(source, ident, german, english):
+    """Lied für die Liste „Altes Radio“: Mono, so laut wie die übrige Musik; die Begleitdaten (woher es stammt) bleiben erhalten."""
+    x = load(source)
+    gain = -23.4 - 10 * np.log10((x ** 2).mean())
+    out = os.path.join(os.path.dirname(os.path.abspath(source)), ident + '-spiel.mp3')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', source, '-map', '0:a', '-map_metadata', '0', '-af', f'volume={gain:.2f}dB', '-ac', '1', '-ar', '32000',
+                    '-codec:a', 'libmp3lame', '-b:a', '64k', '-id3v2_version', '3', out], check=True)
+    data, text = base64.b64encode(open(out, 'rb').read()).decode(), lambda s: json.dumps(s, ensure_ascii=False)
+    os.makedirs(os.path.join(ROOT, 'radio'), exist_ok=True)
+    with open(os.path.join(ROOT, 'radio', ident + '.js'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write("'use strict';\n// Lied für „Altes Radio“. Musik und Gesang mit KI erzeugt (Suno), Text von Claude. Fällt nicht unter die MIT-Lizenz, siehe radio/LIZENZ.md.\n"
+                "(globalThis.KURZWEIL_MUSIK = globalThis.KURZWEIL_MUSIK || []).push({\n"
+                f"  id: {text(ident)}, list: 'radio', once: true, name: {{ de: {text(german)}, en: {text(english)} }}, start: 0, end: {len(load(out)) / R:.3f},\n  data: '{data}',\n}});\n")
+    print(f'radio/{ident}.js', round(len(data) / 1024), f'kB, {gain:.1f} dB')
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     opt = lambda key, dflt: float(args[args.index(key) + 1]) if key in args else dflt
@@ -121,5 +138,7 @@ if __name__ == '__main__':
         schleife(args[1], args[2], opt('--min', 90), opt('--max', 240))
     elif len(args) == 6 and args[0] == 'einbauen':
         einbauen(*args[1:])
+    elif len(args) == 5 and args[0] == 'lied':
+        lied(*args[1:])
     else:
         sys.exit(__doc__)

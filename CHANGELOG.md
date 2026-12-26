@@ -3,6 +3,15 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
+## Unveröffentlicht
+
+- **Altes Radio:** Im Musikplayer gibt es jetzt eine zweite Liste mit zwölf neuen Liedern im Klang der Dreißiger- bis Fünfzigerjahre, zu jedem Spiel
+  eines, mit Gesang. Für die Offline-Fassung stecken sie in `kurzweil-radio.paket`. Sie sind mit KI erzeugt (Suno, Texte von Claude) und
+  fallen nicht unter die MIT-Lizenz, siehe `radio/LIZENZ.md`.
+
+*English:* the music player has a second list, Old Radio: twelve new songs with vocals in the sound of the 1930s to 50s, one for each game. For the
+offline version they come as `kurzweil-radio.paket`. They were generated with AI (Suno, lyrics by Claude) and are not covered by the MIT license.
+
 ## 0.5.0
 
 Das Lichtermeer bekommt einen neuen Schluss, Zufall und etwas, das über die Partie hinaus bleibt.
