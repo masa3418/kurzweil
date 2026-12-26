@@ -15,10 +15,10 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
   Schatzkammer, die sich nur mit drei Schlüsselteilen öffnet. Die kleine Welt bleibt, wie sie war. Angefangene Partien in der mittleren und
   großen Welt beginnen neu.
 - **Neue Klänge im Schatzgräber:** Stein klingt jetzt dumpf statt schrill und zerbröckelt hörbar; dazu Geröll, Wasser, Lava, Gas, Lunte und mehr.
-- **Kreuzworträtsel und Wörtergitter** sind viel dichter: mehr als doppelt so viele Kreuzungen auf gleicher Fläche. Fast drei
-  Viertel aller Buchstaben gehören jetzt zu zwei Wörtern. Dazu fast 1.400 neue Wörter mit Fragen. Beide Spiele sind außerdem in
+- **Kreuzworträtsel und Wörtergitter** sind viel dichter verflochten: Jedes Wort kreuzt im Schnitt mehr als drei andere,
+  und nur wenige haben bloß drei Buchstaben. Dazu fast 1.400 neue Wörter mit Fragen. Beide Spiele sind außerdem in
   jeder Stufe größer: 11, 13 oder 15 Felder breit.
-- **Wörtergitter:** längere Wörter, meist mit 6 bis 8 Buchstaben, die jedes mehr andere kreuzen. Keine Wortlänge kommt nur einmal vor, denn dann wäre der Platz geschenkt.
+- **Wörtergitter:** meist Wörter mit 6 bis 8 Buchstaben. Keine Wortlänge kommt nur einmal vor, denn dann wäre der Platz geschenkt.
 - **Paare finden, zu zweit:** Eine farbige Leiste und ein Rahmen ums Brett zeigen deutlich, wer dran ist. Nach einem Fehlversuch deckt ein
   schneller Tipp nicht mehr versehentlich eine Karte für den anderen auf.
 
@@ -26,7 +26,7 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 and, on a computer, keeps playing when you switch to another window.
 In Snake, Brisk and Rapid speed up a little with every bite. Find the Pairs for two now shows clearly whose turn it is.
 Treasure Digger has grown: boulders, water, gas, lava, a backpack, beams and dynamite, an early winter, and the new Abyss with its vault.
-Crossword and Word Grid are far denser, with more than twice as many crossings and almost 1,400 new words.
+Crossword and Word Grid are far more tightly woven: each word crosses more than three others on average, with almost 1,400 new words.
 Both are larger at every level, and Word Grid
 now uses longer words and never a word length that appears only once.
 
