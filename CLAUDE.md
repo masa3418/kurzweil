@@ -45,7 +45,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   brechen ihn ab. Neue Felder der Partie auch in `fresh` und `sanitize` eintragen.
 - **Worträtsel:** Kreuzworträtsel und Wörtergitter teilen sich `woerter.js` (Listen je Sprache, nur A–Z, keine Umlaute) und `wortnetz.js`.
   Die Partie merkt sich ihre Sprache (`lang`); gespeicherte Rätsel brauchen ihre Wörter weiter in der Liste – entfernte Wörter machen
-  angefangene Partien ungültig. Das Wörtergitter verwirft Netze ohne eindeutige Lösung (`arrangements`).
+  angefangene Partien ungültig. Unerwünschte Wörter deshalb nicht löschen, sondern in `WOERTER_ALT` eintragen. In der deutschen Liste nur Wörter,
+  die im Deutschen wirklich üblich sind (Wunsch des Nutzers). Das Wörtergitter verwirft Netze ohne eindeutige Lösung (`arrangements`).
   Rätsel leben von den Kreuzungen (Wunsch des Nutzers): `build` legt Wörter auch dicht nebeneinander und bessert das Netz viele Male nach; der
   Test prüft eine Mindestdichte. Am meisten helfen weitere kurze Wörter mit 3 bis 5 Buchstaben.
 - **Lichtermeer:** `tick` rechnet beliebig lange Zeitsprünge (Hintergrund, Abwesenheit bis 30 min). Werte zum Abstimmen stehen oben in

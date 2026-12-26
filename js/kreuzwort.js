@@ -68,7 +68,7 @@ const Kreuzwort = (() => {
     const st = box.parentElement, W = st.clientWidth - 20, H = st.clientHeight - 20, tall = W < 720;
     box.classList.toggle('tall', tall);
     const { w, h } = S.net, s = tall ? Math.min((W - 4) / w, (H - 204) / h, 44) : Math.min((W - 380) / w, (H - 4) / h, 50);
-    box.style.setProperty('--s', Math.max(20, Math.floor(s)) + 'px');
+    box.style.setProperty('--s', Math.max(16, Math.floor(s)) + 'px');
     box.style.setProperty('--h', H + 'px');
     grid.style.gridTemplateColumns = `repeat(${w}, var(--s))`;
   }
