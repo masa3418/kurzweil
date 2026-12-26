@@ -5,17 +5,22 @@
 // Eingetragene Wörter passen immer zusammen (put prüft das); jedes Rätsel hat genau eine Lösung.
 // ---------------------------------------------------------------------------
 const GitterRegeln = (() => {
-  const LEVELS = { klein: { size: 9 }, mittel: { size: 11 }, gross: { size: 13 } };
+  const LEVELS = { klein: { size: 11, rounds: 500 }, mittel: { size: 13, rounds: 420 }, gross: { size: 15, rounds: 340 } };
   const playing = S => S.status === 'neu' || S.status === 'laeuft';
 
+  // Welches Wort steht von Anfang an da? Keine Wortlänge darf nur einmal vorkommen, sonst wäre der Platz geschenkt. Auch ohne das
+  // vorgegebene Wort müssen deshalb mindestens zwei seiner Länge übrig sein. Genommen wird das längste, mit dem das Rätsel genau eine
+  // Lösung hat; -1, wenn es keines gibt.
+  function starter(net) {
+    const len = n => net.slots[n].word.length, all = [...net.slots.keys()];
+    return all.filter(n => all.filter(m => len(m) === len(n)).length > 2).sort((a, b) => len(b) - len(a)).slice(0, 5).find(n => Wortnetz.arrangements(net, [n]) === 1) ?? -1;
+  }
   function create(level, rand, lang) {
-    for (;;) {
-      const net = Wortnetz.build(WOERTER[lang], LEVELS[level].size, rand, 200);
-      const order = shuffle([...net.slots.keys()], rand).sort((a, b) => net.slots[b].word.length - net.slots[a].word.length);
-      const given = [order[0]];
-      if (Wortnetz.arrangements(net, given) !== 1) continue;
-      return { v: 1, level, status: 'neu', t: 0, lang, net, given, place: net.slots.map((s, n) => (given.includes(n) ? s.word : '')) };
-    }
+    const { size, rounds } = LEVELS[level];
+    let net = null;
+    while (!net) net = Wortnetz.build(WOERTER[lang], size, rand, { rounds, style: 'lang', twins: true, accept: n => starter(n) >= 0 });
+    const given = [starter(net)];
+    return { v: 1, level, status: 'neu', t: 0, lang, net, given, place: net.slots.map((s, n) => (given.includes(n) ? s.word : '')) };
   }
   // Buchstaben, die gerade im Gitter stehen; without: diesen Platz nicht mitzählen
   function shown(S, without = -1) {
