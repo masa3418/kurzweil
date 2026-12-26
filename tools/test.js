@@ -8,12 +8,12 @@ const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const store = new Map([['kurzweil-lang', '"de"']]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: k => { store.delete(k); } };
-for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'vier-regeln', 'schlange-regeln', 'farbcode-regeln', 'paare-regeln', 'schatz-regeln',
+for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'schiffe-regeln', 'schlange-regeln', 'farbcode-regeln', 'paare-regeln', 'schatz-regeln',
   'woerter', 'wortnetz', 'kreuzwort-regeln', 'gitter-regeln', 'licht-regeln']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
 // const auf oberster Ebene eines Skripts landet nicht in globalThis – deshalb hier abholen
-const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, VierRegeln: V, SchlangeRegeln: G, FarbcodeRegeln: F, PaareRegeln: P, SchatzRegeln: Z,
+const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, SchiffeRegeln: V, SchlangeRegeln: G, FarbcodeRegeln: F, PaareRegeln: P, SchatzRegeln: Z,
   WOERTER, Wortnetz: N, KreuzwortRegeln: X, GitterRegeln: W, LichtRegeln: L } =
-  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, VierRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln, WOERTER, Wortnetz, KreuzwortRegeln, GitterRegeln, LichtRegeln })');
+  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, SchiffeRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln, WOERTER, Wortnetz, KreuzwortRegeln, GitterRegeln, LichtRegeln })');
 
 const only = (process.argv[2] || '').toLowerCase();
 let passed = 0, failed = 0;
@@ -234,48 +234,62 @@ test('Verdoppeln: Ende, wenn nichts mehr geht; gespeicherte Partie wird geprüft
   for (const bad of [null, {}, { ...S, cells: S.cells.map(() => 3) }, { ...S, cells: S.cells.map(() => 0) }, { ...S, cells: [2] }, { ...S, points: '<b>' }, { ...S, prev: {} }]) eq(D.sanitize(bad), null, 'ungültig');
 });
 
-// ------------------------------------------------------------------ Viererreihe
-const vier = (hist, level = 'zuzweit', first = 1) => V.replay(level, first, hist);
-test('Viererreihe: waagerecht, senkrecht, schräg, unentschieden', () => {
-  eq(vier([0, 0, 1, 1, 2, 2, 3]).line, [0, 1, 2, 3], 'waagerecht');
-  eq(vier([4, 5, 4, 5, 4, 5, 4]).line, [4, 11, 18, 25], 'senkrecht');
-  eq(vier([0, 1, 1, 2, 2, 3, 2, 3, 3, 6, 3]).line, [0, 8, 16, 24], 'steigend');
-  eq(vier([6, 5, 5, 4, 4, 3, 4, 3, 3, 0, 3]).line, [24, 18, 12, 6], 'fallend');
-  eq(vier([5, 6, 5, 6, 5, 0, 6]).line, null, 'nicht um die Ecke');
-  eq(vier([0, 0, 0, 0, 0, 0, 0]), null, 'Spalte voll');
+// ------------------------------------------------------------------ Schiffe versenken
+test('Schiffe versenken: Flotten sind vollständig und berühren sich nicht', () => {
+  for (let s = 0; s < 80; s++) {
+    const f = V.fleet(makeRand(s)), all = f.flat();
+    eq(f.map(k => k.length), V.FLEET, 'Längen');
+    eq(new Set(all).size, sum(V.FLEET), 'keine Überschneidung');
+    f.forEach((a, n) => f.forEach((b, m) => { if (n < m) ok(!a.some(i => V.AROUND[i].some(k => b.includes(k))), 'Abstand'); }));
+  }
 });
-test('Viererreihe: Zurück nimmt die Antwort des Computers mit', () => {
-  const S = vier([3, 3, 2, 4], 'mittel');
-  ok(V.undo(S), 'zurück');
-  eq([S.hist, S.turn, S.status], [[3, 3], 1, 'laeuft'], 'du bist wieder dran');
-  const T = vier([3], 'mittel', 2);
-  eq([T.status, V.undoCount(T)], ['neu', 0], 'der erste Zug des Computers bleibt');
-  const Z = vier([3, 3]);
-  V.undo(Z);
-  eq([Z.hist, Z.turn], [[3], 2], 'zu zweit ein Zug');
+// Seite mit festen Schiffen: 5 oben links, dann je zwei Reihen tiefer
+const harbour = () => ({ ships: [[0, 1, 2, 3, 4], [20, 21, 22, 23], [40, 41, 42], [60, 61, 62], [80, 81], [84, 85]], shots: new Array(100).fill(0) });
+test('Schiffe versenken: treffen, noch einmal, versenken, gewinnen', () => {
+  const S = V.create('mittel', makeRand(1)); S.sides = [harbour(), harbour()];
+  eq(V.shoot(S, 0, 0), null, 'erst nach dem Aufstellen');
+  ok(V.begin(S) && !V.move(S, 0, 50, false), 'danach liegt die Flotte fest');
+  eq([V.shoot(S, 0, 80), S.turn, V.shoot(S, 0, 80)], ['treffer', 0, null], 'Treffer, noch einmal, nicht doppelt');
+  eq([V.shoot(S, 0, 81), V.view(S.sides[1])[82], V.shoot(S, 0, 82)], ['versenkt', V.WATER, null], 'rundherum sicher Wasser');
+  eq([V.shoot(S, 0, 99), S.turn, V.shoot(S, 0, 98)], ['wasser', 1, null], 'der andere ist dran');
+  V.shoot(S, 1, 99);
+  for (const i of S.sides[1].ships.flat()) V.shoot(S, 0, i);
+  eq(S.status, 'gewonnen', 'alles versenkt');
 });
-test('Viererreihe: Computer gewinnt, wenn er kann, und wehrt ab', () => {
-  for (const level of ['leicht', 'mittel', 'schwer']) eq(V.choose(vier([0, 3, 0, 3, 1, 3, 6], level), makeRand(1)), 3, level + ' vollendet');
-  for (const level of ['mittel', 'schwer']) for (let s = 0; s < 5; s++) eq(V.choose(vier([3, 0, 3, 0, 3], level), makeRand(s)), 3, level + ' blockt');
+test('Schiffe versenken: aufstellen, versetzen und drehen', () => {
+  const S = V.create('leicht', makeRand(1)); S.sides[0] = harbour();
+  ok(!V.move(S, 1, 10, false), 'zu nah'); ok(!V.move(S, 0, 7, false), 'ragt hinaus');
+  ok(V.move(S, 0, 9, true), 'senkrecht an den Rand');
+  eq(S.sides[0].ships[0], [9, 19, 29, 39, 49], 'neue Lage');
 });
-test('Viererreihe: Stärken sind gestaffelt', () => {
-  const duel = (a, b, games) => {
-    let points = 0;
-    for (let s = 0; s < games; s++) {
-      const r = makeRand(s), S = V.create('zuzweit', s % 2 + 1);
-      while (S.status === 'neu' || S.status === 'laeuft') ok(V.play(S, V.choose(S, r, S.turn === 1 ? a : b)) >= 0, 'erlaubter Zug');
-      points += S.winner === 1 ? 1 : S.winner ? 0 : .5;
+test('Schiffe versenken: der Computer schießt nie sinnlos und verfolgt Treffer', () => {
+  for (const level of Object.keys(V.LEVELS)) for (let s = 0; s < 15; s++) {
+    const r = makeRand(s), side = { ships: V.fleet(r), shots: new Array(100).fill(0) };
+    for (let n = 0; V.left(side).length; n++) { const i = V.aim(V.view(side), V.left(side), level, r); eq(V.view(side)[i], V.UNKNOWN, 'unbekanntes Feld'); side.shots[i] = 1; }
+  }
+  const v = new Array(100).fill(0); v[44] = v[45] = V.HIT;
+  for (let s = 0; s < 20; s++) for (const level of ['mittel', 'schwer']) ok([43, 46].includes(V.aim(v, [5, 4, 3], level, makeRand(s))), 'verlängert die Reihe');
+});
+test('Schiffe versenken: Stärken sind gestaffelt, auch „Schwer“ ist schlagbar', () => {
+  const duel = (a, b) => {
+    let won = 0;
+    for (let s = 0; s < 80; s++) {
+      const r = makeRand(s), S = V.create('mittel', r, s % 2);
+      V.begin(S);
+      while (S.status === 'laeuft') { const o = S.sides[1 - S.turn]; V.shoot(S, S.turn, V.aim(V.view(o), V.left(o), S.turn ? b : a, r)); }
+      if (S.status === 'gewonnen') won++;
     }
-    return points / games;
+    return won / 80;
   };
-  ok(duel('mittel', 'leicht', 30) > .8, 'Mittel schlägt Leicht');
-  ok(duel('schwer', 'mittel', 8) > .6, 'Schwer schlägt Mittel');
+  ok(duel('mittel', 'leicht') > .6 && duel('schwer', 'mittel') > .65, 'gestaffelt');
+  const fair = duel('schwer', 'schwer');
+  ok(fair > .35 && fair < .65, 'bei gleicher Stärke etwa halb und halb: ' + fair);
 });
-test('Viererreihe: gespeicherte Partie wird geprüft', () => {
-  const S = vier([3, 2, 4], 'schwer');
-  eq(V.sanitize(clone(V.forSave(S))), S, 'gültig');
-  const f = V.forSave(S);
-  for (const bad of [null, {}, { ...f, hist: [9] }, { ...f, hist: ['3'] }, { ...f, hist: [1, 1, 1, 1, 1, 1, 1] }, { ...f, first: 3 }]) eq(V.sanitize(bad), null, 'ungültig');
+test('Schiffe versenken: gespeicherte Partie wird geprüft', () => {
+  const S = V.create('schwer', makeRand(4)); V.begin(S); V.shoot(S, 0, 5); if (S.turn) V.shoot(S, 1, 50);
+  eq(V.sanitize(clone(S)), S, 'gültig');
+  const near = clone(S), missing = clone(S); near.sides[0].ships[5] = near.sides[0].ships[4]; missing.sides[1].ships.pop();
+  for (const bad of [null, {}, near, missing, { ...S, turn: 2 }, { ...S, status: 'gewonnen' }, { ...S, status: 'neu' }, { ...S, sides: [S.sides[0]] }]) eq(V.sanitize(bad), null, 'ungültig');
 });
 
 // ------------------------------------------------------------------ Schlange
@@ -511,14 +525,14 @@ test('Lichtermeer: niemand bleibt stecken, Zeitsprünge stimmen', () => {
 
 // ------------------------------------------------------------------ Rahmen
 test('Statistik: Bestzeit, Punkte und Zähler', () => {
-  Stats.count('x', 'a', 'played'); Stats.count('x', 'a', 'draw');
+  Stats.count('x', 'a', 'played');
   eq(Stats.won('x', 'a', 50), false, 'erste Zeit ist kein Rekord');
   eq(Stats.won('x', 'a', 60), false, 'langsamer');
   eq(Stats.won('x', 'a', 40), true, 'schneller');
   eq([Stats.points('x', 'a', 10), Stats.points('x', 'a', 5), Stats.points('x', 'a', 10), Stats.points('x', 'a', 11)], [false, false, false, true], 'Punkterekord');
-  eq(Stats.of('x', 'a'), { played: 1, won: 3, best: 40, top: 11, draw: 1 }, 'Stand');
+  eq(Stats.of('x', 'a'), { played: 1, won: 3, best: 40, top: 11 }, 'Stand');
   store.set('kurzweil-statistik', '{"x":{"a":{"won":"<b>"}}}');
-  eq(Stats.of('x', 'a'), { played: 0, won: 0, best: 0, top: 0, draw: 0 }, 'Unsinn wird ignoriert');
+  eq(Stats.of('x', 'a'), { played: 0, won: 0, best: 0, top: 0 }, 'Unsinn wird ignoriert');
   ok([...store.keys()].every(k => k.startsWith('kurzweil-')), 'alle Schlüssel mit Vorsilbe');
 });
 test('Zeitangaben', () => { eq([fmtTime(7), fmtTime(754), fmtTime(3723)], ['0:07', '12:34', '1:02:03'], 'Format'); });

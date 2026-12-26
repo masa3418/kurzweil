@@ -12,14 +12,14 @@
 //   start(stage, api, S) Partie im Element stage aufbauen;  resize() neu einpassen;  key(e) Taste, true = verbraucht
 // Freiwillig:
 //   stop()               laufende Zeitgeber beenden
-//   stats                Spalten der Statistik: 'played', 'won', 'best' (Zeit), 'top' (Punkte in S.points), 'draw', 'goal' (Ziel erreicht)
+//   stats                Spalten der Statistik: 'played', 'won', 'best' (Zeit), 'top' (Punkte in S.points), 'goal' (Ziel erreicht)
 //   uncounted            Stufen ohne Statistik
 //   halt(), idle()       anhalten (Fenster gewechselt, Dialog offen) / steht das Spiel gerade? Dann steht auch die Uhr
 //   recolor()            Farben haben gewechselt (nur nötig, wenn das Spiel sie selbst ausliest)
 // und kommt unten in GAMES. Von api bekommt das Spiel: started() beim ersten Zug, save() nach jedem weiteren, won(text),
-// lost(text), draw(), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, top() Rekord, restart(S), toast(text), sound(name), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
+// lost(text), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, top() Rekord, restart(S), toast(text), sound(name), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
 // ---------------------------------------------------------------------------
-const GAMES = [Minen, Solitaer, Sudoku, Doppelt, Vier, Schlange, Farbcode, Paare, Schatz, Kreuzwort, Gitter, Licht];
+const GAMES = [Minen, Solitaer, Sudoku, Doppelt, Schiffe, Schlange, Farbcode, Paare, Schatz, Kreuzwort, Gitter, Licht];
 const $ = id => document.getElementById(id);
 let game = null, S = null;       // laufendes Spiel und seine Partie (null = Übersicht)
 
@@ -71,7 +71,6 @@ const api = {
     save(); api.sound('gewonnen');
     showResult(true, best ? tt('Neue Bestzeit!', 'New best time!') : tt('Geschafft!', 'Well done!'), [fmtTime(S.t), text].filter(Boolean).join(' · '));
   },
-  draw() { if (counts()) Stats.count(game.id, S.level, 'draw'); save(); showResult(true, tt('Unentschieden.', "It's a draw."), fmtTime(S.t)); },
   goal() { Stats.count(game.id, S.level, 'won'); api.sound('gewonnen'); },
   top: () => Stats.of(game.id, S.level).top,
   finished(title, text, good = false) {
@@ -207,7 +206,7 @@ function ask(text, label, yes, no = () => {}) {
 }
 function showHelp() {
   const COLS = { played: [tt('Gespielt', 'Played'), e => e.played], won: [tt('Gewonnen', 'Won'), e => e.won], goal: [tt('Ziel erreicht', 'Goal reached'), e => e.won],
-    draw: [tt('Unentschieden', 'Drawn'), e => e.draw], best: [tt('Bestzeit', 'Best time'), e => (e.best ? fmtTime(e.best) : '–')], top: [tt('Rekord', 'Best score'), e => e.top || '–'] };
+    best: [tt('Bestzeit', 'Best time'), e => (e.best ? fmtTime(e.best) : '–')], top: [tt('Rekord', 'Best score'), e => e.top || '–'] };
   const cols = statsOf(game).map(k => COLS[k]), levels = game.levels.filter(([l]) => !(game.uncounted || []).includes(l));
   const rows = levels.map(([l, n]) => { const e = Stats.of(game.id, l); return `<tr><td>${esc(n)}</td>${cols.map(c => `<td>${c[1](e)}</td>`).join('')}</tr>`; }).join('');
   dialog(`<h2>${esc(game.name)}</h2>${game.help}<h3>${tt('Deine Statistik', 'Your statistics')}</h3>
@@ -252,6 +251,9 @@ $('bSet').onclick = showSettings;
 $('bLang').textContent = EN ? 'Deutsch' : 'English';
 $('bLang').lang = EN ? 'de' : 'en';
 $('bLang').onclick = () => { save(); Store.set('lang', EN ? 'de' : 'en'); location.reload(); };
+
+// Die Viererreihe gab es bis 0.2.0 – ihre gespeicherten Reste wegräumen
+for (const k of ['spiel-vier', 'stufe-vier', 'vier-beginn']) Store.remove(k);
 
 applyTheme(); applyLang(); route();
 

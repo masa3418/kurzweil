@@ -12,26 +12,26 @@
   :root {
     color-scheme: light;
     --bg: #e6ecee; --panel: #ffffff; --panel2: #f1f5f6; --line: #c9d4d8; --text: #15252d; --muted: #526670;
-    --minen: #bd4316; --solitaer: #14724a; --sudoku: #3450bd; --doppelt: #8a3a9c; --vier: #8a5600; --schlange: #0d7378; --farbcode: #b02a5c; --paare: #4a5a12; --schatz: #8f4a1c; --kreuzwort: #3a5a7c; --gitter: #a3362a; --licht: #6f5800; --accent: #15252d; --on-accent: #ffffff;
+    --minen: #bd4316; --solitaer: #14724a; --sudoku: #3450bd; --doppelt: #8a3a9c; --schiffe: #00618f; --schlange: #0d7378; --farbcode: #b02a5c; --paare: #4a5a12; --schatz: #8f4a1c; --kreuzwort: #3a5a7c; --gitter: #a3362a; --licht: #6f5800; --accent: #15252d; --on-accent: #ffffff;
     --bad: #c22b2b; --shadow: 0 1px 2px rgba(20,40,50,.12), 0 6px 18px rgba(20,40,50,.08);
     --closed: #a9bcc4; --closed-hi: #c3d1d7; --closed-lo: #8199a3; --open: #edf2f3;
     --n1: #2456c9; --n2: #1c7a3c; --n3: #c5281f; --n4: #5b2a9d; --n5: #8c4a10; --n6: #0d7378; --n7: #15252d; --n8: #63717a;
     --felt: #1c7650; --felt2: #15613f; --card: #ffffff; --card-line: #b9c5c9; --card-red: #c4262b; --card-black: #17242b; --back: #274b8f; --back2: #3f69b8;
     --sel: #b9cbff; --peer: #e4eaf8; --same: #cddafd; --hint: #ffe08a;
-    --tray: #cbbbd8; --hole: #dbd0e4; --rack: #35708a; --rack2: #27566b; --p1: #f5b82e; --p2: #7a3a94;
+    --tray: #cbbbd8; --hole: #dbd0e4; --sea: #5fa9cf; --sea2: #2f7ba6; --sea3: #86c3e0; --hull: #dfe5e8; --deck: #b9c4ca; --tower: #5b6b75; --fire: #e2421b; --p1: #f5b82e; --p2: #7a3a94;
     --meadow: #dcefe4; --meadow2: #cfe7da; --snake: #0f8086; --snake2: #58bfc0; --food: #d8432f; --stem: #6b4a1e;
     --rose: #ecc9d6; --cover: #6d7f2a; --cover2: #dfe6bd; --ink: #2f465d; --brick: #8c3a30;
   }
   html[data-theme=dark] {
     color-scheme: dark;
     --bg: #10191e; --panel: #19252c; --panel2: #22313a; --line: #33464f; --text: #e6eef1; --muted: #9aafb8;
-    --minen: #ff8a5c; --solitaer: #52c795; --sudoku: #9db1ff; --doppelt: #d79be6; --vier: #f2b53f; --schlange: #5cd3d6; --farbcode: #ff8fb4; --paare: #bfd35c; --schatz: #f0a56a; --kreuzwort: #a9c6e6; --gitter: #ff9f91; --licht: #ffdf7a; --accent: #e6eef1; --on-accent: #10191e;
+    --minen: #ff8a5c; --solitaer: #52c795; --sudoku: #9db1ff; --doppelt: #d79be6; --schiffe: #74c7f2; --schlange: #5cd3d6; --farbcode: #ff8fb4; --paare: #bfd35c; --schatz: #f0a56a; --kreuzwort: #a9c6e6; --gitter: #ff9f91; --licht: #ffdf7a; --accent: #e6eef1; --on-accent: #10191e;
     --bad: #ff7b74; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.3);
     --closed: #3e5560; --closed-hi: #526c78; --closed-lo: #2a3c45; --open: #19252c;
     --n1: #8db0ff; --n2: #6fd08d; --n3: #ff8a80; --n4: #c9a0ff; --n5: #f0ac6c; --n6: #5cd3d6; --n7: #e6eef1; --n8: #9aafb8;
     --felt: #164a36; --felt2: #103a2a; --card: #f2f5f6; --card-line: #7b8d94;
     --sel: #3f56a3; --peer: #202d3c; --same: #2f4079; --hint: #7a5f14;
-    --tray: #2c2338; --hole: #3a2f49; --rack: #2b586d; --rack2: #1d3f50; --p1: #f5b82e; --p2: #a55cc2;
+    --tray: #2c2338; --hole: #3a2f49; --sea: #27566f; --sea2: #173a4e; --sea3: #35708f; --hull: #b7c2c8; --deck: #8e9ca4; --tower: #44535c; --fire: #ff7a4d; --p1: #f5b82e; --p2: #a55cc2;
     --meadow: #182a28; --meadow2: #1d3330; --snake: #35b3b6; --snake2: #126a6e; --food: #ff6b55; --stem: #c79a5a;
     --rose: #43202e; --cover: #5f7024; --cover2: #283012; --ink: #24384c; --brick: #5a2a24;
   }
@@ -196,22 +196,24 @@
   @keyframes grow { from { transform: scale(.2); opacity: 0; } }
   @keyframes pop { 50% { transform: scale(1.13); } }
 
-  /* ---------------------------------------------------------------- Viererreihe */
-  .vi { margin: auto; position: relative; width: calc(7 * var(--s)); height: calc(7 * var(--s)); flex: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-  .vi .air { position: absolute; inset: 0; }
-  .vi .wall { position: absolute; left: -8px; right: -8px; bottom: -8px; top: calc(var(--s) - 8px); border-radius: 16px; filter: drop-shadow(0 5px 0 var(--rack2)); }
-  .vi .wall::before { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 8px solid var(--rack); }
-  .vi .wall::after { content: ''; position: absolute; inset: 8px; background-size: var(--s) var(--s); background-image: radial-gradient(circle at center, transparent calc(var(--s) * .4), var(--rack2) calc(var(--s) * .405), var(--rack2) calc(var(--s) * .43), var(--rack) calc(var(--s) * .435)); }
-  .vi .disc { position: absolute; width: var(--s); height: var(--s); }
-  .vi .disc svg { position: absolute; inset: 6%; width: 88%; height: 88%; border-radius: 50%; background: var(--p1); }
-  .vi .p2 svg { background: var(--p2); }
-  .vi.done .disc:not(.win) { opacity: .38; }
-  .vi button { position: absolute; top: 0; width: var(--s); height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 12px; background: none; opacity: 1; }
-  .vi button::before { content: ''; position: absolute; left: 10%; top: calc(var(--s) * .06); width: 80%; height: calc(var(--s) * .8); border-radius: 50%; background: var(--p1); opacity: 0; }
-  .vi[data-turn="2"] button::before { background: var(--p2); }
-  @media (hover: hover) { .vi button:hover:not(:disabled)::before { opacity: 1; } }
-  .vi button:focus-visible::before, .vi button.tip::before { opacity: 1; }
-  .vi button.tip { background: rgba(255, 213, 74, .3); box-shadow: 0 0 0 3px #ffd54a; }
+  /* ---------------------------------------------------------------- Schiffe versenken */
+  .sv { margin: auto; display: grid; gap: 10px; justify-items: center; user-select: none; -webkit-user-select: none; }
+  .sv .msg { margin: 0; min-height: 1.45em; text-align: center; font-weight: 600; }
+  .sv .seas { display: flex; gap: clamp(12px, 3vw, 36px); align-items: flex-end; } .sv.tall .seas { flex-direction: column; gap: 8px; align-items: center; }
+  .sv h3 { font-size: 15px; font-weight: 600; margin-bottom: 5px; color: var(--muted); } .sv .now h3 { color: var(--accent); } .sv.tall h3 { text-align: center; margin-bottom: 3px; }
+  .sv .foe { --c: var(--big); } .sv .own { --c: var(--small); }
+  .sv .sea { position: relative; display: grid; width: calc(10 * var(--c)); margin: 0 auto; grid-template-columns: repeat(10, var(--c)); background: var(--sea2); border-radius: 6px; box-shadow: 0 0 0 3px var(--sea2); touch-action: manipulation; }
+  .sv .now .sea { box-shadow: 0 0 0 3px var(--accent); }
+  .sv .w { position: relative; width: var(--c); height: var(--c); min-height: 0; padding: 0; border: 1px solid var(--sea2); border-radius: 12%; background: var(--sea); opacity: 1; }
+  .sv button.w:hover:not(:disabled) { background: var(--sea3); } .sv button.w:focus-visible { outline-offset: -3px; z-index: 4; }
+  .sv .w::after { content: ''; position: absolute; inset: 0; margin: auto; z-index: 2; pointer-events: none; }
+  .sv .miss::after { width: 38%; height: 38%; border-radius: 50%; border: max(2px, calc(var(--c) * .07)) solid #fff; opacity: .85; }
+  .sv .sure::after { width: 14%; height: 14%; border-radius: 50%; background: #fff; opacity: .6; }
+  .sv .hit::after { width: 64%; height: 64%; background: var(--fire); clip-path: polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%); }
+  .sv .last { box-shadow: inset 0 0 0 max(2px, calc(var(--c) * .07)) #ffd54a; } .sv .tip { background: #ffd54a !important; }
+  .sv .ship { position: absolute; z-index: 1; pointer-events: none; } .sv .ship svg { display: block; width: 100%; height: 100%; } .sv .dead { opacity: .55; }
+  .sv .move { z-index: 5; filter: drop-shadow(0 6px 5px rgba(0,0,0,.35)); } .sv .move.bad { opacity: .45; }
+  .sv .setup { display: none; } .sv.plan .setup { display: flex; gap: 10px; } .sv.plan .foe { display: none; } .sv.plan .sea { touch-action: none; cursor: grab; }
 
   /* ---------------------------------------------------------------- Schlange */
   .sl { margin: auto; position: relative; line-height: 0; }
@@ -388,7 +390,7 @@
 <script src="js/solitaer-regeln.js"></script>
 <script src="js/sudoku-regeln.js"></script>
 <script src="js/doppelt-regeln.js"></script>
-<script src="js/vier-regeln.js"></script>
+<script src="js/schiffe-regeln.js"></script>
 <script src="js/schlange-regeln.js"></script>
 <script src="js/farbcode-regeln.js"></script>
 <script src="js/paare-regeln.js"></script>
@@ -402,7 +404,7 @@
 <script src="js/solitaer.js"></script>
 <script src="js/sudoku.js"></script>
 <script src="js/doppelt.js"></script>
-<script src="js/vier.js"></script>
+<script src="js/schiffe.js"></script>
 <script src="js/schlange.js"></script>
 <script src="js/farbcode.js"></script>
 <script src="js/paare.js"></script>

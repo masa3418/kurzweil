@@ -63,7 +63,7 @@ function shuffle(list, rand) {
 // ------------------------------------------------------------------ Prüfen gespeicherter Partien
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const intList = (v, len, min, max) => Array.isArray(v) && v.length === len && v.every(x => isInt(x, min, max));
-const STATUS = ['neu', 'laeuft', 'gewonnen', 'verloren', 'unentschieden'];
+const STATUS = ['neu', 'laeuft', 'gewonnen', 'verloren'];
 // Felder, die jede Partie hat: Stufe, Status, Spielzeit in Sekunden
 const baseOk = (raw, levels) => !!raw && typeof raw === 'object' && raw.v === 1 && Object.hasOwn(levels, raw.level) &&
   STATUS.includes(raw.status) && isInt(raw.t, 0, 1e7);
@@ -74,8 +74,8 @@ const Stats = {
   of(game, level) {
     const e = ((this.all()[game] || {})[level]) || {};
     const n = v => (isInt(v, 0, 1e9) ? v : 0);
-    // best: Bestzeit in Sekunden, top: höchste Punktzahl, draw: Unentschieden (0 = noch nichts)
-    return { played: n(e.played), won: n(e.won), best: n(e.best), top: n(e.top), draw: n(e.draw) };
+    // best: Bestzeit in Sekunden, top: höchste Punktzahl (0 = noch nichts)
+    return { played: n(e.played), won: n(e.won), best: n(e.best), top: n(e.top) };
   },
   put(game, level, entry) {
     const s = this.all();
@@ -83,7 +83,7 @@ const Stats = {
     s[game][level] = entry;
     Store.set('statistik', s);
   },
-  // Zähler erhöhen: 'played', 'won' oder 'draw'
+  // Zähler erhöhen: 'played' oder 'won'
   count(game, level, what) { const e = this.of(game, level); e[what]++; this.put(game, level, e); },
   // Punktzahl melden; true, wenn sie eine frühere übertrifft
   points(game, level, points) {

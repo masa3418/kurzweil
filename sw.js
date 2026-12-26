@@ -10,10 +10,10 @@
 const CACHE = 'kurzweil-v1';
 const CORE = ['./', 'index.html', 'favicon.svg', 'manifest.webmanifest',
   'js/data.js', 'js/sfx.js', 'js/minen-regeln.js', 'js/solitaer-regeln.js', 'js/sudoku-regeln.js',
-  'js/doppelt-regeln.js', 'js/vier-regeln.js', 'js/schlange-regeln.js',
+  'js/doppelt-regeln.js', 'js/schiffe-regeln.js', 'js/schlange-regeln.js',
   'js/farbcode-regeln.js', 'js/paare-regeln.js', 'js/schatz-regeln.js',
   'js/woerter.js', 'js/wortnetz.js', 'js/kreuzwort-regeln.js', 'js/gitter-regeln.js', 'js/licht-regeln.js',
-  'js/minen.js', 'js/solitaer.js', 'js/sudoku.js', 'js/doppelt.js', 'js/vier.js', 'js/schlange.js',
+  'js/minen.js', 'js/solitaer.js', 'js/sudoku.js', 'js/doppelt.js', 'js/schiffe.js', 'js/schlange.js',
   'js/farbcode.js', 'js/paare.js', 'js/schatz.js',
   'js/kreuzwort.js', 'js/gitter.js', 'js/licht.js', 'js/app.js'];
 
