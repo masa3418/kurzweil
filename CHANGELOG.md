@@ -12,10 +12,13 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
   erzeugt (Stable Audio).
 - **Musik und Töne** lassen sich über den Lautsprecher oben rechts einzeln ein- und ausschalten und in der Lautstärke regeln. Die Musik ist
   anfangs aus.
+- **Zwölf weitere Musikstücke** aus verschiedenen Stilen und Kulturen, von Bossa nova über Kora und Koto bis Lo-Fi. Online laden sie bei Bedarf;
+  für die Offline-Fassung gibt es sie als `kurzweil-musik.paket` zum Danebenlegen. Auch sie sind mit KI erzeugt (Stable Audio).
 - Melodien am Ende einer Partie warten, bis Explosion oder Treffer verklungen sind. Verlorene Partien haben einen eigenen Schlusston.
 
 *English:* new sounds for cards, explosions, hits, splashes, digging, chests, bites, wins and losses, plus quietly swinging background
-music (AI-generated with Stable Audio). The speaker button at the top right switches music and sounds on and off and sets their volume.
+music (AI-generated with Stable Audio). Twelve more pieces in styles from around the world load on demand online and come as
+`kurzweil-musik.paket` for the offline version. The speaker button at the top right switches music and sounds on and off and sets their volume.
 Sink the Fleet replaces Four Across – hide your ships and track down the computer's. It plays fair and can be beaten
 even on Hard.
 

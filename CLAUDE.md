@@ -54,6 +54,9 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   liegen in `musik/` und stehen in `FILES` (`sfx.js`); die Webseite lädt sie einzeln, `pack.js` macht daraus `kurzweil-musik.paket`. Ist ein
   Stück nicht erreichbar, springt der Standard ein. Aufbau der Dateien: CONTRIBUTING.md; das Format beibehalten, damit neue Pakete auch mit
   älteren Offline-Fassungen laufen.
+- **Stücke tauschen:** Die zwölf Zusatzstücke sind nach Messwerten gewählt, der Nutzer hat sie noch nicht alle angehört. Zu jedem gibt es sechs
+  fertige Varianten, die der Nutzer als Archiv aufbewahrt (`kurzweil-varianten-1.zip`, `-2.zip`, Dateien wie `08a-koto.js`). Eingebaut sind 01b, 02c,
+  03a, 04b, 05a, 06b, 07f, 08f, 09f, 10b, 11f, 12d. Zum Tauschen die Datei ohne Nummer nach `musik/` legen (`koto.js`), Stil im README anpassen.
 - **Herkunft der Klänge:** Die Aufnahmen stammen aus Stable Audio 3.0 (API, 8 Credits je Ton); der Hinweis „mit KI
   erzeugt“ im README ist nach deren Bedingungen nötig, wenn man nicht das Gegenteil behaupten will – stehen lassen.
 - **Verweise** auf Archipel und Rechtsdrall stehen in `index.html` (`#links`) und im README.

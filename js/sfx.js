@@ -31,7 +31,8 @@ const Sfx = (() => {
   };
   // Musikstücke: das erste ist der Standard. Weitere Dateien aus musik/ hier anhängen (Aufbau siehe CONTRIBUTING.md).
   // In der Offline-Fassung ist nur das erste eingebettet; die übrigen stecken im Musikpaket (tools/pack.js trägt dessen Namen bei PACK ein).
-  const FILES = ['js/musik.js'];
+  const FILES = ['js/musik.js', 'musik/bossa.js', 'musik/musette.js', 'musik/irland.js', 'musik/uhrwerk.js', 'musik/kora.js', 'musik/oud.js',
+    'musik/monsun.js', 'musik/koto.js', 'musik/jiangnan.js', 'musik/highlife.js', 'musik/veranda.js', 'musik/nachtlicht.js'];
   const PACK = '';
   const MUSIC_VOLUME = .45;
   const PLAY_SEC = 240;                         // etwa so lange läuft ein Stück, bevor das nächste kommt (immer ganze Durchläufe)

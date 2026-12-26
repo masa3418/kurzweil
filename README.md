@@ -19,7 +19,7 @@ no ads, no external libraries. The games are available in English: use the langu
 - **Online:** https://masa3418.github.io/kurzweil/
 - **Offline:** Unter [Releases](https://github.com/masa3418/kurzweil/releases/latest) die Datei `kurzweil-offline.html`
   herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei; einschalten lässt sie sich über
-  den Lautsprecher oben rechts.
+  den Lautsprecher oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`: ebenfalls herunterladen und in denselben Ordner legen.
 - **Aus dem Quelltext:** Repository herunterladen und `index.html` doppelklicken.
 
 ## Die Spiele
@@ -55,7 +55,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und a
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge und Musik (Web Audio) |
 | `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst beim Einschalten |
-| `musik/` | Weitere Musikstücke, für die Offline-Fassung als Musikpaket (sobald es welche gibt) |
+| `musik/` | Zwölf weitere Musikstücke; online lädt jedes erst, wenn es an der Reihe ist, für die Offline-Fassung werden sie zum Musikpaket |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
 | `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/schiffe.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
@@ -73,6 +73,23 @@ Wie ein weiteres Spiel dazukommt, steht in [CONTRIBUTING.md](CONTRIBUTING.md#ein
 Kartenklänge, Explosion, Treffer, Platschen, Graben, Truhe, Biss, die Melodien am Partieende und die Hintergrundmusik sind **mit KI erzeugt** (Stable Audio 3.0 von
 [Stability AI](https://stability.ai/)) und danach zugeschnitten. Alle übrigen Töne entstehen im Programm.
 *The card, explosion, hit, splash, digging, chest and bite sounds, the closing jingles and the background music were generated with AI (Stable Audio 3.0).*
+
+Zum Standardstück „Leises Trio“ kommen zwölf weitere, an Musik aus aller Welt angelehnt. Sie wechseln von selbst, der Knopf neben dem Titel springt weiter:
+
+| Stück | Stil |
+|---|---|
+| Nachmittag in Rio | Bossa nova (Brasilien) |
+| Kleine Gasse | Jazzwalzer mit zwei Gitarren (Frankreich) |
+| Regen über Galway | Folk mit Gitarre und Harfe (Irland) |
+| Uhrwerk | Verspielte Kammermusik mit Marimba |
+| Am Niger | Kora und Kalebasse (Mali) |
+| Hof mit Brunnen | Kammerjazz mit Oud (Naher Osten) |
+| Monsungarten | Kammerjazz mit Santur und Tabla (Indien) |
+| Kies und Ahorn | Koto mit Klavier und Vibrafon (Japan) |
+| Seide und Bambus | Zupfinstrumente und leise Bambusflöte (Jiangnan, China) |
+| Abend in Accra | Highlife (Ghana) |
+| Auf der Veranda | Ragtime-Gitarre (USA) |
+| Nachtlicht | Lo-Fi mit Klavier und Gitarre |
 
 ## Datenschutz
 
