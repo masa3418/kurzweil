@@ -87,7 +87,7 @@ const Sfx = (() => {
   const sample = name => buffers[name] || (buffers[name] = decode(TOENE[name]));
 
   function play(name) {
-    if (!on) return;
+    if (!on || document.hidden) return;         // im Hintergrund höchstens Musik, keine Töne
     try {
       wake();
       const wait = MELODY.includes(name) ? Math.max(0, clear - ctx.currentTime) : 0;
@@ -174,8 +174,8 @@ const Sfx = (() => {
       changed();
     } catch (e) { changed(); /* ohne Musik weiterspielen; erst Aus- und Einschalten versucht es wieder */ }
   }
-  // Zum nächsten Stück – im Hintergrund ist Ruhe, dann noch etwas warten
-  function later(sec) { clearTimeout(nextTimer); nextTimer = setTimeout(() => (document.hidden ? later(30) : skip()), sec * 1000); }
+  // Zum nächsten Stück – ist gerade Ruhe, noch etwas warten
+  function later(sec) { clearTimeout(nextTimer); nextTimer = setTimeout(() => (ctx.state !== 'running' ? later(30) : skip()), sec * 1000); }
   function fadeOut(sec) {
     clearTimeout(nextTimer);
     if (!song) return;
@@ -193,8 +193,9 @@ const Sfx = (() => {
   }
   // War die Musik beim letzten Mal an, beginnt sie mit der ersten Eingabe
   for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (musicOn && !song && !starting) startMusic(); }, { capture: true });
-  // Fenster im Hintergrund: Ruhe
-  document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) ctx.suspend(); else ctx.resume(); } });
+  // Fenster verdeckt, minimiert oder anderer Tab: Am Rechner spielt die Musik weiter, am Handy ist Ruhe (sonst spielt sie in der Tasche)
+  const desk = matchMedia('(hover: hover) and (pointer: fine)');
+  document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden && !(musicOn && desk.matches)) ctx.suspend(); else ctx.resume(); } });
 
   function setVolume(key, v) {
     vol[key] = Math.max(0, Math.min(100, Math.round(v)));
