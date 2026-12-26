@@ -49,7 +49,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Klänge:** Kurze Klicks erzeugt `sfx.js` selbst (`SOUNDS`), Aufnahmen (`SAMPLES`) stehen in `toene.js`. `karte` nur für echte Spielkarten,
   sonst `schieben`; im Schatzgräber `graben` für Erde, `hacke` für Stein. Melodien am Partieende warten auf laute Klänge davor (`LINGER`). `musik.js` ist absichtlich nicht in `index.html` und `CORE`: Sie wird erst beim Einschalten nachgeladen;
   für die Offline-Fassung legt `pack.js` sie als `kurzweil-musik.paket` daneben (Wunsch des Nutzers: Musik getrennt, Effekte eingebettet).
-  Ist die Musik nicht erreichbar, spielt das ruhige Stück aus `ersatzmusik.js` (nur in der Offline-Datei eingebettet).
+  Ist die Musik nicht erreichbar, spielt das Stück aus `ersatzmusik.js` (nur in der Offline-Datei eingebettet). Geschmack
+  des Nutzers dafür: leise, beschwingter Kammerjazz mit Klavier und Bass, wenig Klarinette, im Hintergrund.
   Format `MUSIK = { v: 1, stuecke: [...] }` beibehalten, damit neue Pakete auch mit älteren Offline-Fassungen laufen. Die Aufnahmen stammen aus Stable Audio 3.0 (API, 8 Credits je Ton); der Hinweis „mit KI
   erzeugt“ im README ist nach deren Bedingungen nötig, wenn man nicht das Gegenteil behaupten will – stehen lassen.
 - **Verweise** auf Archipel und Rechtsdrall stehen in `index.html` (`#links`) und im README.

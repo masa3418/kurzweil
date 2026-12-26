@@ -1,7 +1,7 @@
 // Verpackt die Spiele für einen Release – zum Spielen und Entwickeln ist das NICHT nötig.
 //   node tools/pack.js
 // erzeugt im Ordner dist/ (nicht im Repository):
-//   kurzweil-offline.html  alles in einer einzigen Datei (Skripte und Symbol eingebettet), dazu ein ruhiges Ersatzstück
+//   kurzweil-offline.html  alles in einer einzigen Datei (Skripte und Symbol eingebettet), dazu ein Ersatzstück
 //   kurzweil-musik.paket   Hintergrundmusik zum Danebenlegen. Endung absichtlich nicht .js: Browser warnen sonst beim Herunterladen, und
 //                          unter Windows würde ein Doppelklick sie ausführen. Der Browser lädt sie trotzdem als Skript.
 //   NOTES.md               Text des Releases: Hinweis zum Offline-Spielen + Abschnitt der Version aus CHANGELOG.md
@@ -54,9 +54,9 @@ const section = raw.split('\n').reduce((out, line) => {
   else out.push(line);
   return out;
 }, []).join('\n');
-fs.writeFileSync(path.join(dist, 'NOTES.md'), `**Offline spielen:** \`kurzweil-offline.html\` herunterladen und doppelklicken – alle Spiele stecken in dieser einen Datei, ohne Installation und ohne Internet. Eine ruhige Hintergrundmusik ist dabei (unter „Einstellungen“ einschalten). Ein weiteres Stück steckt in \`${PACK}\`: herunterladen und in denselben Ordner legen.
+fs.writeFileSync(path.join(dist, 'NOTES.md'), `**Offline spielen:** \`kurzweil-offline.html\` herunterladen und doppelklicken – alle Spiele stecken in dieser einen Datei, ohne Installation und ohne Internet. Leise Hintergrundmusik ist dabei (unter „Einstellungen“ einschalten). Ein weiteres Stück steckt in \`${PACK}\`: herunterladen und in denselben Ordner legen.
 
-**Play offline:** download \`kurzweil-offline.html\` and double-click it – all games are in this one file, no installation, no internet. Calm background music is included (switch it on under “Settings”). For another piece, download \`${PACK}\` and put it into the same folder.
+**Play offline:** download \`kurzweil-offline.html\` and double-click it – all games are in this one file, no installation, no internet. Quiet background music is included (switch it on under “Settings”). For another piece, download \`${PACK}\` and put it into the same folder.
 
 ${section}
 `);

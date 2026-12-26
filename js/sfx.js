@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------------------
 // Klänge und Musik (Web Audio). Kurze Klicks entstehen hier im Code, größere Klänge sind Aufnahmen aus toene.js.
 // Die Musik ist anfangs aus und wird erst beim Einschalten geladen: auf der Webseite aus js/musik.js, in der Offline-Fassung aus dem
-// Musikpaket im selben Ordner (tools/pack.js trägt dessen Namen bei MUSIC_FILE ein). Ist sie nicht erreichbar, spielt das ruhige
+// Musikpaket im selben Ordner (tools/pack.js trägt dessen Namen bei MUSIC_FILE ein). Ist sie nicht erreichbar, spielt das
 // Ersatzstück aus ersatzmusik.js, das in der Offline-Fassung eingebettet ist.
 // ---------------------------------------------------------------------------
 const Sfx = (() => {

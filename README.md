@@ -18,7 +18,7 @@ no ads, no external libraries. The games are available in English: use the langu
 
 - **Online:** https://masa3418.github.io/kurzweil/
 - **Offline:** Unter [Releases](https://github.com/masa3418/kurzweil/releases/latest) die Datei `kurzweil-offline.html`
-  herunterladen und doppelklicken. Ruhige Hintergrundmusik ist dabei (unter **Einstellungen** einschalten).
+  herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei (unter **Einstellungen** einschalten).
   Ein weiteres Stück gibt es mit `kurzweil-musik.paket`: einfach in denselben Ordner legen.
 - **Aus dem Quelltext:** Repository herunterladen und `index.html` doppelklicken.
 
@@ -55,7 +55,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und a
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge und Musik (Web Audio) |
 | `js/toene.js`, `js/musik.js` | Aufnahmen und Hintergrundmusik als Text eingebettet; die Musik lädt erst beim Einschalten und ist für die Offline-Fassung ein eigenes Paket |
-| `js/ersatzmusik.js` | Langes, ruhiges Ersatzstück, wenn die Musik nicht erreichbar ist; in der Offline-Datei eingebettet |
+| `js/ersatzmusik.js` | Leise swingendes Ersatzstück, wenn die Musik nicht erreichbar ist; in der Offline-Datei eingebettet |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
 | `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/schiffe.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
