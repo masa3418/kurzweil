@@ -52,6 +52,9 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Stil `lang` (`STYLES`): meist 6 bis 8 Buchstaben, kürzere weniger, ab 9 nur als Ausnahme-Paar (`rare`). Dort darf keine Wortlänge nur einmal vorkommen, auch nicht ohne das vorgegebene Wort (Wunsch des Nutzers).
 - **Lichtermeer** muss sich selbst erklären (Wunsch des Nutzers): `advice` nennt immer den nächsten Schritt, `shown` blendet Neues erst ein, wenn es
   gebraucht wird. Wer nur den Hinweisen folgt, gewinnt (Test) – bei neuen Käufen oder Erfindungen beide mitpflegen, Texte in `TIPS`.
+  Zufall (Begebenheiten, Sternbilder zur Wahl, Schnuppen, Wolken) kommt nur aus `S.rng`. Begebenheiten dürfen keine Partie ruinieren (Test).
+  Der Sternenatlas liegt unter `kurzweil-sternenatlas`; `S.atlas` ist der Stand beim Start der Partie. Neue Sternbilder brauchen Werte in
+  `SIGNS` und Name, Vorteil und Zeichnung in `SKY`. Ein voller Atlas soll eine Partie nur um etwa 15 bis 30 % verkürzen.
   Angezeigte Raten gelten je echter Sekunde (`per`). `tick` rechnet beliebig lange Zeitsprünge (Hintergrund, Abwesenheit bis 30 min). Werte zum Abstimmen stehen oben in
   `licht-regeln.js`; der Test spielt beide Längen durch und prüft die Dauer (kurz 8–18, lang 25–48 Minuten).
 - **Knöpfe der Leiste** (`api.tools`) baut der Rahmen nur neu, wenn sich etwas ändert – sonst ginge ein Klick während des Spiels verloren.
