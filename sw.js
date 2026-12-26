@@ -18,7 +18,7 @@ const CORE = ['./', 'index.html', 'favicon.svg', 'manifest.webmanifest',
   'js/kreuzwort.js', 'js/gitter.js', 'js/licht.js', 'js/app.js'];
 
 // Wird nur auf Wunsch geladen: nicht vorab holen, aber behalten, wenn es einmal da ist
-const OPTIONAL = ['js/musik.js', 'js/ersatzmusik.js'];
+const OPTIONAL = ['js/musik.js'];
 
 const fromNet = req => req.mode === 'navigate'
   ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })

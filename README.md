@@ -18,8 +18,8 @@ no ads, no external libraries. The games are available in English: use the langu
 
 - **Online:** https://masa3418.github.io/kurzweil/
 - **Offline:** Unter [Releases](https://github.com/masa3418/kurzweil/releases/latest) die Datei `kurzweil-offline.html`
-  herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei (unter **Einstellungen** einschalten).
-  Ein weiteres Stück gibt es mit `kurzweil-musik.paket`: einfach in denselben Ordner legen.
+  herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei; einschalten lässt sie sich über
+  den Lautsprecher oben rechts.
 - **Aus dem Quelltext:** Repository herunterladen und `index.html` doppelklicken.
 
 ## Die Spiele
@@ -40,7 +40,7 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Lichtermeer** | Kurz (etwa 15 min), Lang (etwa 40 min) | Aufbauspiel in drei Abschnitten: von der handgezogenen Kerze über das erleuchtete Land bis zum Sternenhimmel |
 
 Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
-Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und auf Wunsch Musik (unter **Einstellungen**), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
+Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und auf Wunsch Musik (Lautsprecher oben rechts), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
 
 ## Mehr Spiele
 
@@ -54,8 +54,8 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und a
 | `index.html` | Seite, Stile, Symbole |
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge und Musik (Web Audio) |
-| `js/toene.js`, `js/musik.js` | Aufnahmen und Hintergrundmusik als Text eingebettet; die Musik lädt erst beim Einschalten und ist für die Offline-Fassung ein eigenes Paket |
-| `js/ersatzmusik.js` | Leise swingendes Ersatzstück, wenn die Musik nicht erreichbar ist; in der Offline-Datei eingebettet |
+| `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst beim Einschalten |
+| `musik/` | Weitere Musikstücke, für die Offline-Fassung als Musikpaket (sobald es welche gibt) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
 | `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/schiffe.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
@@ -63,6 +63,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und a
 | `manifest.webmanifest`, `sw.js` | Installierbare App für die Online-Fassung |
 | `tools/serve.js` | Lokaler Webserver nur für die Entwicklung (`node tools/serve.js .`) |
 | `tools/test.js` | Automatische Regeltests (`node tools/test.js`) |
+| `tools/musik.py` | Erzeugt Musikstücke und schneidet sie zur Schleife (nur Entwicklung) |
 | `tools/pack.js` | Verpackt die Offline-Fassung für einen Release (läuft automatisch auf GitHub) |
 
 Wie ein weiteres Spiel dazukommt, steht in [CONTRIBUTING.md](CONTRIBUTING.md#ein-neues-spiel-hinzufügen).

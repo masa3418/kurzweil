@@ -218,20 +218,9 @@ function showSettings() {
   const t = Store.get('farben', 'auto'), opt = (v, n) => `<option value="${v}"${v === t ? ' selected' : ''}>${n}</option>`;
   dialog(`<h2>${tt('Einstellungen', 'Settings')}</h2>
     <label class="row">${tt('Farben', 'Colours')}<select id="sTheme">${opt('auto', tt('Wie das Gerät', 'Match device'))}${opt('hell', tt('Hell', 'Light'))}${opt('dunkel', tt('Dunkel', 'Dark'))}</select></label>
-    <div class="row"><span id="sSoundL">${tt('Töne', 'Sounds')}</span><button id="sSound" aria-labelledby="sSoundL sSound"></button></div>
-    <div class="row"><span id="sMusicL">${tt('Musik', 'Music')}</span><button id="sMusic" aria-labelledby="sMusicL sMusic"></button></div>
     <div class="row"><span>${tt('Partien, Statistik und Einstellungen', 'Games, statistics and settings')}</span><button id="sReset">${tt('Alles löschen', 'Delete all')}</button></div>
     <p class="note">Kurzweil ${VERSION} · <a href="https://github.com/masa3418/kurzweil" target="_blank" rel="noopener" style="color:inherit">${tt('Quelltext auf GitHub', 'Source on GitHub')}</a></p>
     <div class="btns"><button class="primary" data-close>${tt('Schließen', 'Close')}</button></div>`);
-  const word = v => (v ? tt('An', 'On') : tt('Aus', 'Off')), label = () => { $('sSound').textContent = word(Sfx.on); $('sMusic').textContent = word(Sfx.music); };
-  label();
-  $('sSound').onclick = () => { Sfx.on = !Sfx.on; label(); Sfx.play('klick'); };
-  $('sMusic').onclick = () => { Sfx.music = !Sfx.music; label(); };
-  // Offline-Fassung: Ohne Musikpaket spielt das Ersatzstück – sagen, wo es mehr gibt
-  if (Sfx.pack) Sfx.findMusic().catch(() => {
-    if ($('sMusicL')) $('sMusicL').insertAdjacentHTML('beforeend', `<small class="note" style="display:block;margin:2px 0 0">${tt(`Ein weiteres Stück steckt in <b>${Sfx.pack}</b>. Leg die Datei in denselben Ordner wie das Spiel.`, `There is another piece in <b>${Sfx.pack}</b>. Put the file into the same folder as the game.`)}
-      <a href="https://github.com/masa3418/kurzweil/releases" target="_blank" rel="noopener" style="color:inherit;white-space:nowrap">${tt('Herunterladen ↗', 'Download ↗')}</a></small>`);
-  });
   $('sTheme').onchange = e => { Store.set('farben', e.target.value); applyTheme(); };
   $('sReset').onclick = () => ask(tt('Alle Partien, Bestzeiten und Einstellungen löschen?', 'Delete all games, best times and settings?'), tt('Alles löschen', 'Delete all'), () => {
     S = game = null;             // sonst speichert „pagehide“ die Partie beim Neuladen wieder
@@ -239,15 +228,56 @@ function showSettings() {
   });
 }
 
+// ------------------------------------------------------------------ Musik und Töne (Knopf in der Kopfzeile)
+function updateAudio() {
+  const icon = (id, name) => { $(id).querySelector('use').setAttribute('href', '#i-' + name); };
+  icon('bAudio', Sfx.on || Sfx.music ? 'sound' : 'mute');
+  $('bAudio').classList.toggle('live', Sfx.playing);
+  icon('aPlay', Sfx.music ? 'pause' : 'play'); icon('aSound', Sfx.on ? 'sound' : 'mute');
+  $('aPlay').setAttribute('aria-label', Sfx.music ? tt('Musik ausschalten', 'Turn music off') : tt('Musik einschalten', 'Turn music on'));
+  $('aSound').setAttribute('aria-label', Sfx.on ? tt('Töne ausschalten', 'Turn sounds off') : tt('Töne einschalten', 'Turn sounds on'));
+  $('aTitle').textContent = !Sfx.music ? tt('Aus', 'Off') : Sfx.playing ? Sfx.title : Sfx.loading ? tt('Lädt …', 'Loading …') : tt('Nicht erreichbar', 'Not available');
+  $('aState').textContent = Sfx.on ? tt('An', 'On') : tt('Aus', 'Off');
+  $('aMusic').value = Sfx.musicVolume; $('aVolume').value = Sfx.volume;
+  $('aMusic').classList.toggle('off', !Sfx.music); $('aVolume').classList.toggle('off', !Sfx.on);
+  $('aNext').hidden = !Sfx.music || Sfx.count < 2;
+}
+function showAudio(open) {
+  if (open === !$('audio').hidden) return;
+  $('audio').hidden = !open;
+  $('bAudio').setAttribute('aria-expanded', open);
+  if (!open) return;
+  halt(); updateAudio();
+  // Offline-Fassung: Liegt das Musikpaket daneben? Sonst sagen, dass es mehr gibt
+  if (Sfx.pack) Sfx.findPack().then(found => {
+    $('aHint').hidden = found;
+    $('aHint').innerHTML = tt(`Mehr Stücke gibt es mit <b>${Sfx.pack}</b>. Leg die Datei in denselben Ordner wie das Spiel.`, `<b>${Sfx.pack}</b> has more pieces. Put the file into the same folder as the game.`) +
+      ` <a href="https://github.com/masa3418/kurzweil/releases" target="_blank" rel="noopener">${tt('Herunterladen ↗', 'Download ↗')}</a>`;
+    updateAudio();
+  });
+}
+Sfx.onchange = updateAudio;
+$('bAudio').onclick = () => showAudio($('audio').hidden);
+$('aPlay').onclick = () => { Sfx.music = !Sfx.music; };
+$('aNext').onclick = () => Sfx.next();
+$('aSound').onclick = () => { Sfx.on = !Sfx.on; Sfx.play('klick'); updateAudio(); };
+$('aMusic').oninput = e => { Sfx.musicVolume = +e.target.value; };
+$('aVolume').oninput = e => { Sfx.volume = +e.target.value; };
+$('aVolume').onchange = () => Sfx.play('ablegen');
+// Klick daneben oder Escape schließt
+document.addEventListener('pointerdown', e => { if (!$('audio').hidden && !e.target.closest('#audio, #bAudio')) showAudio(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('audio').hidden) { showAudio(false); $('bAudio').focus(); } });
+
 // ------------------------------------------------------------------ Eingaben, Adresse, Start
 addEventListener('keydown', e => {
-  if (!game || $('dlg').open || e.altKey || (e.target.closest && e.target.closest('select'))) return;
+  if (!game || $('dlg').open || e.altKey || (e.target.closest && e.target.closest('select, #audio, #bAudio'))) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() !== 'z') return;    // nur Strg+Z gehört uns
   if (game.key(e)) e.preventDefault();
 });
 let sizeTimer = 0;
 new ResizeObserver(() => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => { if (game) game.resize(); }, 40); }).observe($('stage'));
 function route() {
+  showAudio(false);
   if ($('dlg').open) $('dlg').close();
   const g = GAMES.find(x => x.id === location.hash.slice(1));
   if (g) { if (g !== game) openGame(g); } else showHome();
@@ -263,7 +293,7 @@ $('bLang').onclick = () => { save(); Store.set('lang', EN ? 'de' : 'en'); locati
 // Die Viererreihe gab es bis 0.2.0 – ihre gespeicherten Reste wegräumen
 for (const k of ['spiel-vier', 'stufe-vier', 'vier-beginn']) Store.remove(k);
 
-applyTheme(); applyLang(); route();
+applyTheme(); applyLang(); updateAudio(); route();
 
 // Installierbare App nur online (GitHub Pages) – per Doppelklick geöffnet gibt es keinen Service Worker
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
