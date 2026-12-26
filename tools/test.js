@@ -645,6 +645,15 @@ test('Lichtermeer: allein mit den Hinweisen kommt man ans Ziel', () => {
   const N = L.shown(L.create('kurz'));
   eq(Object.values(N).some(v => v), false, 'am Anfang ist nur die Kerze da');
 });
+test('Lichtermeer: mehrere auf einmal kaufen, genau wie angezeigt', () => {
+  for (const money of [0, 6, 11, 40, 1e4]) {
+    const S = Object.assign(L.create('kurz'), { status: 'laeuft', money, machine: 3 }), { n, sum } = L.bulk(S, 'machine');
+    ok(n >= 2 && n <= 10, 'Anzahl ' + n);
+    if (money < sum) { eq(n, 2, 'reicht nicht: zeigt den Preis für zwei'); continue; }
+    ok(n === 10 || money < sum + L.cost({ ...S, machine: 3 + n }, 'machine'), 'so viele wie möglich');
+    eq([L.buy(S, 'machine', n), S.machine, Math.abs(money - S.money - sum) < 1e-6], [n, 3 + n, true], 'Preis stimmt');
+  }
+});
 test('Lichtermeer: niemand bleibt stecken, Zeitsprünge stimmen', () => {
   const S = L.create('normal');
   Object.assign(S, { wax: 0, money: 0, stock: 0, status: 'laeuft' });

@@ -129,6 +129,12 @@ const LichtRegeln = (() => {
     if (k) start(S);
     return k;
   }
+  // Mehrere auf einmal: wie viele das Geld hergibt (2 bis 10) und was sie zusammen kosten
+  function bulk(S, what) {
+    let n = 0, sum = 0;
+    for (; n < 10; n++) { const c = cost({ [what]: S[what] + n }, what); if (n >= 2 && sum + c > S.money) break; sum += c; }
+    return { n, sum };
+  }
   function setShare(S, percent) { if (!playing(S) || !isInt(percent, 0, 100)) return false; S.share = percent; return true; }
 
   // Erfindungen, die gerade zur Wahl stehen
@@ -197,5 +203,5 @@ const LichtRegeln = (() => {
     for (const k of Object.keys(S)) S[k] = k === 'done' ? raw.done.slice() : raw[k];
     return S;
   }
-  return { LEVELS, LAND, STARS, SHOP, IDEAS, MINDS, create, minds, waxCost, makeRate, demand, power, need, lampRate, ideaRate, growRate, starRate, tick, pull, gift, buyWax, setPrice, cost, canBuy, buy, setShare, open, ready, invent, has, sellRate, eta, shown, SHARES, advice, sanitize };
+  return { LEVELS, LAND, STARS, SHOP, IDEAS, MINDS, create, minds, waxCost, makeRate, demand, power, need, lampRate, ideaRate, growRate, starRate, tick, pull, gift, buyWax, setPrice, cost, canBuy, buy, bulk, setShare, open, ready, invent, has, sellRate, eta, shown, SHARES, advice, sanitize };
 })();
