@@ -328,20 +328,33 @@
   .wg.tall { flex-direction: column; gap: 10px; margin: 0 auto; } .wg.tall .chips { width: calc(100vw - 20px); max-width: 520px; max-height: none; } .wg.tall .chips div { margin-bottom: 7px; gap: 5px; } .wg.tall .chips button { padding: 3px 9px; font-size: 14px; }
 
   /* ---------------------------------------------------------------- Lichtermeer */
-  .li { margin: 0 auto; width: 100%; max-width: 1060px; }
+  .li { margin: 0 auto; width: 100%; max-width: 1060px; align-self: flex-start; }
   .li .hero { position: relative; border-radius: 14px; overflow: hidden; margin-bottom: 14px; color: #fff; }
   .li .hero canvas { display: block; width: 100%; height: clamp(120px, 24vh, 200px); }
   .li .hero div { position: absolute; left: 18px; top: 12px; text-shadow: 0 1px 6px #0b1230, 0 0 2px #0b1230; } .li .hero strong { display: block; font-size: clamp(22px, 4vw, 32px); line-height: 1.15; font-variant-numeric: tabular-nums; } .li .hero small { font-size: 15px; }
   .li .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; align-items: start; padding-bottom: 8px; }
   .li section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 16px; display: grid; gap: 8px; } .li h3 { font-size: 18px; margin-bottom: 2px; }
-  .li .v { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; } .li .v b { font-variant-numeric: tabular-nums; } .li .v .short { color: var(--bad); }
-  .li .price span { flex: 1; } .li .price b { min-width: 58px; text-align: center; } .li .price button { min-width: 42px; font-size: 19px; line-height: 1; padding: 4px; }
-  .li .primary { min-height: 54px; font-size: 18px; touch-action: manipulation; }
+  .li [hidden] { display: none !important; } .li p { margin: 0; font-size: 15px; } .li section > p { color: var(--muted); }
+  .li .hero progress { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 7px; display: block; }
+  .li .tip { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr; gap: 1px; width: 100%; margin-bottom: 12px; padding: 9px 16px 11px; text-align: left; line-height: 1.3; border-width: 2px; background: var(--panel); box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+  .li .tip em { font-style: normal; font-size: 12.5px; color: var(--muted); } .li .tip b { font-size: 17px; } .li .tip small { color: var(--muted); } .li .tip.go { border-color: #f0a91e; } .li .tip progress { margin-top: 6px; height: 8px; }
+  .li .chain { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; } .li .chain div { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 7px 6px 8px; text-align: center; line-height: 1.25; } .li .chain i { font-style: normal; color: var(--muted); font-size: 18px; }
+  .li .chain span { display: block; font-size: 13px; color: var(--muted); } .li .chain b { display: block; font-size: clamp(15px, 4.4vw, 20px); font-variant-numeric: tabular-nums; white-space: nowrap; } .li .chain small { display: block; min-height: 17px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li .mood { border-left: 4px solid var(--line); padding: 2px 0 2px 10px; line-height: 1.35; } .li .mood.good { border-color: #4c9a5b; } .li .mood.bad { border-color: #f0a91e; color: var(--text); }
+  .li .price { display: flex; align-items: center; gap: 8px; font-size: 15px; } .li .price span { flex: 1; } .li .price b { min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; } .li .price button { min-width: 48px; min-height: 44px; font-size: 21px; line-height: 1; padding: 4px; touch-action: manipulation; }
+  .li .share { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .li .share button { min-height: 50px; } .li .share button[aria-pressed=true] { background: var(--licht); color: var(--on-accent); }
+  .li .buy button, .li .list button { background: linear-gradient(90deg, color-mix(in srgb, #f0a91e 24%, var(--panel)) var(--p, 0%), var(--panel) var(--p, 0%)); }
+  .li .want { box-shadow: 0 0 0 3px #f0a91e; } .li .look { animation: li-look .9s; } .li .fresh { animation: li-fresh 1.2s; }
+  @keyframes li-look { 25%, 75% { transform: scale(1.04); } 50% { transform: scale(.99); } } @keyframes li-fresh { from { opacity: 0; transform: translateY(8px); } 40% { box-shadow: 0 0 0 4px #f0a91e; } }
+  .li .plus { position: absolute; top: 6px; pointer-events: none; font-weight: 800; animation: li-plus .7s forwards; } @keyframes li-plus { to { transform: translateY(-34px); opacity: 0; } }
+  .li .primary { position: relative; min-height: 54px; font-size: 18px; touch-action: manipulation; }
   .li .buy { display: flex; gap: 6px; } .li .buy button:first-child, .li .list button { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: left; padding: 7px 12px; width: 100%; }
   .li .buy i { font-style: normal; color: var(--muted); } .li small { font-size: 13.5px; line-height: 1.3; } .li section small { color: var(--muted); grid-column: 1; } .li .buy button span, .li .list button span { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 14.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .li section button:not(:disabled):not(.primary) { border-color: var(--licht); } .li section button:disabled { opacity: .6; }
   .li .list { display: grid; gap: 6px; } .li .list p { margin: 0; color: var(--muted); font-size: 15px; }
-  .li progress { width: 100%; height: 12px; accent-color: #f0a91e; } .li .share { display: grid; gap: 5px; font-size: 15px; } .li .share input { width: 100%; height: 34px; margin: 0; accent-color: #f0a91e; } .li .ends { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+  .li progress { appearance: none; -webkit-appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--line); }
+  .li progress::-webkit-progress-bar { background: var(--line); } .li progress::-webkit-progress-value { background: #f0a91e; } .li progress::-moz-progress-bar { background: #f0a91e; }
+  .li .hero progress, .li .hero progress::-webkit-progress-bar { background: rgba(255,255,255,.16); border-radius: 0; }
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
