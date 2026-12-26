@@ -18,8 +18,9 @@ no ads, no external libraries. The games are available in English: use the langu
 
 - **Online:** https://masa3418.github.io/kurzweil/
 - **Offline:** Unter [Releases](https://github.com/masa3418/kurzweil/releases/latest) die Datei `kurzweil-offline.html`
-  herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei; einschalten lässt sie sich über
-  den Lautsprecher oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`: ebenfalls herunterladen und in denselben Ordner legen.
+  herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei; ausschalten lässt sie sich über den Lautsprecher
+  oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`, zwölf Lieder mit Gesang in `kurzweil-radio.paket`: ebenfalls herunterladen
+  und in denselben Ordner legen.
 - **Aus dem Quelltext:** Repository herunterladen und `index.html` doppelklicken.
 
 ## Die Spiele
@@ -40,7 +41,7 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Lichtermeer** | Kurz (etwa 15 min), Lang (etwa 40 min) | Aufbauspiel in drei Abschnitten: von der handgezogenen Kerze über das erleuchtete Land bis zum Sternenhimmel. Ein Hinweis nennt immer den nächsten Schritt. Begebenheiten machen jede Partie anders, Sternbilder sammelst du dauerhaft im Sternenatlas |
 
 Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
-Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und auf Wunsch Musik (Lautsprecher oben rechts), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
+Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Musik und Töne (abschaltbar über den Lautsprecher oben rechts), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
 
 ## Mehr Spiele
 
@@ -54,8 +55,9 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und a
 | `index.html` | Seite, Stile, Symbole |
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge und Musik (Web Audio) |
-| `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst beim Einschalten |
+| `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst mit der ersten Eingabe |
 | `musik/` | Zwölf weitere Musikstücke; online lädt jedes erst, wenn es an der Reihe ist, für die Offline-Fassung werden sie zum Musikpaket |
+| `radio/` | Zwölf Lieder mit Gesang für die Liste „Altes Radio“, mit [eigener Lizenz](radio/LIZENZ.md) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
 | `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/schiffe.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
@@ -74,7 +76,7 @@ Kartenklänge, Explosion, Treffer, Platschen, Graben, Truhe, Biss, die Melodien 
 [Stability AI](https://stability.ai/)) und danach zugeschnitten. Alle übrigen Töne entstehen im Programm.
 *The card, explosion, hit, splash, digging, chest and bite sounds, the closing jingles and the background music were generated with AI (Stable Audio 3.0).*
 
-Zum Standardstück „Leises Trio“ kommen zwölf weitere, an Musik aus aller Welt angelehnt. Sie laufen in zufälliger Reihenfolge, der Knopf neben dem Titel
+Die Liste „Weltreise“: Zum Stück „Leises Trio“, das auch in der Offline-Datei steckt, kommen zwölf weitere, an Musik aus aller Welt angelehnt. Sie laufen in zufälliger Reihenfolge, der Knopf neben dem Titel
 springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stücke direkt abspielen oder aus der Zufallsfolge herausnehmen:
 
 | Stück | Stil |
@@ -92,6 +94,22 @@ springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stück
 | Auf der Veranda | Ragtime-Gitarre (USA) |
 | Nachtlicht | Lo-Fi mit Klavier und Gitarre |
 
+### Altes Radio
+
+Die Standardmusik im Player: zwölf neue Lieder im Klang der Dreißiger- bis Fünfzigerjahre, zu jedem Spiel eines. Öffnest du ein Spiel, beginnt sein Lied,
+danach geht es zufällig weiter. Umschalten auf die ruhigere „Weltreise“ geht im Player.
+Musik und Gesang sind **mit KI erzeugt** ([Suno](https://suno.com/)), die Texte stammen von Claude.
+*Old Radio, the default music: twelve new songs in the sound of the 1930s to 50s, one for each game. Opening a game starts its song. Music and vocals were generated with AI (Suno), lyrics by Claude.*
+
+| Lied | Spiel | Lied | Spiel |
+|---|---|---|---|
+| Watch Your Step, Darling | Minenfeld | Maybe Red, Maybe Blue | Farbcode |
+| Solitaire for Two | Solitär | I Know I've Seen That Face | Paare finden |
+| Nine Little Numbers | Sudoku | Digging for You | Schatzgräber |
+| Double It, Baby | Verdoppeln | Seven Letters, Starts With F | Kreuzworträtsel |
+| You Sank My Heart | Schiffe versenken | Wo gehörst du hin? | Wörtergitter |
+| Longer Every Day | Schlange | A Million Little Lights | Lichtermeer |
+
 ## Datenschutz
 
 - **Keine Cookies, kein Tracking, keine Analyse-Dienste, keine Inhalte von anderen Servern.** Einzig die Verweise auf Archipel und Rechtsdrall
@@ -103,4 +121,5 @@ springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stück
 
 ## Lizenz
 
-[MIT](LICENSE)
+[MIT](LICENSE), mit einer Ausnahme: Die Lieder in `radio/` gehören zum Spiel, fallen aber **nicht** unter die MIT-Lizenz, siehe
+[radio/LIZENZ.md](radio/LIZENZ.md). *MIT, except for the songs in `radio/`, see there.*

@@ -738,18 +738,23 @@ test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
 });
 
 test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {
-  const names = vm.runInNewContext('(' + read('js/sfx.js').match(/const FILES = (\{[^}]*\});/)[1] + ')'), list = Object.keys(names), dir = path.join(root, 'musik');
-  const files = ['js/musik.js', ...(fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).map(f => 'musik/' + f) : [])];
+  const names = vm.runInNewContext('(' + read('js/sfx.js').match(/const FILES = (\{[^}]*\});/)[1] + ')'), list = Object.keys(names);
+  const files = ['js/musik.js', ...['musik', 'radio'].flatMap(dir => fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.js')).map(f => dir + '/' + f))];
   eq(list[0], 'js/musik.js', 'Standard zuerst');
   eq(list.slice().sort(), files.sort(), 'FILES in sfx.js');
+  const themes = vm.runInNewContext('(' + read('js/sfx.js').match(/const THEMES = (\{[^}]*\});/)[1] + ')'), games = read('js/app.js').match(/const GAMES = \[([^\]]+)\]/)[1].split(', ').map(g => read(`js/${g.toLowerCase()}.js`).match(/^\s+id: '(\w+)'/m)[1]);
+  eq(Object.keys(themes).sort(), games.sort(), 'jedes Spiel hat ein Lied');
+  eq(Object.values(themes).map(id => `radio/${id}.js`).sort(), list.filter(f => f.startsWith('radio/')).sort(), 'jedes Lied gehört zu einem Spiel');
   for (const f of files) {
     const box = vm.createContext({}), id = f.replace(/^.*\//, '').replace(/\.js$/, '');
     vm.runInContext(read(f), box);
     const [p, more] = box.KURZWEIL_MUSIK, b = Buffer.from(p.data, 'base64');
     ok(!more && p.id === id, 'id: ' + f);
     eq([p.name.de, p.name.en], [...names[f]], 'Namen in FILES und Datei: ' + f);
-    ok(p.start >= .1 && p.end - p.start >= 60 && p.end - p.start <= 300, 'Schleife: ' + f);
-    ok((b.subarray(0, 3).toString() === 'ID3' || b[0] === 255) && b.length < 1.5e6, 'MP3, höchstens 1,5 MB: ' + f);
+    const song = f.startsWith('radio/'), len = p.end - p.start;
+    ok(len >= 60 && len <= 300 && (song ? p.once && p.list === 'radio' : p.start >= .1 && !p.once && !p.list), 'Länge und Liste: ' + f);
+    ok((b.subarray(0, 3).toString() === 'ID3' || b[0] === 255) && b.length < (song ? 2.2e6 : 1.5e6), 'MP3, nicht zu groß: ' + f);
+    if (song) ok(b.subarray(0, 8192).toString('latin1').replaceAll('\0', '').includes('made with suno') && /nicht unter die MIT-Lizenz/.test(read(f).slice(0, 300)), 'Herkunft und Lizenz vermerkt: ' + f);
   }
 });
 

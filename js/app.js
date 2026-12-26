@@ -106,7 +106,7 @@ const api = {
 // ------------------------------------------------------------------ Übersicht
 function showHome() {
   if (game) { save(); if (game.stop) game.stop(); }
-  game = S = null;
+  game = S = null; Sfx.theme('');
   hideResult(); $('toast').hidden = true;
   $('stage').replaceChildren();
   $('tiles').replaceChildren(...GAMES.map(g => {
@@ -134,6 +134,7 @@ function showView() {
 function openGame(g) {
   if (game) { save(); if (game.stop) game.stop(); }
   game = g; S = null;
+  Sfx.theme(g.id);
   $('bar').innerHTML = `<select id="fLevel" aria-label="${tt('Stufe', 'Level')}">${g.levels.map(([l, n]) => `<option value="${l}">${esc(n)}</option>`).join('')}</select>
     <button id="bNew" aria-label="${tt('Neue Partie', 'New game')}" title="${tt('Neue Partie', 'New game')}"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">${tt('Neu', 'New')}</span></button>
     <div class="fact"><span id="fTime"></span><small>${tt('Zeit', 'Time')}</small></div><div id="facts" style="display:contents"></div><div id="tools" style="display:contents"></div>`;
@@ -241,6 +242,8 @@ function updateAudio() {
   $('aMusic').value = Sfx.musicVolume; $('aVolume').value = Sfx.volume;
   $('aMusic').classList.toggle('off', !Sfx.music); $('aVolume').classList.toggle('off', !Sfx.on);
   const list = Sfx.pieces;
+  $('aLists').hidden = Sfx.lists.length < 2;
+  for (const b of $('aLists').children) b.setAttribute('aria-pressed', b.dataset.list === Sfx.list);
   $('aNext').hidden = !Sfx.music || !list.some(p => p.on && !p.playing);
   $('aMore').hidden = list.length < 2;
   if (list.length < 2) $('aList').hidden = true;
@@ -267,10 +270,11 @@ function showAudio(open) {
   $('bAudio').setAttribute('aria-expanded', open);
   if (!open) return;
   halt(); updateAudio();
-  // Offline-Fassung: Liegt das Musikpaket daneben? Sonst sagen, dass es mehr gibt
-  if (Sfx.pack) Sfx.findPack().then(found => {
-    $('aHint').hidden = found;
-    $('aHint').innerHTML = tt(`Mehr Stücke gibt es mit <b>${Sfx.pack}</b>. Leg die Datei in denselben Ordner wie das Spiel.`, `<b>${Sfx.pack}</b> has more pieces. Put the file into the same folder as the game.`) +
+  // Offline-Fassung: Liegen die Musikpakete daneben? Sonst sagen, dass es mehr gibt
+  if (Sfx.packs.length) Sfx.findPack().then(missing => {
+    const names = missing.map(p => `<b>${esc(p)}</b>`).join(tt(' und ', ' and ')), one = missing.length === 1;
+    $('aHint').hidden = !missing.length;
+    $('aHint').innerHTML = tt(`Mehr Musik steckt in ${names}. Leg ${one ? 'die Datei' : 'die Dateien'} in denselben Ordner wie das Spiel.`, `There is more music in ${names}. Put the ${one ? 'file' : 'files'} into the same folder as the game.`) +
       ` <a href="https://github.com/masa3418/kurzweil/releases" target="_blank" rel="noopener">${tt('Herunterladen ↗', 'Download ↗')}</a>`;
     updateAudio();
   });
@@ -279,6 +283,7 @@ Sfx.onchange = updateAudio;
 $('bAudio').onclick = () => showAudio($('audio').hidden);
 $('aPlay').onclick = () => { Sfx.music = !Sfx.music; };
 $('aNext').onclick = () => Sfx.next();
+for (const b of $('aLists').children) b.onclick = () => { Sfx.list = b.dataset.list; updateAudio(); };
 $('aMore').onclick = () => { $('aList').hidden = !$('aList').hidden; updateAudio(); };
 $('aSound').onclick = () => { Sfx.on = !Sfx.on; Sfx.play('klick'); updateAudio(); };
 $('aMusic').oninput = e => { Sfx.musicVolume = +e.target.value; };

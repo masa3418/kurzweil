@@ -3,6 +3,17 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
+## Unveröffentlicht
+
+- **Altes Radio** ist die neue Standardmusik: zwölf Lieder mit Gesang im Klang der Dreißiger- bis Fünfzigerjahre, zu jedem Spiel eines. Öffnest du
+  ein Spiel, beginnt sein Lied, danach geht es zufällig weiter. Die Musik ist jetzt von Anfang an
+  eingeschaltet, ausschalten geht über den Lautsprecher. Die bisherige Musik gibt es im Player weiter als Liste „Weltreise“. Für die Offline-Fassung stecken sie in `kurzweil-radio.paket`. Sie sind mit KI erzeugt (Suno, Texte von Claude) und
+  fallen nicht unter die MIT-Lizenz, siehe `radio/LIZENZ.md`.
+
+*English:* Old Radio is the new default music: twelve songs with vocals in the sound of the 1930s to 50s, one for each game. Opening a game starts
+its song, then the others follow in random order. Music is now on from the start; the speaker button turns it off. The previous music is still there as the World Tour list. For the
+offline version they come as `kurzweil-radio.paket`. They were generated with AI (Suno, lyrics by Claude) and are not covered by the MIT license.
+
 ## 0.5.0
 
 Das Lichtermeer bekommt einen neuen Schluss, Zufall und etwas, das über die Partie hinaus bleibt.

@@ -28,7 +28,7 @@ node tools/test.js
 - **Keine Abhängigkeiten, kein Build-Schritt.** Reines HTML, CSS und JavaScript mit klassischen `<script>`-Tags, damit alles per
   Doppelklick auf `index.html` läuft.
 - **Keine Bilddateien, keine losen Audiodateien.** Grafik entsteht im Code, ebenso kurze Klicks. Aufnahmen stehen als Base64-Text in
-  `js/toene.js` (sparsam, zusammen höchstens etwa 360 kB), Musik in `js/musik.js` und `musik/`. Herkunft und Rechte im README angeben.
+  `js/toene.js` (sparsam, zusammen höchstens etwa 360 kB), Musik in `js/musik.js`, `musik/` und `radio/`. Herkunft und Rechte im README angeben.
 - **Zweisprachig:** jeden sichtbaren Text als `tt('deutsch', 'english')` bzw. mit `data-en="…"` in `index.html`.
 - **Regeln und Oberfläche getrennt:** Regeln in `js/<spiel>-regeln.js`, ohne Zugriff auf die Seite und mit Tests in `tools/test.js`.
 - **Eigenständig:** Spielideen sind frei, aber keine Namen, Grafiken oder Klänge anderer Programme übernehmen.
@@ -54,6 +54,9 @@ Musik soll im Hintergrund bleiben: gleichmäßig, ohne Gesang, 90 bis 240 Sekund
    Schleifengrenzen und Ton in `KURZWEIL_MUSIK` ein, genau wie `js/musik.js`.
 3. Die Datei mit beiden Namen in `FILES` (`js/sfx.js`) anhängen – ein Test prüft das. Mehr ist nicht nötig: Die Webseite lädt sie bei Bedarf, `tools/pack.js`
    nimmt sie ins Musikpaket auf.
+
+**Altes Radio** (`radio/`) ist die zweite Liste: Lieder mit Gesang, die einmal bis zum Ende laufen. `python3 tools/musik.py lied DATEI.mp3 ID "Name" "Name"`
+wandelt eine fertige Aufnahme um und erhält ihre Begleitdaten. Die Lieder haben eine [eigene Lizenz](radio/LIZENZ.md).
 
 ## Releases
 
