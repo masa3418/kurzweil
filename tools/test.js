@@ -537,8 +537,8 @@ test('Statistik: Bestzeit, Punkte und Zähler', () => {
 });
 test('Zeitangaben', () => { eq([fmtTime(7), fmtTime(754), fmtTime(3723)], ['0:07', '12:34', '1:02:03'], 'Format'); });
 test('Dateien: Skripte stehen in index.html und in sw.js (CORE)', () => {
-  // musik.js wird erst bei Bedarf nachgeladen (sfx.js)
-  const files = fs.readdirSync(path.join(root, 'js')).map(f => 'js/' + f).filter(f => f !== 'js/musik.js').sort();
+  // musik.js und ersatzmusik.js werden erst bei Bedarf nachgeladen (sfx.js)
+  const files = fs.readdirSync(path.join(root, 'js')).map(f => 'js/' + f).filter(f => !['js/musik.js', 'js/ersatzmusik.js'].includes(f)).sort();
   eq([...read('index.html').matchAll(/<script src="([^"]+)">/g)].map(m => m[1]).sort(), files, 'index.html');
   eq([...read('sw.js').split('OPTIONAL')[0].matchAll(/'(js\/[^']+)'/g)].map(m => m[1]).sort(), files, 'sw.js');
 });
@@ -546,15 +546,15 @@ test('Dateien: Skripte stehen in index.html und in sw.js (CORE)', () => {
 test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
   const sfx = read('js/sfx.js'), part = name => sfx.split(`const ${name} = {`)[1].split('};')[0];
   const known = new Set([...part('SOUNDS').matchAll(/^\s+(\w+):/gm), ...part('SAMPLES').matchAll(/(\w+):\s+\[/g)].map(m => m[1]));
-  const code = fs.readdirSync(path.join(root, 'js')).filter(f => !/^(toene|musik|woerter|sfx)/.test(f)).map(f => read('js/' + f)).join('\n');
+  const code = fs.readdirSync(path.join(root, 'js')).filter(f => !/^(toene|musik|ersatzmusik|woerter|sfx)/.test(f)).map(f => read('js/' + f)).join('\n');
   const used = [...code.matchAll(/(?:api\.sound|Sfx\.play)\(([^;\n]*?)\);/g)].flatMap(m => [...m[1].matchAll(/'([a-z]+)'/g)].map(k => k[1])).filter(k => !['wasser', 'paar'].includes(k));
   ok(used.length > 30, 'Aufrufe gefunden');
   eq([...new Set(used.filter(k => !known.has(k)))], [], 'unbekannte Töne');
-  const { TOENE, MUSIK } = vm.runInNewContext(read('js/toene.js') + read('js/musik.js') + ';({ TOENE, MUSIK })');
-  for (const [name, data] of [...Object.entries(TOENE), ...MUSIK.stuecke.map(p => [p.name, p.data])]) { const b = Buffer.from(data, 'base64'); ok(b.length > 1500 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); }
+  const { TOENE, MUSIK, ERSATZMUSIK } = vm.runInNewContext(read('js/toene.js') + read('js/musik.js') + read('js/ersatzmusik.js') + ';({ TOENE, MUSIK, ERSATZMUSIK })'), all = [...MUSIK.stuecke, ERSATZMUSIK];
+  for (const [name, data] of [...Object.entries(TOENE), ...all.map(p => [p.name, p.data])]) { const b = Buffer.from(data, 'base64'); ok(b.length > 1500 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); }
   for (const m of part('SAMPLES').matchAll(/'([\w-]+)'/g)) ok(TOENE[m[1]], 'Aufnahme ' + m[1]);
   ok(read('js/toene.js').length < 300 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
-  ok(MUSIK.stuecke.length && MUSIK.stuecke.every(p => p.name && p.start > .1 && p.end - p.start > 20), 'Schleifen');
+  ok(MUSIK.stuecke.length && all.every(p => p.name && p.start > .1 && p.end - p.start > 20), 'Schleifen');
 });
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);
