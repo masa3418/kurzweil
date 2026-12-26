@@ -37,9 +37,12 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   er entweder unschlagbar oder durchschaubar.
 - **Schlange:** startet nach dem Laden immer in Pause; `halt()` ruft der Rahmen bei Fensterwechsel und Dialogen auf. Farben liest sie aus den
   CSS-Variablen (`recolor`).
-- **Schatzgräber:** Der Generator verwirft Welten, deren Truhen mit der Anfangskraft nicht hin und zurück erreichbar sind (`fair`). Beim
-  Ändern von Kraft, Schlägen oder Preisen mit einem Testspieler messen; ein vorsichtiger soll immer gewinnen (zuletzt 2 bis 3 Tage je Welt).
-  Eingaben werden zu einem `plan`, den `loop` abarbeitet; ein begonnener Weg endet bei der Warnung zum Umkehren.
+- **Schatzgräber:** Zufall gibt es nur beim Erzeugen; nach jedem Zug bewegt `tick` die Welt (Lunte, Geröll, Wasser, Lava). Die kleine Welt ist die
+  einfache Fassung ohne Gefahren und Rucksack (`room(S)` = 0) und soll so bleiben. Größere Welten verwirft der Generator, wenn die
+  Musterlösung (`solve`, spielt nach den echten Regeln, kennt aber alle Felder) sie nicht schafft. Nach jeder Änderung an Kraft, Preisen oder
+  Gefahren `node tools/schatz-messen.js 80` laufen lassen; Ziel für den umsichtigen Testspieler: klein 100 %, mittel etwa 90, groß etwa 70,
+  Abgrund etwa 35 bis 40 % Siege. Eingaben werden zu einem `plan`, den `loop` abarbeitet; Treffer, Warnungen und frisch gelockertes Geröll
+  brechen ihn ab. Neue Felder der Partie auch in `fresh` und `sanitize` eintragen.
 - **Worträtsel:** Kreuzworträtsel und Wörtergitter teilen sich `woerter.js` (Listen je Sprache, nur A–Z, keine Umlaute) und `wortnetz.js`.
   Die Partie merkt sich ihre Sprache (`lang`); gespeicherte Rätsel brauchen ihre Wörter weiter in der Liste – entfernte Wörter machen
   angefangene Partien ungültig. Das Wörtergitter verwirft Netze ohne eindeutige Lösung (`arrangements`).
@@ -47,7 +50,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   `licht-regeln.js`; der Test spielt beide Längen durch und prüft die Dauer (kurz 8–18, lang 25–48 Minuten).
 - **Knöpfe der Leiste** (`api.tools`) baut der Rahmen nur neu, wenn sich etwas ändert – sonst ginge ein Klick während des Spiels verloren.
 - **Klänge:** Kurze Klicks erzeugt `sfx.js` selbst (`SOUNDS`), Aufnahmen (`SAMPLES`) stehen in `toene.js`. `karte` nur für echte Spielkarten,
-  sonst `schieben`; im Schatzgräber `graben` für Erde, `hacke` für Stein. Melodien am Partieende warten auf laute Klänge davor (`LINGER`). Bedient wird alles über den Knopf in
+  sonst `schieben`; im Schatzgräber `graben` für Erde, `hacke` für Schläge auf Stein, `bruch`, wenn er nachgibt (dumpf und kurz: Der erste, helle Ton
+  gefiel dem Nutzer nicht). Melodien am Partieende warten auf laute Klänge davor (`LINGER`). Bedient wird alles über den Knopf in
   der Kopfzeile (`#audio`, `updateAudio` in `app.js`).
 - **Musik:** `js/musik.js` ist der Standard („Leises Trio“, Geschmack des Nutzers: leiser, beschwingter Kammerjazz im Hintergrund), absichtlich
   nicht in `index.html` und `CORE`: Sie wird erst beim Einschalten geladen, `pack.js` bettet sie in die Offline-Datei ein. Weitere Stücke

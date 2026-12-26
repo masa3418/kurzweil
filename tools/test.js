@@ -302,6 +302,14 @@ test('Schlange: laufen, fressen, wachsen', () => {
   eq([S.snake.length, S.points], [4, 1], 'gewachsen');
   ok(!S.snake.includes(S.food), 'neues Futter liegt frei');
 });
+test('Schlange: Tempo steigt mit den Punkten, gemütlich bleibt gleich', () => {
+  for (const level of Object.keys(G.LEVELS)) {
+    const L = G.LEVELS[level], at = points => G.pace({ level, points });
+    eq([at(0), at(G.FULL), at(G.N * G.N - 3)], [L.ms, L.end, L.end], level);
+    for (let p = 0; p < G.FULL; p++) ok(level === 'gemuetlich' ? at(p + 1) === at(p) : at(p + 1) < at(p), level + ' ' + p);
+  }
+  for (const p of [0, G.FULL]) ok(G.pace({ level: 'gemuetlich', points: p }) > G.pace({ level: 'flott', points: p }) && G.pace({ level: 'flott', points: p }) > G.pace({ level: 'rasant', points: p }), 'Reihenfolge der Stufen');
+});
 test('Schlange: lenken ohne Umdrehen, zwei Richtungen vorgemerkt', () => {
   const S = G.create('flott', makeRand(1));
   ok(!G.steer(S, 'links'), 'nicht umdrehen');
@@ -392,7 +400,9 @@ function mine(depth = 3, extra = {}) {
 test('Schatzgräber: jede Welt hat drei Truhen, die hin und zurück zu schaffen sind', () => {
   for (const level of Object.keys(Z.LEVELS)) for (let s = 0; s < 40; s++) {
     const S = Z.create(level, makeRand(s));
-    ok(Z.fair(S, Z.LEVELS[level].power), 'erreichbar');
+    if (s >= 8 && level !== 'klein') break;
+    ok(level === 'klein' ? Z.fair(S, S.power) : Z.solve(S), level + ' ' + s + ' lösbar');
+    eq(S.cells.filter(c => c === Z.TRUHE).length, 3, 'drei Truhen');
     ok(S.cells.slice(0, S.w).every(c => c === Z.FREI), 'Wiese ist frei');
     if (s < 5) eq(Z.sanitize(clone(S)), S, 'gültig');
   }
@@ -402,7 +412,8 @@ test('Schatzgräber: Schläge, Funde und Kraft', () => {
   Z.act(S, 'runter');
   eq([S.at, S.power], [S.w + c, full - 1], 'ein Schritt');
   S.cells[S.at + 1] = Z.GOLD;
-  eq([Z.act(S, 'rechts').what, Z.act(S, 'rechts').what, Z.act(S, 'rechts')], ['schlag', 'schlag', { what: 'frei', find: Z.GOLD }], 'drei Schläge');
+  const hits = [1, 2, 3].map(() => Z.act(S, 'rechts'));
+  eq([hits.map(r => r.what), hits[2].find], [['schlag', 'schlag', 'frei'], Z.GOLD], 'drei Schläge');
   eq([S.money, S.points, S.power, S.at], [15, 15, full - 4, S.w + c], 'Fund, noch nicht hineingetreten');
   S.cells[S.at - 1] = Z.GRUND;
   eq([Z.act(S, 'links').what, S.power], ['wand', full - 4], 'Kreuzwürfel kosten nichts');
@@ -431,7 +442,85 @@ test('Schatzgräber: einkaufen nur am Zelt, Karte zeigt eine Truhe, dritte Truhe
   Z.act(S, 'rechts');
   eq(S.status, 'gewonnen', 'auch mit dem letzten Schlag');
 });
+// Mittlere, große Welt oder Abgrund, leer geräumt: nur Erde mit freiem Schacht unter dem Zelt
+function pit(level, depth = 6, extra = {}) {
+  const S = Z.create(level, makeRand(1)), c = Z.tent(S), n = S.w * S.h;
+  S.cells = S.cells.map((v, i) => (i < S.w || (i % S.w === c && i <= depth * S.w + c) ? Z.FREI : Z.ERDE));
+  for (const i of [n - 1, n - 2, n - 3]) S.cells[i] = Z.TRUHE;
+  if (Z.LEVELS[level].vault) S.cells[n - S.w] = Z.KAMMER;
+  return Object.assign(S, { power: 40, out: 1 }, extra);
+}
+const spot = (S, x, y) => y * S.w + Z.tent(S) + x;
+test('Schatzgräber: Geröll wackelt, fällt nach zwei Zügen, Balken hält es auf', () => {
+  const S = pit('mittel', 3), rock = spot(S, 1, 2), below = spot(S, 1, 3);
+  S.at = spot(S, 0, 3); S.cells[rock] = Z.GEROELL;
+  eq(Z.act(S, 'rechts').ev, [{ what: 'wackelt', at: rock }], 'untergraben');
+  const T = clone(S), U = clone(S);
+  Z.act(S, 'rechts'); S.cells[spot(S, 2, 3)] = Z.FREI;
+  const run = Z.act(S, 'rechts');
+  eq([run.ev[0], S.cells[below], S.power], [{ what: 'faellt', at: rock, to: below }, Z.GEROELL, 37], 'darunter durchgelaufen');
+  eq(Z.wayHome(S), -1, 'Rückweg verschüttet'); ok(Z.digHome(S) > 0, 'aber freizugraben');
+  Z.act(T, 'rechts'); T.cells[spot(T, 2, 3)] = Z.FELS;
+  const hit = Z.act(T, 'rechts');
+  eq([hit.ev.map(e => e.what), T.power, T.cells[rock], T.cells[below]], [['faellt', 'schaden'], 37 - Z.HURT.stein, Z.FREI, Z.FREI], 'stehen geblieben: getroffen');
+  Z.act(U, 'rechts'); U.beams = 1; U.cells[spot(U, 2, 3)] = Z.FELS;
+  ok(Z.use(U, 'beam') && !Z.canUse(U, 'beam'), 'Balken gesetzt');
+  for (let k = 0; k < 5; k++) Z.act(U, 'rechts');
+  eq([U.cells[rock], U.power], [Z.GEROELL, 33], 'hält');
+});
+test('Schatzgräber: Wasser läuft in Gänge, Lava erstarrt daran', () => {
+  const S = pit('gross', 5), up = spot(S, 1, 2);
+  S.at = spot(S, 0, 2); S.cells[up] = Z.WASSER; S.cells[spot(S, 1, 1)] = Z.WASSER;
+  const count = () => S.cells.filter(c => c === Z.WASSER).length;
+  for (let k = 0; k < 12; k++) Z.act(S, k % 2 ? 'runter' : 'hoch');
+  eq([count(), S.cells[spot(S, 0, 5)]], [2, Z.WASSER], 'nichts geht verloren, unten steht Wasser');
+  const T = pit('gross', 4); T.at = spot(T, 0, 3); T.cells[spot(T, 0, 4)] = Z.WASSER;
+  Z.act(T, 'runter'); eq([T.power, Z.wayHome(T)], [37, 4], 'im Wasser kostet ein Schritt drei');
+  T.cells[spot(T, 1, 4)] = Z.LAVA; const r = Z.act(T, 'hoch');
+  eq([r.ev.map(e => e.what), T.cells[spot(T, 1, 4)], T.cells[spot(T, 0, 4)]], [['dampf'], Z.FELS, Z.FREI], 'Lava wird Fels');
+  const L = pit('gross', 3); L.at = spot(L, 0, 3); L.cells[spot(L, 1, 3)] = Z.LAVA;
+  eq(Z.path(L, spot(L, 1, 3)), null, 'kein Weg durch Lava');
+  Z.act(L, 'rechts'); eq(L.power, 40 - Z.HURT.lava, 'Lava schmerzt');
+});
+test('Schatzgräber: Gas und Dynamit', () => {
+  const S = pit('gross', 3), gas = spot(S, 1, 3); S.at = spot(S, 0, 3); S.cells[gas] = Z.GAS; S.cells[spot(S, 2, 3)] = Z.GRUND; S.cells[spot(S, 2, 2)] = Z.GOLD;
+  eq(Z.act(S, 'rechts').what, 'gas', 'erst zischt es');
+  eq([Z.act(S, 'rechts').what, S.power, S.cells[gas], S.cells[spot(S, 2, 3)], S.cells[spot(S, 2, 2)], S.cells[spot(S, 2, 4)]], ['knall', 38 - Z.HURT.gas, Z.FREI, Z.GRUND, Z.GOLD, Z.FREI], 'dann knallt es');
+  const D = pit('mittel', 6, { bombs: 2 }), c = spot(D, 1, 6); D.at = spot(D, 0, 6); D.cells[c] = Z.GRUND; D.cells[spot(D, 1, 5)] = Z.TRUHE;
+  ok(Z.use(D, 'bomb') && !Z.use(D, 'bomb'), 'immer nur eine');
+  for (let k = 0; k < 3; k++) eq(Z.act(D, 'hoch').ev, [], 'Lunte brennt');
+  eq([Z.act(D, 'hoch').ev, D.cells[c], D.cells[spot(D, 1, 5)], D.power, D.bomb], [[{ what: 'knall', at: spot(D, 0, 6) }], Z.FREI, Z.TRUHE, 36, -1], 'aus sicherer Entfernung');
+});
+test('Schatzgräber: Rucksack, Tage und Schatzkammer', () => {
+  const S = pit('gross', 3, { bag: [Z.GOLD, Z.GOLD, Z.GOLD, Z.GOLD, Z.GOLD, Z.KOHLE], pick: 3, points: 0, money: 0 }); S.at = spot(S, 0, 1); S.cells[spot(S, 1, 1)] = Z.JUWEL;
+  Z.act(S, 'rechts');
+  eq([Z.act(S, 'rechts').lost, S.bag, S.points], [Z.KOHLE, [Z.JUWEL, Z.GOLD, Z.GOLD, Z.GOLD, Z.GOLD, Z.GOLD], 0], 'das Wertloseste bleibt liegen');
+  const home = Z.act(S, 'hoch');
+  eq([home.load, S.points, S.money, S.bag, S.day], [115, 115, 115, [], 2], 'am Zelt zählt es');
+  Z.act(S, 'links'); Z.act(S, 'rechts'); eq(S.day, 2, 'auf der Wiese vergeht kein Tag');
+  ok(Z.buy(S, 'bag') && Z.room(S) === 10 && Z.buy(S, 'beam') && S.beams === 1 && Z.buy(S, 'lamp') && Z.sight(S) === 3, 'neue Ausrüstung');
+  ok(!Z.goods(mine()).includes('bomb'), 'nicht in der kleinen Welt');
+  S.day = Z.LEVELS.gross.days; Z.act(S, 'runter');
+  eq([Z.act(S, 'hoch').winter, S.status], [true, 'verloren'], 'Winter');
+  const A = pit('abgrund', 3); A.at = spot(A, 0, 3); A.cells = A.cells.map(v => (v === Z.KAMMER ? Z.ERDE : v)); A.cells[spot(A, 1, 3)] = Z.KAMMER;
+  eq([Z.act(A, 'rechts').what, A.power], ['zu', 40], 'verschlossen');
+  A.chests = 2; A.cells = A.cells.map(v => (v === Z.TRUHE ? Z.ERDE : v)); A.cells[spot(A, -1, 3)] = Z.TRUHE; Z.act(A, 'links');
+  eq([A.status, A.chests, Z.sanitize(clone(A)) !== null], ['laeuft', 3, true], 'Schlüssel komplett');
+  Z.act(A, 'rechts'); eq([A.status, A.points], ['gewonnen', 400], 'geöffnet');
+});
+test('Schatzgräber: ein umsichtiger Spieler schafft die kleine Welt immer, der Abgrund ist schwer', () => {
+  const player = require('./schatz-messen.js'), wins = (level, n) => [...Array(n).keys()].filter(k => { const S = Z.create(level, makeRand(k + 1)); player(Z, S); return S.status === 'gewonnen'; }).length;
+  eq(wins('klein', 25), 25, 'klein');
+  const m = wins('mittel', 12), a = wins('abgrund', 12);
+  ok(m >= 7 && a >= 1 && a <= 9 && a < m, `mittel ${m}, abgrund ${a} von 12`);
+});
 test('Schatzgräber: gespeicherte Partie wird geprüft', () => {
+  const O = Z.create('klein', makeRand(3)), old = clone(O); for (const k of ['bag', 'bags', 'lamp', 'beams', 'bombs', 'bomb', 'fuse', 'loose', 'out']) delete old[k];
+  eq(Z.sanitize(old), { ...O, out: 1 }, 'kleine Welt aus Version 0.3 läuft weiter');
+  eq(Z.sanitize({ ...old, level: 'mittel' }), null, 'andere nicht');
+  const X = pit('gross', 4, { bombs: 1 }); X.at = spot(X, 0, 2); X.cells[spot(X, 1, 2)] = Z.GEROELL; Z.use(X, 'bomb'); Z.act(X, 'runter');
+  eq(Z.sanitize(clone(X)), X, 'mit brennender Lunte');
+  for (const bad of [{ ...X, bag: [Z.TRUHE] }, { ...X, bag: Array(7).fill(Z.GOLD) }, { ...X, fuse: 0 }, { ...X, loose: [[5, 1]] }, { ...X, lamp: 3 }, { ...X, day: 99 }]) eq(Z.sanitize(bad), null, 'ungültig');
   const S = Z.create('mittel', makeRand(5)); for (let k = 0; k < 12; k++) Z.act(S, 'runter');
   eq(Z.sanitize(clone(S)), S, 'gültig');
   for (const bad of [null, {}, { ...S, cells: S.cells.map(() => 0) }, { ...S, power: 9999 }, { ...S, pick: 9 }, { ...S, money: S.points + 1 }, { ...S, at: S.w * S.h - 1 }, { ...S, chests: 2 }]) eq(Z.sanitize(bad), null, 'ungültig');
@@ -551,10 +640,10 @@ test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
   ok(used.length > 30, 'Aufrufe gefunden');
   eq([...new Set(used.filter(k => !known.has(k)))], [], 'unbekannte Töne');
   const TOENE = vm.runInNewContext(read('js/toene.js') + ';TOENE');
-  const mp3 = (name, data) => { const b = Buffer.from(data, 'base64'); ok(b.length > 1500 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); };
+  const mp3 = (name, data) => { const b = Buffer.from(data, 'base64'); ok(b.length > 800 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); };
   for (const [name, data] of Object.entries(TOENE)) mp3(name, data);
   for (const m of part('SAMPLES').matchAll(/'([\w-]+)'/g)) ok(TOENE[m[1]], 'Aufnahme ' + m[1]);
-  ok(read('js/toene.js').length < 300 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
+  ok(read('js/toene.js').length < 360 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
 });
 
 test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {

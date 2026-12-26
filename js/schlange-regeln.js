@@ -5,9 +5,11 @@
 // ---------------------------------------------------------------------------
 const SchlangeRegeln = (() => {
   const N = 17;
-  const LEVELS = { gemuetlich: { ms: 190 }, flott: { ms: 130 }, rasant: { ms: 85 } };   // Millisekunden je Schritt
+  // Millisekunden je Schritt am Anfang und, nach FULL Punkten, am Ende (gemütlich bleibt gleich)
+  const LEVELS = { gemuetlich: { ms: 190, end: 190 }, flott: { ms: 130, end: 90 }, rasant: { ms: 85, end: 65 } }, FULL = 40;
   const DIRS = { links: [-1, 0], rechts: [1, 0], hoch: [0, -1], runter: [0, 1] };
   const opposite = (a, b) => DIRS[a][0] + DIRS[b][0] === 0 && DIRS[a][1] + DIRS[b][1] === 0;
+  const pace = S => { const L = LEVELS[S.level]; return L.ms - (L.ms - L.end) * Math.min(1, S.points / FULL); };
   const playing = S => S.status === 'neu' || S.status === 'laeuft';
 
   function feed(S, rand) {
@@ -52,5 +54,5 @@ const SchlangeRegeln = (() => {
   }
   const forSave = S => ({ ...S, turns: [] });
 
-  return { N, LEVELS, DIRS, create, steer, step, sanitize, forSave };
+  return { N, LEVELS, FULL, DIRS, pace, create, steer, step, sanitize, forSave };
 })();
