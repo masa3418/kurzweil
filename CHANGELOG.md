@@ -3,6 +3,14 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
+## Unveröffentlicht
+
+- **Schiffe versenken** ersetzt die Viererreihe: Flotte aufstellen und die des Computers aufspüren, in drei Stärken. Der Computer sieht
+  deine Schiffe nicht und ist auch auf „Schwer“ schlagbar. Bei der Viererreihe entschieden dagegen nur Fehler.
+
+*English:* Sink the Fleet replaces Four Across – hide your ships and track down the computer's. It plays fair and can be beaten
+even on Hard.
+
 ## 0.2.0
 
 Neun neue Spiele, damit sind es zwölf.

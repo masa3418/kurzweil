@@ -20,7 +20,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Gemeinsamer Speicher:** Auf `masa3418.github.io` teilen sich Kurzweil und Archipel localStorage und Cache. Schlüssel nur über
   `Store` (Vorsilbe `kurzweil-`), Caches ebenso benennen, nie Fremdes löschen.
 - **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `sfx.js`, Regeln, Spiele, `app.js`.
-  Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Vier`, `Schlange`, `Farbcode`, `Paare`,
+  Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Schiffe`, `Schlange`, `Farbcode`, `Paare`,
   `Schatz`, `Kreuzwort`, `Gitter`, `Licht`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
 - **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
   Ändert sich der Aufbau unverträglich: `v` erhöhen, `sanitize` verwirft dann alte Partien.
@@ -31,8 +31,10 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Raten – den Löser deshalb nie durch Ausprobieren ergänzen.
 - **Solitär:** Der Platz des Stapels gilt in `onDown` immer als „ziehen“, weil dort beim schnellen Tippen noch die vorige Karte fliegt.
   Die Leertaste zieht immer; Karten spielt man mit Enter (eine angeklickte Karte behält den Fokus).
-- **Viererreihe:** Gespeichert wird nur die Zugfolge, alles andere entsteht durch Nachspielen. `laeuft` gilt erst nach dem ersten Zug eines
-  Menschen – sonst käme die Rückfrage schon, wenn nur der Computer begonnen hat. Beim Ändern des Gegners die Staffelung der Stärken messen (Test).
+- **Schiffe versenken:** Der Computer schummelt nicht – `aim` bekommt nur `view()` (Wissen aus den eigenen Schüssen), nie die Schiffe. Das so
+  lassen. Beim Ändern die Staffelung messen (Test); gegen gleich starkes Spiel soll es etwa halb und halb stehen.
+- **Computergegner** nur bei Spielen mit Glück oder verdeckter Information (Wunsch des Nutzers): Bei Spielen wie der früheren Viererreihe ist
+  er entweder unschlagbar oder durchschaubar.
 - **Schlange:** startet nach dem Laden immer in Pause; `halt()` ruft der Rahmen bei Fensterwechsel und Dialogen auf. Farben liest sie aus den
   CSS-Variablen (`recolor`).
 - **Schatzgräber:** Der Generator verwirft Welten, deren Truhen mit der Anfangskraft nicht hin und zurück erreichbar sind (`fair`). Beim
@@ -48,6 +50,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Namen:** „Vier gewinnt“, „Minesweeper“, „Tetris“, „Memory“, „Mastermind“, „Minecraft“, „Universal Paperclips“ usw. nicht verwenden, auch nicht die typische Farbgebung der Originale.
 - **Wischtests mit Playwright:** Touch-Bewegungen mit kleinen Pausen senden. Bei einer Bewegung ohne Zeitabstand verschluckt Chromium den
   nächsten Klick – auch auf fremden Seiten, kein Fehler von Kurzweil.
+- **`addInitScript` nicht zusammen mit `file://` und localStorage** benutzen: Greift das Testskript vor dem Laden zu, sieht die Seite nach
+  einem Neuladen manchmal einen leeren Speicher (Chromium, auch bei einer leeren Seite ohne unseren Code). Über http tritt das nicht auf.
 - **Tipps im Solitär** dürfen nicht im Kreis laufen (Test) – neue Zugarten in `hint` nur, wenn sie die Partie voranbringen.
 
 ## Testen
