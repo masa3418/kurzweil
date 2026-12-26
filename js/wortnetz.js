@@ -15,19 +15,20 @@ const Wortnetz = (() => {
   const indexes = new WeakMap();                // je Wortliste nur einmal nachschlagbar machen
   function indexOf(words) {
     if (indexes.has(words)) return indexes.get(words);
+    const lang = Object.keys(WOERTER).find(l => WOERTER[l] === words), old = WOERTER_ALT[lang] || [], pool = [...words.keys()].filter(w => !old.includes(w));
     const byLetter = new Map(), byGap = new Map();
     const add = (map, key, w) => { if (map.has(key)) map.get(key).push(w); else map.set(key, [w]); };
-    for (const w of words.keys()) for (let k = 0; k < w.length; k++) {
+    for (const w of pool) for (let k = 0; k < w.length; k++) {
       add(byLetter, w.length * 1000 + k * 30 + code(w[k]), w);              // Wörter dieser Länge mit diesem Buchstaben an Stelle k
       add(byGap, w.slice(0, k) + '.' + w.slice(k + 1), w);                  // Wörter, die eine Lücke schließen
     }
-    const index = { byLetter, byGap };
+    const index = { pool, byLetter, byGap };
     indexes.set(words, index);
     return index;
   }
 
   function builder(words, size, rand) {
-    const n = size * size, { byLetter, byGap } = indexOf(words);
+    const n = size * size, { pool, byLetter, byGap } = indexOf(words);
     const cells = s => cellsOf({ w: size }, s);
     const letterGrid = list => { const g = new Array(n).fill(''); for (const s of list) cells(s).forEach((i, k) => { g[i] = s.word[k]; }); return g; };
     // Alle Buchstabenfolgen ab zwei Feldern, waagerecht und senkrecht
@@ -119,7 +120,7 @@ const Wortnetz = (() => {
       return v;
     }
     function seed() {
-      const long = [...words.keys()].filter(w => w.length <= size && w.length >= Math.min(size - 2, 8)), word = long[Math.floor(rand() * long.length)];
+      const long = pool.filter(w => w.length <= size && w.length >= Math.min(size - 2, 8)), word = long[Math.floor(rand() * long.length)];
       return [{ i: Math.floor(size / 2) * size + Math.floor((size - word.length) / 2), down: false, word }];
     }
     return { fill, thin, value, seed };

@@ -550,6 +550,11 @@ test('Wortnetz: alles hängt zusammen, und jede Buchstabenfolge ist ein Wort', (
     eq(seen.size, net.slots.length, 'zusammenhängend');
   }
 });
+test('Wortlisten: ausgemusterte Wörter kommen nicht mehr vor, alte Rätsel damit bleiben gültig', () => {
+  const net = { w: 4, h: 4, slots: [{ i: 0, down: false, word: 'PORT' }, { i: 1, down: true, word: 'OPAL' }, { i: 3, down: true, word: 'TEE' }] };
+  ok(N.valid(net, WOERTER.de, 9), 'angefangenes Rätsel');
+  for (let s = 0; s < 40; s++) ok(!N.build(WOERTER.de, 9, makeRand(s), 40).slots.some(k => ['ITEM', 'PORT'].includes(k.word)), 'neues Rätsel ' + s);
+});
 test('Kreuzworträtsel: eintragen, prüfen, verraten, gewinnen', () => {
   const S = X.create('klein', makeRand(1), 'de'), g = N.letters(S.net), i = g.findIndex(c => c), wrong = g[i] === 'A' ? 'B' : 'A';
   ok(!X.put(S, g.indexOf(''), 'A') && !X.put(S, i, 'ä') && !X.put(S, i, 'AB'), 'nur ein Buchstabe, nur auf Feldern');

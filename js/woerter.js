@@ -4,6 +4,8 @@
 // Eine Zeile je Wort: WORT|Frage. Nur A–Z, 3 bis 11 Buchstaben, ohne Umlaute und ß (sonst Streit um AE oder Ä), jedes Wort einmal.
 // Neue Wörter einfach ergänzen – tools/test.js prüft die Form.
 // ---------------------------------------------------------------------------
+// Ausgemusterte Wörter: kommen in neuen Rätseln nicht mehr vor, bleiben aber in der Liste, damit angefangene Rätsel gültig bleiben
+const WOERTER_ALT = { de: ['ITEM', 'PORT'], en: [] };
 const WOERTER = (() => {
   const de = `
 AAL|Schlangenförmiger Fisch
