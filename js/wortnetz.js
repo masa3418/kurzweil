@@ -11,11 +11,13 @@ const Wortnetz = (() => {
   // ---------------------------------------------------------------- Netz bauen
   // Wörter dürfen dicht nebeneinanderliegen, solange auch quer dazu überall Wörter der Liste entstehen. build füllt das Feld, nimmt
   // dann viele Male eine Gegend heraus und füllt sie neu; bessere Netze bleiben, anfangs auch etwas schlechtere (simuliertes Abkühlen).
-  // Zwei Arten: „dicht“ mit vielen kurzen Wörtern und den meisten Kreuzungen insgesamt, „lang“ mit längeren Wörtern, die jedes für sich mehr
-  // andere kreuzen. cell/one/half/short/extra bewerten ein Netz, square/len/luck die Wahl des nächsten Wortes, heat ist die Anfangshitze.
+  // Zwei Arten: „dicht“ mit vielen kurzen Wörtern und den meisten Kreuzungen insgesamt, „lang“ mit vor allem 6 bis 8 Buchstaben, die jedes für
+  // sich mehr andere kreuzen. cell/one/half/extra/lengths bewerten ein Netz (lengths je Wortlänge, die letzte gilt auch für längere),
+  // square/luck die Wahl des nächsten Wortes, zusammen mit lengths; first: Länge des ersten Wortes, heat: Anfangshitze,
+  // rare: Anteil der Netze, die als Ausnahme ein Paar gleich langer Wörter ab 9 Buchstaben bekommen sollen.
   const STYLES = {
-    dicht: { cell: 2, one: 14, half: 4, short: 0, extra: 0, square: 4, len: 0, luck: 7, heat: 14 },
-    lang: { cell: 3, one: 24, half: 8, short: 14, extra: 14, square: 2, len: 1, luck: 9, heat: 18 },
+    dicht: { cell: 2, one: 14, half: 4, extra: 0, lengths: [0], square: 4, luck: 7, first: [8, 99], heat: 14 },
+    lang: { cell: 3, one: 24, half: 8, extra: 14, lengths: [0, 0, 0, -44, -26, -12, 11, 15, 22, -30, -40], square: 2, luck: 9, first: [7, 8], heat: 18, rare: .3 },
   };
   const code = c => c.charCodeAt(0) - 65;
   const indexes = new WeakMap();                // je Wortliste nur einmal nachschlagbar machen
@@ -35,7 +37,8 @@ const Wortnetz = (() => {
 
   function builder(words, size, rand, P) {
     const n = size * size, { pool, byLetter, byGap } = indexOf(words);
-    const cells = s => cellsOf({ w: size }, s);
+    const cells = s => cellsOf({ w: size }, s), rare = rand() < (P.rare || 0) ? 9 + Math.floor(rand() * Math.min(3, size - 8)) : 0;
+    const bonus = len => (len === rare ? 40 : P.lengths[Math.min(len, P.lengths.length - 1)]);
     const letterGrid = list => { const g = new Array(n).fill(''); for (const s of list) cells(s).forEach((i, k) => { g[i] = s.word[k]; }); return g; };
     // Alle Buchstabenfolgen ab zwei Feldern, waagerecht und senkrecht
     function runs(g) {
@@ -84,7 +87,7 @@ const Wortnetz = (() => {
             let fits = true;
             for (let k = 0; k < len && fits; k++) { const f = i + k * step; fits = g[f] ? g[f] === word[k] : !!(mask[f] >> code(word[k]) & 1); }
             if (!fits || used.has(word)) continue;
-            const s = cross * 10 + P.square * cross * cross / len + P.len * len + rand() * P.luck;
+            const s = cross * 10 + P.square * cross * cross / len + bonus(len) * .5 + rand() * P.luck;
             if (s > top) { top = s; best = { s, i, down, word }; }
           }
         }
@@ -136,14 +139,16 @@ const Wortnetz = (() => {
       for (const s of list) for (const i of cells(s)) count[i]++;
       let v = 0;
       for (const c of count) v += c > 1 ? 12 : c ? P.cell : 0;
+      let pair = 0;
       for (const s of list) {
         const c = cells(s).filter(i => count[i] > 1).length;
-        v += P.extra * Math.max(0, c - 2) - (c < 2 ? P.one : 2 * c < s.word.length ? P.half : 0) - (s.word.length < 4 ? P.short : 0);
+        if (s.word.length === rare && ++pair > 2) v -= 90;
+        v += P.extra * Math.max(0, c - 2) - (c < 2 ? P.one : 2 * c < s.word.length ? P.half : 0) + bonus(s.word.length);
       }
       return v;
     }
     function seed() {
-      const long = pool.filter(w => w.length <= size && w.length >= Math.min(size - 2, 8)), word = long[Math.floor(rand() * long.length)];
+      const long = pool.filter(w => w.length <= Math.min(size, P.first[1]) && w.length >= Math.min(size - 2, P.first[0])), word = long[Math.floor(rand() * long.length)];
       return [{ i: Math.floor(size / 2) * size + Math.floor((size - word.length) / 2), down: false, word }];
     }
     return { fill, thin, value, seed };
