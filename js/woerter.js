@@ -1016,7 +1016,7 @@ STACHEL|Waffe der Biene
 STADT|Großer Ort
 STAHL|Hartes Metall aus Eisen
 STALL|Haus der Tiere
-STAR|Singvogel und Berühmtheit
+STAR|Singvogel mit schillerndem Gefieder
 STAU|Er nervt auf der Autobahn
 STAUB|Er liegt auf alten Möbeln
 STAUBSAUGER|Lauter Helfer beim Putzen
