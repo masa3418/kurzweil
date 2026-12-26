@@ -1,6 +1,6 @@
 'use strict';
 // ---------------------------------------------------------------------------
-// Wortnetz – legt Wörter so, dass sie sich kreuzen. Grundlage für Kreuzworträtsel und Wörtergitter
+// Wortnetz – legt Wörter so, dass sie sich möglichst oft kreuzen. Grundlage für Kreuzworträtsel und Wörtergitter
 // (ohne Oberfläche, geprüft in tools/test.js).
 // Ein Netz ist { w, h, slots: [{ i, down, word }] } mit i = y * w + x als erstem Feld. Gelesen von links nach rechts, von oben nach unten;
 // nirgends entstehen Buchstabenfolgen, die kein Wort des Netzes sind.
@@ -8,59 +8,140 @@
 const Wortnetz = (() => {
   const cellsOf = (net, s) => [...s.word].map((_, k) => s.i + k * (s.down ? net.w : 1));
 
-  // Ein Versuch: das längste Wort in die Mitte, dann immer das Wort an die Stelle mit den meisten Kreuzungen
-  function attempt(words, size, target, rand) {
-    const g = new Array(size * size).fill(''), used = new Set(), list = [];
-    const at = (x, y) => (x < 0 || y < 0 || x >= size || y >= size ? '' : g[y * size + x]);
-    // Zahl der Kreuzungen, wenn word dort beginnt; -1 = geht nicht
-    function fits(word, x, y, down) {
-      const dx = down ? 0 : 1, dy = down ? 1 : 0, n = word.length;
-      if (x < 0 || y < 0 || x + dx * (n - 1) >= size || y + dy * (n - 1) >= size) return -1;
-      if (at(x - dx, y - dy) || at(x + dx * n, y + dy * n)) return -1;
-      let cross = 0;
-      for (let k = 0; k < n; k++) {
-        const X = x + dx * k, Y = y + dy * k, c = at(X, Y);
-        if (c) { if (c !== word[k]) return -1; cross++; } else if (at(X + dy, Y + dx) || at(X - dy, Y - dx)) return -1;
-      }
-      return cross === n ? -1 : cross;
+  // ---------------------------------------------------------------- Netz bauen
+  // Wörter dürfen dicht nebeneinanderliegen, solange auch quer dazu überall Wörter der Liste entstehen. build füllt das Feld, nimmt
+  // dann viele Male eine Gegend heraus und füllt sie neu; bessere Netze bleiben, anfangs auch etwas schlechtere (simuliertes Abkühlen).
+  const code = c => c.charCodeAt(0) - 65;
+  const indexes = new WeakMap();                // je Wortliste nur einmal nachschlagbar machen
+  function indexOf(words) {
+    if (indexes.has(words)) return indexes.get(words);
+    const byLetter = new Map(), byGap = new Map();
+    const add = (map, key, w) => { if (map.has(key)) map.get(key).push(w); else map.set(key, [w]); };
+    for (const w of words.keys()) for (let k = 0; k < w.length; k++) {
+      add(byLetter, w.length * 1000 + k * 30 + code(w[k]), w);              // Wörter dieser Länge mit diesem Buchstaben an Stelle k
+      add(byGap, w.slice(0, k) + '.' + w.slice(k + 1), w);                  // Wörter, die eine Lücke schließen
     }
-    function put(word, x, y, down) {
-      [...word].forEach((c, k) => { g[(y + (down ? k : 0)) * size + x + (down ? 0 : k)] = c; });
-      used.add(word); list.push({ x, y, down, word });
-    }
-    const pool = shuffle(words.filter(w => w.length <= size), rand).slice(0, 130);
-    const first = pool.slice(0, 40).reduce((a, b) => (b.length > a.length ? b : a));
-    put(first, Math.floor((size - first.length) / 2), Math.floor(size / 2), false);
-    while (list.length < target) {
-      let best = null, score = 0;
-      for (const word of pool) {
-        if (used.has(word)) continue;
-        for (let k = 0; k < word.length; k++) for (let p = 0; p < g.length; p++) {
-          if (g[p] !== word[k]) continue;
-          for (const down of [true, false]) {
-            const x = p % size - (down ? 0 : k), y = Math.floor(p / size) - (down ? k : 0), c = fits(word, x, y, down);
-            if (c < 1) continue;
-            const s = c * 10 + word.length * .4 + rand() * 4;
-            if (s > score) { score = s; best = [word, x, y, down]; }
-          }
-        }
-      }
-      if (!best) break;
-      put(...best);
-    }
-    return list;
+    const index = { byLetter, byGap };
+    indexes.set(words, index);
+    return index;
   }
 
-  // Bestes aus mehreren Versuchen, auf den benutzten Ausschnitt gestutzt und in Lesereihenfolge
-  function build(words, size, target, rand, tries = 6) {
-    let best = null, top = -1;
-    for (let k = 0; k < tries; k++) {
-      const list = attempt(words, size, target, rand), letters = list.reduce((n, s) => n + s.word.length, 0);
-      if (list.length * 100 + letters > top) { top = list.length * 100 + letters; best = list; }
+  function builder(words, size, rand) {
+    const n = size * size, { byLetter, byGap } = indexOf(words);
+    const cells = s => cellsOf({ w: size }, s);
+    const letterGrid = list => { const g = new Array(n).fill(''); for (const s of list) cells(s).forEach((i, k) => { g[i] = s.word[k]; }); return g; };
+    // Alle Buchstabenfolgen ab zwei Feldern, waagerecht und senkrecht
+    function runs(g) {
+      const out = [];
+      for (const down of [false, true]) for (let a = 0; a < size; a++) for (let b = 0, word = ''; b <= size; b++) {
+        const c = b < size ? g[down ? b * size + a : a * size + b] : '';
+        if (c) { word += c; continue; }
+        if (word.length > 1) out.push({ i: down ? (b - word.length) * size + a : a * size + b - word.length, down, word });
+        word = '';
+      }
+      return out;
     }
-    const x0 = Math.min(...best.map(s => s.x)), y0 = Math.min(...best.map(s => s.y));
-    const w = Math.max(...best.map(s => s.x + (s.down ? 1 : s.word.length))) - x0, h = Math.max(...best.map(s => s.y + (s.down ? s.word.length : 1))) - y0;
-    return { w, h, slots: best.map(s => ({ i: (s.y - y0) * w + s.x - x0, down: s.down, word: s.word })).sort((a, b) => a.i - b.i || a.down - b.down) };
+    // Für jedes leere Feld: Welche Buchstaben (Bits) ergeben quer zur Leserichtung ein Wort? -1 = quer dazu ist nichts
+    function crossChecks(g, used) {
+      return [false, true].map(down => {
+        const step = down ? 1 : size, mask = new Int32Array(n).fill(-1);
+        for (let i = 0; i < n; i++) {
+          if (g[i]) continue;
+          const pos = down ? i % size : Math.floor(i / size);
+          let before = '', after = '';
+          for (let k = 1; k <= pos && g[i - k * step]; k++) before = g[i - k * step] + before;
+          for (let k = 1; pos + k < size && g[i + k * step]; k++) after += g[i + k * step];
+          if (!before && !after) continue;
+          mask[i] = 0;
+          for (const w of byGap.get(before + '.' + after) || []) if (!used.has(w)) mask[i] |= 1 << code(w[before.length]);
+        }
+        return mask;
+      });
+    }
+    // Immer das Wort mit den meisten Kreuzungen dazulegen, bis nichts mehr passt. null, wenn dabei ein Wort doppelt entsteht.
+    function fill(list) {
+      for (;;) {
+        const g = letterGrid(list), used = new Set(list.map(s => s.word)), checks = crossChecks(g, used);
+        let best = null, top = 0;
+        for (const down of [false, true]) for (let i = 0; i < n; i++) {
+          const step = down ? size : 1, pos = down ? Math.floor(i / size) : i % size, mask = checks[+down];
+          if (pos && g[i - step]) continue;
+          const filled = [];
+          let near = 0;                         // neu entstehende Wörter quer dazu
+          for (let len = 1; pos + len <= size; len++) {
+            const at = i + (len - 1) * step;
+            if (g[at]) { if (filled[filled.length - 1] === len - 2) break; filled.push(len - 1); } else if (!mask[at]) break; else if (mask[at] > 0) near++;
+            if (len < 3 || !filled.length || (pos + len < size && g[i + len * step])) continue;
+            let some = null;                    // kürzeste Auswahl über die schon liegenden Buchstaben
+            for (const k of filled) { const l = byLetter.get(len * 1000 + k * 30 + code(g[i + k * step])) || []; if (!some || l.length < some.length) some = l; }
+            const cross = filled.length + near;
+            for (const word of some) {
+              if (used.has(word)) continue;
+              let fits = true;
+              for (let k = 0; k < len && fits; k++) { const f = i + k * step; fits = g[f] ? g[f] === word[k] : !!(mask[f] >> code(word[k]) & 1); }
+              const s = fits ? cross * 10 + 4 * cross * cross / len + rand() * 7 : 0;
+              if (s > top) { top = s; best = { i, down, word }; }
+            }
+          }
+        }
+        if (!best) return list;
+        list = runs(letterGrid([...list, best]));
+        if (new Set(list.map(s => s.word)).size !== list.length) return null;
+      }
+    }
+    // Eine Gegend leeren. Danach dürfen nur ganze Wörter stehen, und alle müssen zusammenhängen.
+    function thin(list) {
+      const cx = Math.floor(rand() * size), cy = Math.floor(rand() * size), r = 1 + Math.floor(rand() * size / 3);
+      const inside = i => Math.abs(i % size - cx) <= r && Math.abs(Math.floor(i / size) - cy) <= r;
+      const keep = list.filter(s => !(cells(s).some(inside) && rand() < .7)), key = s => s.i * 2 + s.down + s.word;
+      if (keep.length === list.length) keep.splice(Math.floor(rand() * keep.length), 1);
+      for (;;) {
+        const have = new Set(keep.map(key)), torn = runs(letterGrid(keep)).find(s => !have.has(key(s)));
+        if (!torn) break;
+        const at = cells(torn), hit = keep.filter(s => s.down !== torn.down && cells(s).some(i => at.includes(i)));
+        keep.splice(keep.indexOf(hit[Math.floor(rand() * hit.length)]), 1);
+      }
+      let left = keep, big = [];
+      while (left.length) {
+        const group = [left[0]]; left = left.slice(1);
+        for (const a of group) { const at = new Set(cells(a)), linked = s => cells(s).some(i => at.has(i)); group.push(...left.filter(linked)); left = left.filter(s => !linked(s)); }
+        if (group.length > big.length) big = group;
+      }
+      return big;
+    }
+    // Viele Kreuzungen und ein volles Feld sind gut, Wörter mit nur einer Kreuzung schlecht
+    function value(list) {
+      const count = new Uint8Array(n);
+      for (const s of list) for (const i of cells(s)) count[i]++;
+      let v = 0;
+      for (const c of count) v += c > 1 ? 12 : c ? 2 : 0;
+      for (const s of list) { const c = cells(s).filter(i => count[i] > 1).length; if (c < 2) v -= 14; else if (2 * c < s.word.length) v -= 4; }
+      return v;
+    }
+    function seed() {
+      const long = [...words.keys()].filter(w => w.length <= size && w.length >= Math.min(size - 2, 8)), word = long[Math.floor(rand() * long.length)];
+      return [{ i: Math.floor(size / 2) * size + Math.floor((size - word.length) / 2), down: false, word }];
+    }
+    return { fill, thin, value, seed };
+  }
+
+  // Dichtes Netz in höchstens size × size Feldern, auf den benutzten Ausschnitt gestutzt und in Lesereihenfolge
+  function build(words, size, rand, rounds = 350) {
+    const B = builder(words, size, rand);
+    let list = null;
+    while (!list) list = B.fill(B.seed());
+    let now = B.value(list), best = list, top = now;
+    for (let k = 0; k < rounds; k++) {
+      const rest = B.thin(list), next = B.fill(rest.length ? rest : B.seed());
+      if (!next) continue;
+      const v = B.value(next), heat = 14 * (1 - k / rounds) + .5;
+      if (v < now && rand() >= Math.exp((v - now) / heat)) continue;
+      list = next; now = v;
+      if (v > top) { top = v; best = next; }
+    }
+    const xs = best.map(s => s.i % size), ys = best.map(s => Math.floor(s.i / size)), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    const w = Math.max(...best.map((s, k) => xs[k] + (s.down ? 1 : s.word.length))) - x0, h = Math.max(...best.map((s, k) => ys[k] + (s.down ? s.word.length : 1))) - y0;
+    return { w, h, slots: best.map((s, k) => ({ i: (ys[k] - y0) * w + xs[k] - x0, down: s.down, word: s.word })).sort((a, b) => a.i - b.i || a.down - b.down) };
   }
   // Buchstaben der Lösung je Feld ('' = kein Feld)
   function letters(net) {
@@ -99,7 +180,7 @@ const Wortnetz = (() => {
 
   // Netz aus einem Spielstand streng prüfen: bekannte Wörter, keine doppelt, passend gekreuzt, alles im Rahmen
   function valid(net, words, size) {
-    if (!net || !isInt(net.w, 3, size) || !isInt(net.h, 3, size) || !Array.isArray(net.slots) || net.slots.length < 3 || net.slots.length > 60) return false;
+    if (!net || !isInt(net.w, 3, size) || !isInt(net.h, 3, size) || !Array.isArray(net.slots) || net.slots.length < 3 || net.slots.length > 80) return false;
     const g = new Array(net.w * net.h).fill(''), seen = new Set();
     return net.slots.every(s => {
       if (!s || !isInt(s.i, 0, g.length - 1) || typeof s.down !== 'boolean' || typeof s.word !== 'string' || !words.has(s.word) || seen.has(s.word)) return false;

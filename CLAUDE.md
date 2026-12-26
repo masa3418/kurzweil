@@ -46,6 +46,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Worträtsel:** Kreuzworträtsel und Wörtergitter teilen sich `woerter.js` (Listen je Sprache, nur A–Z, keine Umlaute) und `wortnetz.js`.
   Die Partie merkt sich ihre Sprache (`lang`); gespeicherte Rätsel brauchen ihre Wörter weiter in der Liste – entfernte Wörter machen
   angefangene Partien ungültig. Das Wörtergitter verwirft Netze ohne eindeutige Lösung (`arrangements`).
+  Rätsel leben von den Kreuzungen (Wunsch des Nutzers): `build` legt Wörter auch dicht nebeneinander und bessert das Netz viele Male nach; der
+  Test prüft eine Mindestdichte. Am meisten helfen weitere kurze Wörter mit 3 bis 5 Buchstaben.
 - **Lichtermeer:** `tick` rechnet beliebig lange Zeitsprünge (Hintergrund, Abwesenheit bis 30 min). Werte zum Abstimmen stehen oben in
   `licht-regeln.js`; der Test spielt beide Längen durch und prüft die Dauer (kurz 8–18, lang 25–48 Minuten).
 - **Knöpfe der Leiste** (`api.tools`) baut der Rahmen nur neu, wenn sich etwas ändert – sonst ginge ein Klick während des Spiels verloren.

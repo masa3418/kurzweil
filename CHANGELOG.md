@@ -14,12 +14,15 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
   Schatzkammer, die sich nur mit drei Schlüsselteilen öffnet. Die kleine Welt bleibt, wie sie war. Angefangene Partien in der mittleren und
   großen Welt beginnen neu.
 - **Neue Klänge im Schatzgräber:** Stein klingt jetzt dumpf statt schrill und zerbröckelt hörbar; dazu Geröll, Wasser, Lava, Gas, Lunte und mehr.
+- **Kreuzworträtsel und Wörtergitter** sind viel dichter: mehr als doppelt so viele Wörter und Kreuzungen auf derselben Fläche. Fast drei
+  Viertel aller Buchstaben gehören jetzt zu zwei Wörtern. Dazu über 300 neue Wörter mit Fragen.
 - **Paare finden, zu zweit:** Eine farbige Leiste und ein Rahmen ums Brett zeigen deutlich, wer dran ist. Nach einem Fehlversuch deckt ein
   schneller Tipp nicht mehr versehentlich eine Karte für den anderen auf.
 
 *English:* a music player behind the speaker button – tap a piece to play it, untick it to leave it out. Music now plays in random order.
 In Snake, Brisk and Rapid speed up a little with every bite. Find the Pairs for two now shows clearly whose turn it is.
 Treasure Digger has grown: boulders, water, gas, lava, a backpack, beams and dynamite, an early winter, and the new Abyss with its vault.
+Crossword and Word Grid are far denser, with more than twice as many crossings and over 300 new words.
 
 ## 0.3.0
 

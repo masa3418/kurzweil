@@ -5,11 +5,11 @@
 // lang: Sprache der Wörter – ein angefangenes Rätsel bleibt auch nach einem Sprachwechsel in seiner Sprache.
 // ---------------------------------------------------------------------------
 const KreuzwortRegeln = (() => {
-  const LEVELS = { klein: { size: 9, words: 10 }, mittel: { size: 11, words: 16 }, gross: { size: 13, words: 23 } };
+  const LEVELS = { klein: { size: 9 }, mittel: { size: 11 }, gross: { size: 13 } };
   const playing = S => S.status === 'neu' || S.status === 'laeuft';
 
   function create(level, rand, lang) {
-    const L = LEVELS[level], net = Wortnetz.build([...WOERTER[lang].keys()], L.size, L.words, rand), n = net.w * net.h;
+    const net = Wortnetz.build(WOERTER[lang], LEVELS[level].size, rand), n = net.w * net.h;
     return { v: 1, level, status: 'neu', t: 0, lang, net, val: new Array(n).fill(''), helped: new Array(n).fill(0) };
   }
   const clue = (S, n) => WOERTER[S.lang].get(S.net.slots[n].word);

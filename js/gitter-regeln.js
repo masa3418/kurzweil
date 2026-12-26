@@ -5,13 +5,12 @@
 // Eingetragene Wörter passen immer zusammen (put prüft das); jedes Rätsel hat genau eine Lösung.
 // ---------------------------------------------------------------------------
 const GitterRegeln = (() => {
-  const LEVELS = { klein: { size: 9, words: 11 }, mittel: { size: 11, words: 17 }, gross: { size: 13, words: 24 } };
+  const LEVELS = { klein: { size: 9 }, mittel: { size: 11 }, gross: { size: 13 } };
   const playing = S => S.status === 'neu' || S.status === 'laeuft';
 
   function create(level, rand, lang) {
-    const L = LEVELS[level];
     for (;;) {
-      const net = Wortnetz.build([...WOERTER[lang].keys()], L.size, L.words, rand, 3);
+      const net = Wortnetz.build(WOERTER[lang], LEVELS[level].size, rand, 200);
       const order = shuffle([...net.slots.keys()], rand).sort((a, b) => net.slots[b].word.length - net.slots[a].word.length);
       const given = [order[0]];
       if (Wortnetz.arrangements(net, given) !== 1) continue;
