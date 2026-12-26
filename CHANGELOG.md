@@ -3,7 +3,9 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
-## Unveröffentlicht
+## 0.5.0
+
+Das Lichtermeer bekommt einen neuen Schluss, Zufall und etwas, das über die Partie hinaus bleibt.
 
 - **Lichtermeer, der Himmel:** Im letzten Abschnitt zündest du jetzt vier Sternbilder an und wählst vor jedem eines von zweien. Es hilft dir,
   sobald es leuchtet. Dazu gibt es Sternschnuppen zum Antippen und Dunkelwolken, die Licht schlucken.
