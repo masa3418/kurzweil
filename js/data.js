@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 
 // Versionsnummer: steht in den Einstellungen und bestimmt den Namen des Releases (siehe tools/pack.js, CHANGELOG.md)
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 // Alles, was gespeichert wird, liegt unter „kurzweil-…“. Wichtig: Auf GitHub Pages teilen sich alle Projekte eines
 // Kontos denselben Speicher – nie Schlüssel ohne diese Vorsilbe anlegen und nie fremde löschen.
