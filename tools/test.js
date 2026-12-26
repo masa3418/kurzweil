@@ -545,7 +545,7 @@ test('Dateien: Skripte stehen in index.html und in sw.js (CORE)', () => {
 
 test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
   const sfx = read('js/sfx.js'), part = name => sfx.split(`const ${name} = {`)[1].split('};')[0];
-  const known = new Set([...part('SOUNDS').matchAll(/^\s+(\w+):/gm), ...part('SAMPLES').matchAll(/(\w+): \[/g)].map(m => m[1]));
+  const known = new Set([...part('SOUNDS').matchAll(/^\s+(\w+):/gm), ...part('SAMPLES').matchAll(/(\w+):\s+\[/g)].map(m => m[1]));
   const code = fs.readdirSync(path.join(root, 'js')).filter(f => !/^(toene|musik|woerter|sfx)/.test(f)).map(f => read('js/' + f)).join('\n');
   const used = [...code.matchAll(/(?:api\.sound|Sfx\.play)\(([^;\n]*?)\);/g)].flatMap(m => [...m[1].matchAll(/'([a-z]+)'/g)].map(k => k[1])).filter(k => !['wasser', 'paar'].includes(k));
   ok(used.length > 30, 'Aufrufe gefunden');
@@ -553,6 +553,7 @@ test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
   const { TOENE, MUSIK } = vm.runInNewContext(read('js/toene.js') + read('js/musik.js') + ';({ TOENE, MUSIK })');
   for (const [name, data] of [...Object.entries(TOENE), ...MUSIK.stuecke.map(p => [p.name, p.data])]) { const b = Buffer.from(data, 'base64'); ok(b.length > 1500 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); }
   for (const m of part('SAMPLES').matchAll(/'([\w-]+)'/g)) ok(TOENE[m[1]], 'Aufnahme ' + m[1]);
+  ok(read('js/toene.js').length < 300 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
   ok(MUSIK.stuecke.length && MUSIK.stuecke.every(p => p.name && p.start > .1 && p.end - p.start > 20), 'Schleifen');
 });
 

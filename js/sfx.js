@@ -12,25 +12,33 @@ const Sfx = (() => {
     fahne:    [[300, 0, .05, .12, 'square', 420]],
     schieben: [[240, 0, .05, .14, 'triangle', 150]],
     ablegen:  [[523, 0, .07, .10, 'triangle'], [784, .06, .1, .09, 'triangle']],
-    hacke:    [[190, 0, .05, .13, 'square', 85]],
     fund:     [[660, 0, .06, .1, 'triangle'], [990, .05, .12, .1, 'triangle']],
     ziel:     [[523, 0, .14, .12, 'triangle'], [659, .12, .14, .12, 'triangle'], [784, .24, .14, .12, 'triangle'], [1047, .36, .32, .12, 'triangle']],
-    treffer:  [[170, 0, .28, .2, 'sawtooth', 48]],
-    happs:    [[330, 0, .05, .12, 'triangle', 520], [560, .05, .06, .1, 'triangle', 700]],
     notiz:    [[700, 0, .03, .06, 'sine']],
     falsch:   [[190, 0, .14, .12, 'triangle', 140]],
-    verloren: [[392, 0, .2, .12, 'triangle'], [330, .18, .2, .12, 'triangle'], [262, .36, .42, .12, 'triangle', 247]],
   };
-  // Aufnahmen: [Lautstärke, Namen in TOENE] – bei mehreren entscheidet der Zufall
-  const SAMPLES = { karte: [.5, 'karte-a', 'karte-b'], boom: [.7, 'explosion'], platsch: [.5, 'platsch'], gewonnen: [.55, 'sieg'] };
+  // Aufnahmen: [Lautstärke, Namen in TOENE] – mehrere wechseln sich zufällig ab, nie zweimal dieselbe hintereinander
+  const SAMPLES = {
+    karte:    [.5, 'karte-a', 'karte-b'],
+    boom:     [.7, 'explosion'],
+    platsch:  [.5, 'platsch'],
+    treffer:  [.55, 'treffer'],
+    hacke:    [.3, 'hacke-a', 'hacke-b', 'hacke-c'],
+    graben:   [.45, 'graben-a', 'graben-b', 'graben-c'],
+    truhe:    [.5, 'truhe'],
+    happs:    [.4, 'biss'],
+    gewonnen: [.55, 'sieg'],
+    verloren: [.5, 'verloren'],
+  };
   const MUSIC_FILE = 'js/musik.js';
   const MUSIC_VOLUME = .45, ROUNDS = 5;           // so oft läuft ein Stück, bevor das nächste kommt (nur bei mehreren)
   let ctx = null, on = Store.get('ton', true) !== false, musicOn = Store.get('musik', false) === true;
   let song = null, songGain = null, songWanted = 0, piece = -1, nextTimer = 0, missing = false;
   const buffers = {};
   // Melodien am Ende einer Partie warten, bis der Klang davor im Wesentlichen vorbei ist (Sekunden)
-  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .5, happs: .2, karte: .25, hacke: .15 };
+  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25 };
   let clear = 0;
+  const lastOf = {};
 
   // Der Browser erlaubt Ton erst nach einer Eingabe – deshalb entsteht alles beim ersten Bedarf
   function wake() {
@@ -48,8 +56,8 @@ const Sfx = (() => {
       const wait = MELODY.includes(name) ? Math.max(0, clear - ctx.currentTime) : 0;
       if (LINGER[name]) clear = ctx.currentTime + LINGER[name];
       if (SAMPLES[name]) {
-        const [volume, ...names] = SAMPLES[name];
-        sample(names[Math.floor(Math.random() * names.length)]).then(buffer => {
+        const [volume, ...all] = SAMPLES[name], names = all.length > 1 ? all.filter(n => n !== lastOf[name]) : all;
+        sample(lastOf[name] = names[Math.floor(Math.random() * names.length)]).then(buffer => {
           const s = ctx.createBufferSource(), g = ctx.createGain();
           s.buffer = buffer; g.gain.value = volume;
           s.connect(g).connect(ctx.destination); s.start(ctx.currentTime + wait);

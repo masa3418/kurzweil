@@ -68,9 +68,9 @@ Wie ein weiteres Spiel dazukommt, steht in [CONTRIBUTING.md](CONTRIBUTING.md#ein
 
 ## Klänge und Musik
 
-Kartenklänge, Explosion, Platschen, Siegmelodie und Hintergrundmusik sind **mit KI erzeugt** (Stable Audio 3.0 von
+Kartenklänge, Explosion, Treffer, Platschen, Graben, Truhe, Biss, die Melodien am Partieende und die Hintergrundmusik sind **mit KI erzeugt** (Stable Audio 3.0 von
 [Stability AI](https://stability.ai/)) und danach zugeschnitten. Alle übrigen Töne entstehen im Programm.
-*The card sounds, explosion, splash, victory jingle and background music were generated with AI (Stable Audio 3.0).*
+*The card, explosion, hit, splash, digging, chest and bite sounds, the closing jingles and the background music were generated with AI (Stable Audio 3.0).*
 
 ## Datenschutz
 
