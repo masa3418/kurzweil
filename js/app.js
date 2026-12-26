@@ -76,10 +76,11 @@ const api = {
   finished(title, text, good = false) {
     const record = settle();
     if (good && counts() && statsOf(game).includes('won')) Stats.count(game.id, S.level, 'won');
-    save(); if (record || good) api.sound('gewonnen');
+    save(); api.sound(record || good ? 'gewonnen' : 'verloren');
     showResult(record || good, record ? tt('Neuer Rekord!', 'New record!') : title, [text, fmtTime(S.t)].filter(Boolean).join(' · '));
   },
-  lost(text) { save(); showResult(false, text, fmtTime(S.t)); },
+  // quiet: Das Spiel hat schon einen eigenen Schlussklang (Explosion)
+  lost(text, quiet = false) { save(); if (!quiet) api.sound('verloren'); showResult(false, text, fmtTime(S.t)); },
   restart(next) { confirmLeave(() => begin(game, next), tt('Diese Partie von vorn beginnen?', 'Start this game over?'), tt('Von vorn', 'Start over')); },
   toast,
   sound: name => Sfx.play(name),

@@ -19,6 +19,7 @@ const Sfx = (() => {
     happs:    [[330, 0, .05, .12, 'triangle', 520], [560, .05, .06, .1, 'triangle', 700]],
     notiz:    [[700, 0, .03, .06, 'sine']],
     falsch:   [[190, 0, .14, .12, 'triangle', 140]],
+    verloren: [[392, 0, .2, .12, 'triangle'], [330, .18, .2, .12, 'triangle'], [262, .36, .42, .12, 'triangle', 247]],
   };
   // Aufnahmen: [Lautstärke, Namen in TOENE] – bei mehreren entscheidet der Zufall
   const SAMPLES = { karte: [.5, 'karte-a', 'karte-b'], boom: [.7, 'explosion'], platsch: [.5, 'platsch'], gewonnen: [.55, 'sieg'] };
@@ -27,6 +28,9 @@ const Sfx = (() => {
   let ctx = null, on = Store.get('ton', true) !== false, musicOn = Store.get('musik', false) === true;
   let song = null, songGain = null, songWanted = 0, piece = -1, nextTimer = 0, missing = false;
   const buffers = {};
+  // Melodien am Ende einer Partie warten, bis der Klang davor im Wesentlichen vorbei ist (Sekunden)
+  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .5, happs: .2, karte: .25, hacke: .15 };
+  let clear = 0;
 
   // Der Browser erlaubt Ton erst nach einer Eingabe – deshalb entsteht alles beim ersten Bedarf
   function wake() {
@@ -41,17 +45,19 @@ const Sfx = (() => {
     if (!on) return;
     try {
       wake();
+      const wait = MELODY.includes(name) ? Math.max(0, clear - ctx.currentTime) : 0;
+      if (LINGER[name]) clear = ctx.currentTime + LINGER[name];
       if (SAMPLES[name]) {
         const [volume, ...names] = SAMPLES[name];
         sample(names[Math.floor(Math.random() * names.length)]).then(buffer => {
           const s = ctx.createBufferSource(), g = ctx.createGain();
           s.buffer = buffer; g.gain.value = volume;
-          s.connect(g).connect(ctx.destination); s.start();
-          if (name === 'gewonnen') duck(buffer.duration);
+          s.connect(g).connect(ctx.destination); s.start(ctx.currentTime + wait);
+          if (MELODY.includes(name)) duck(wait + buffer.duration);
         }).catch(() => {});
         return;
       }
-      const t0 = ctx.currentTime + .005;
+      const t0 = ctx.currentTime + .005 + wait;
       for (const [f, at, len, vol, wave, end] of SOUNDS[name]) {
         const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + at;
         o.type = wave; o.frequency.setValueAtTime(f, t);

@@ -54,7 +54,7 @@ const Minen = (() => {
     if (!n) return;
     if (fresh) api.started();
     render();
-    if (S.status === 'verloren') { api.sound('boom'); api.lost(tt('Das war eine Mine.', 'That was a mine.')); }
+    if (S.status === 'verloren') { api.sound('boom'); api.lost(tt('Das war eine Mine.', 'That was a mine.'), true); }
     else if (S.status === 'gewonnen') api.won();
     else { api.sound(n > 3 ? 'flaeche' : 'klick'); api.save(); }
   }

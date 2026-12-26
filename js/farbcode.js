@@ -99,7 +99,7 @@ const Farbcode = (() => {
     sel = 0;
     render();
     if (S.status === 'gewonnen') api.won(tt(`${S.rows.length}. Versuch`, `try no. ${S.rows.length}`));
-    else if (S.status === 'verloren') { api.sound('falsch'); api.lost(tt('Nicht geknackt. Oben steht die Lösung.', 'Not cracked. The solution is at the top.')); }
+    else if (S.status === 'verloren') api.lost(tt('Nicht geknackt. Oben steht die Lösung.', 'Not cracked. The solution is at the top.'));
     else { api.sound('ablegen'); api.save(); }
   }
   function showHint() {

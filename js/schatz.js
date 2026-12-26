@@ -87,7 +87,7 @@ const Schatz = (() => {
       plan = finger = null;
       const text = tt(`${S.points} Punkte · Tag ${S.day}`, `${S.points} points · day ${S.day}`);
       if (S.status === 'gewonnen') api.finished(tt('Alle drei Truhen gefunden!', 'You found all three chests!'), text, true);
-      else { api.sound('falsch'); api.finished(tt('Deine Kraft ist aufgebraucht.', 'You ran out of strength.'), text); }
+      else api.finished(tt('Deine Kraft ist aufgebraucht.', 'You ran out of strength.'), text);
     } else if (!plan || r.find || at) api.save();
   }
   function buy(what) {
