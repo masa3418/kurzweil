@@ -3,7 +3,7 @@
 // Paare finden – Oberfläche. Welche Funktionen der Rahmen erwartet, steht oben in app.js.
 // ---------------------------------------------------------------------------
 const Paare = (() => {
-  const R = PaareRegeln, SHOW_MS = 1000;
+  const R = PaareRegeln, SHOW_MS = 1000, SHOW_TWO = 1600;      // zu zweit länger: beide müssen sich die Karten merken können
   // 18 selbst gezeichnete Motive (48 × 48): [Name, Bild]
   const L = (d, c, w = 3) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const P = (d, c) => `<path d="${d}" fill="${c}"/>`;
@@ -29,13 +29,13 @@ const Paare = (() => {
     [tt('Tasse', 'cup'), P('M7 18h28v13a11 11 0 0 1-11 11h-6A11 11 0 0 1 7 31z', '#d96f8c') + `<path d="M35 22h3a5 5 0 0 1 0 11h-4" fill="none" stroke="#d96f8c" stroke-width="4"/>` + L('M15 12c-3-3 3-4 0-8M25 12c-3-3 3-4 0-8', '#9aafb8', 2.8)],
   ];
   const pic = m => `<svg viewBox="0 0 48 48" aria-hidden="true">${PICS[m][1]}</svg>`;
-  let S, api, box, cards = [], timer = 0, focusAt = 0, cols = 4;
+  let S, api, box, bar, cards = [], timer = 0, focusAt = 0, cols = 4, last = '';
 
   function start(stage, a, state) {
     stop();
-    S = state; api = a; focusAt = 0;
+    S = state; api = a; focusAt = 0; last = '';
     box = document.createElement('div');
-    box.className = 'pa';
+    box.className = 'pa' + (R.two(S) ? ' t' + S.turn : '');
     box.setAttribute('role', 'group');
     cards = S.cards.map((m, i) => {
       const b = document.createElement('button');
@@ -44,14 +44,21 @@ const Paare = (() => {
       box.append(b);
       return b;
     });
-    stage.replaceChildren(box);
+    // Zu zweit: Leiste über dem gemeinsamen Brett, die zeigt, wer dran ist
+    bar = null;
+    if (R.two(S)) {
+      bar = document.createElement('div');
+      bar.className = 'pa-bar'; bar.setAttribute('role', 'status');
+      bar.innerHTML = [1, 2].map(p => `<div class="p${p}"><span><b>${p === 1 ? tt('Gelb', 'Yellow') : tt('Violett', 'Purple')}</b><small></small></span><strong></strong></div>`).join('');
+    }
+    stage.replaceChildren(...(bar ? [bar, box] : [box]));
     resize(); render();
   }
   function stop() { clearTimeout(timer); timer = 0; }
 
   // Spaltenzahl so wählen, dass die Karten möglichst groß werden
   function resize() {
-    const st = box.parentElement, n = S.cards.length, w = st.clientWidth - 20, h = st.clientHeight - 20, gap = w < 520 ? 6 : 10;
+    const st = box.parentElement, n = S.cards.length, w = st.clientWidth - 20, h = st.clientHeight - 20 - (bar ? bar.offsetHeight + 16 : 0), gap = w < 520 ? 6 : 10;
     let best = 0;
     for (let c = 3; c <= 9; c++) if (n % c === 0) {
       const r = n / c, s = Math.floor(Math.min((w - gap * (c - 1)) / c, (h - gap * (r - 1)) / r, 132));
@@ -67,14 +74,26 @@ const Paare = (() => {
       const where = tt(`Reihe ${Math.floor(i / cols) + 1}, Karte ${i % cols + 1}: `, `Row ${Math.floor(i / cols) + 1}, card ${i % cols + 1}: `);
       b.setAttribute('aria-label', where + (seen ? PICS[S.cards[i]][0] + (S.found[i] ? tt(', gefunden', ', found') : '') : tt('verdeckt', 'face down')));
     });
-    const [a, z] = R.score(S), turn = p => (S.status !== 'gewonnen' && S.turn === p ? '▸ ' : '');
-    api.facts(R.two(S) ? [[turn(1) + a, tt('Gelb', 'Yellow')], [turn(2) + z, tt('Violett', 'Purple')]] : [[`${a}/${S.cards.length / 2}`, tt('Paare', 'Pairs')], [S.moves, tt('Züge', 'Moves')]]);
+    const [a, z] = R.score(S), over = S.status === 'gewonnen';
+    box.className = 'pa' + (bar && !over ? ' t' + S.turn : '');
+    if (bar) [a, z].forEach((n, k) => {
+      const el = bar.children[k], on = !over && S.turn === k + 1;
+      el.classList.toggle('on', on);
+      el.querySelector('strong').textContent = n;
+      el.querySelector('small').textContent = over ? (n === Math.max(a, z) ? tt('gewinnt', 'wins') : '') : !on ? tt('wartet', 'waiting')
+        : last === 'paar' ? tt('Paar! Noch einmal', 'A pair! Go again') : last === 'falsch' ? tt('kein Paar', 'no match') : tt('ist dran', 'your turn');
+    });
+    api.facts([[`${a + z}/${S.cards.length / 2}`, tt('Paare', 'Pairs')], [S.moves, tt('Züge', 'Moves')]]);
     api.tools([]);
   }
+  function cover() { stop(); if (!R.close(S)) return; last = ''; render(); api.save(); }
   function flip(i) {
+    // Zu zweit dreht der erste Tipp nach einem Fehlversuch nur die Karten um, sonst zöge man versehentlich schon für den anderen
+    if (R.two(S) && S.up.length === 2) return cover();
     const fresh = S.status === 'neu', r = R.flip(S, i);
     if (!r) return;
     stop();
+    last = r;
     if (fresh) api.started();
     render();
     if (S.status === 'gewonnen') {
@@ -83,7 +102,7 @@ const Paare = (() => {
       return api.finished(a > z ? tt('Gelb gewinnt!', 'Yellow wins!') : tt('Violett gewinnt!', 'Purple wins!'), `${Math.max(a, z)} : ${Math.min(a, z)}`, true);
     }
     api.sound(r === 'paar' ? 'ablegen' : 'karte');
-    if (r === 'falsch') timer = setTimeout(() => { timer = 0; R.close(S); render(); api.save(); }, SHOW_MS);
+    if (r === 'falsch') timer = setTimeout(cover, R.two(S) ? SHOW_TWO : SHOW_MS);
     api.save();
   }
   function key(e) {
@@ -103,14 +122,14 @@ const Paare = (() => {
     help: tt(`
       <p>Alle Karten liegen verdeckt, jedes Bild gibt es zweimal. Decke zwei Karten auf: Sind sie gleich, bleiben sie liegen. Sonst drehen sie sich wieder um.</p>
       <ul><li>Merk dir, wo welches Bild war, und finde alle Paare mit möglichst wenigen Zügen.</li>
-      <li><b>Zu zweit</b> spielt ihr abwechselnd mit 15 Paaren. Wer ein Paar findet, ist gleich noch einmal dran.</li>
-      <li>Du musst nicht warten, bis sich zwei falsche Karten umgedreht haben: Tipp einfach die nächste an.</li></ul>
+      <li><b>Zu zweit</b> spielt ihr auf demselben Brett mit 15 Paaren. Wer ein Paar findet, ist noch einmal dran, nach einem Fehlversuch wechselt es. Die Leiste oben und der Rahmen in Gelb oder Violett zeigen, wer dran ist.</li>
+      <li>Du musst nicht warten, bis sich zwei falsche Karten umgedreht haben: Allein tippst du einfach die nächste an, zu zweit dreht ein Tipp sie sofort um.</li></ul>
       <h3>Tastatur</h3>
       <ul><li>Pfeiltasten wählen eine Karte, <kbd>Enter</kbd> deckt sie auf</li></ul>`, `
       <p>All cards lie face down, and every picture appears twice. Turn over two cards: if they match, they stay. If not, they turn back.</p>
       <ul><li>Remember where each picture was and find all pairs in as few moves as you can.</li>
-      <li>With <b>Two players</b> you take turns with 15 pairs. Find a pair and you go again.</li>
-      <li>There is no need to wait for two wrong cards to turn back: just tap the next one.</li></ul>
+      <li>With <b>Two players</b> you share one board with 15 pairs. Find a pair and you go again; after a miss the turn passes. The bar at the top and the yellow or purple frame show whose turn it is.</li>
+      <li>There is no need to wait for two wrong cards to turn back: playing alone, just tap the next one; with two players, a tap turns them back at once.</li></ul>
       <h3>Keyboard</h3>
       <ul><li>Arrow keys choose a card, <kbd>Enter</kbd> turns it over</li></ul>`),
     preview() {

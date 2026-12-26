@@ -263,6 +263,13 @@
 
   /* ---------------------------------------------------------------- Paare finden */
   .pa { margin: auto; display: grid; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #play[data-game=paare] #stage { flex-direction: column; }
+  .pa.t1, .pa.t2 { outline: 3px solid var(--p1); outline-offset: 5px; border-radius: 12px; transition: outline-color .3s; } .pa.t2 { outline-color: var(--p2); }
+  .pa-bar { display: flex; gap: 8px; width: 100%; max-width: 520px; margin: 0 auto 14px; flex: none; }
+  .pa-bar > div { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--muted); line-height: 1.2; transition: background .3s, color .3s; }
+  .pa-bar b { display: block; font-size: 17px; } .pa-bar small { display: block; font-size: 13px; min-height: 16px; white-space: nowrap; } .pa-bar strong { font-size: 26px; }
+  .pa-bar .p1 { border-color: var(--p1); } .pa-bar .p2 { border-color: var(--p2); } .pa-bar .on { animation: pa-turn .45s; } .pa-bar .p1.on { background: var(--p1); color: #15252d; } .pa-bar .p2.on { background: #7a3a94; color: #fff; }
+  @keyframes pa-turn { 40% { transform: scale(1.06); } }
   .pa button { width: var(--s); height: var(--s); min-height: 0; padding: 0; border: 0; background: none; border-radius: 12%; perspective: 600px; }
   .pa .in { display: block; position: relative; width: 100%; height: 100%; border-radius: inherit; transform-style: preserve-3d; transform: rotateY(180deg); transition: transform .25s; }
   .pa .up .in { transform: none; }
