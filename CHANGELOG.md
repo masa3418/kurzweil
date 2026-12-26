@@ -5,11 +5,16 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 
 ## Unveröffentlicht
 
-- **Lichtermeer:** Statt „× 10“ steht auf dem Knopf jetzt, wie viele du auf einmal kaufen kannst und was sie zusammen kosten. Außerdem
-  ist jetzt zu sehen, was es mit den Tüftlern auf sich hat: Licht lockt sie an, sie denken sich Ideen aus, und damit bezahlt man Erfindungen.
+- **Lichtermeer, der Himmel:** Im letzten Abschnitt zündest du jetzt vier Sternbilder an und wählst vor jedem eines von zweien. Es hilft dir,
+  sobald es leuchtet. Dazu gibt es Sternschnuppen zum Antippen und Dunkelwolken, die Licht schlucken.
+- **Sternenatlas:** Zwölf Sternbilder gibt es zu sammeln. Jedes bleibt für immer und gibt dir ab der nächsten Partie einen kleinen Vorteil.
+- **Begebenheiten:** Unterwegs passiert Unerwartetes, jeweils mit zwei Möglichkeiten. So verläuft jede Partie anders.
+- **Klarer erklärt:** Es ist zu sehen, was es mit den Tüftlern auf sich hat: Licht lockt sie an, sie denken sich Ideen aus, und damit bezahlt man
+  Erfindungen. Statt „× 10“ steht auf dem Knopf, wie viele du auf einmal kaufen kannst und was sie zusammen kosten.
 
-*English:* in Sea of Lights, the “× 10” button now shows how many you can buy at once and their total price,
-and it is easy to see what tinkerers do: light attracts them, they come up with ideas, and ideas pay for inventions.
+*English:* Sea of Lights has a new final stage: light four constellations, choosing one of two each time, catch shooting stars and clear dark
+clouds. Constellations stay in your star atlas and help you in every later game. Along the way things happen, each with two options, so every
+game is different. Tinkerers are explained better, and the “× 10” button now shows how many you can buy at once and their total price.
 
 ## 0.4.0
 
