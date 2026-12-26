@@ -174,7 +174,7 @@ const Sfx = (() => {
     return [p, await decode(p.data)];
   }
   // Lied zum gerade geöffneten Spiel: beginnt sofort oder, falls die Musik noch nicht läuft, als erstes. Danach geht es zufällig weiter.
-  let wanted = '';
+  let wanted = '', coming = '';                 // coming: wird gerade geladen
   function theme(game) {
     const id = THEMES[game] || '';
     wanted = id;
@@ -190,7 +190,7 @@ const Sfx = (() => {
       if (packState === null) await findPack();
       const drawn = !ids().includes(id) && !active().includes(wanted);
       if (drawn) id = draw(); else { if (!ids().includes(id)) id = wanted; if (!bag.length) bag = shuffle(active().slice(), Math.random); }
-      wanted = ''; bag = bag.filter(b => b !== id);        // gezielt gespielte Stücke kommen in dieser Runde nicht noch einmal
+      wanted = ''; coming = id; bag = bag.filter(b => b !== id);        // gezielt gespielte Stücke kommen in dieser Runde nicht noch einmal
       // Ist ein Stück nicht erreichbar, springt der Ersatz ein
       const [p, buffer] = await fetchPiece(id).catch(e => { if (id === ids()[0]) throw e; return fetchPiece(ids()[0]); });
       if (mine !== wish) return;
@@ -268,7 +268,7 @@ const Sfx = (() => {
       if (!ids().includes(id) || (!v && a.length === 1 && a[0] === id)) return;
       if (v) off.delete(id); else off.add(id);
       Store.set('musik-aus', [...off]);
-      if (song && !v && current.id === id) return skip();
+      if (!v && (song ? current.id === id : starting && coming === id)) return skip();
       // Wechsel neu planen: vielleicht gibt es jetzt erst ein nächstes Stück, oder keines mehr
       if (song && !current.once) { const len = current.end - current.start; clearTimeout(nextTimer); if (active().some(k => k !== current.id)) later(len * Math.max(1, Math.round(PLAY_SEC / len))); }
       changed();
