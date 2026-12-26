@@ -3,6 +3,14 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
+## Unveröffentlicht
+
+- **Lichtermeer:** Statt „× 10“ steht auf dem Knopf jetzt, wie viele du auf einmal kaufen kannst und was sie zusammen kosten. Außerdem
+  ist jetzt zu sehen, was es mit den Tüftlern auf sich hat: Licht lockt sie an, sie denken sich Ideen aus, und damit bezahlt man Erfindungen.
+
+*English:* in Sea of Lights, the “× 10” button now shows how many you can buy at once and their total price,
+and it is easy to see what tinkerers do: light attracts them, they come up with ideas, and ideas pay for inventions.
+
 ## 0.4.0
 
 Sechs Spiele sind gewachsen oder klarer geworden, und die Musik hat einen eigenen Player.

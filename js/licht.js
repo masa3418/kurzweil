@@ -43,7 +43,7 @@ const Licht = (() => {
     billiger: [tt('Senk den Preis', 'Lower the price'), tt('Im Lager stapeln sich Kerzen. Günstiger kaufen mehr Leute.', 'Candles are piling up. Cheaper means more buyers.')],
     teurer: [tt('Erhöh den Preis', 'Raise the price'), tt('Dir werden die Kerzen aus der Hand gerissen.', 'Your candles are selling faster than you make them.')],
     werbung: [tt('Mach Werbung', 'Advertise'), tt('Du stellst mehr Kerzen her, als die Leute kaufen.', 'You make more candles than people buy.')],
-    tueftler: [tt(`Schaff ${num(R.MINDS[0])} Lichter`, `Reach ${num(R.MINDS[0])} lights`), tt('Dann kommt die erste Tüftlerin und sammelt Ideen.', 'Then the first tinkerer arrives and collects ideas.')],
+    tueftler: [tt(`Schaff ${num(R.MINDS[0])} Lichter`, `Reach ${num(R.MINDS[0])} lights`), tt('Dein Licht lockt dann die erste Tüftlerin an. Tüftler bringen Ideen, und die brauchst du für Erfindungen.', 'Your light then attracts the first tinkerer. Tinkerers bring ideas, and you need those for inventions.')],
     strom: [tt('Schaff 100.000 Lichter', 'Reach 100,000 lights'), tt('Dann ist die Welt bereit für elektrischen Strom.', 'Then the world is ready for electricity.')],
     windrad1: [tt('Bau ein Windrad', 'Build a wind turbine'), tt('Ein neues Zeitalter: Lampen brauchen Strom, und den macht der Wind.', 'A new age: lamps need power, and the wind provides it.')],
     werk1: [tt('Bau ein Lampenwerk', 'Build a lamp works'), tt('Es stellt Lampen auf, bis das ganze Land leuchtet.', 'It puts up lamps until the whole country is lit.')],
@@ -57,10 +57,12 @@ const Licht = (() => {
   function tipText(a) {
     if (TIPS[a.id]) return TIPS[a.id];
     const [name, does] = NAMES[a.target] || [tt('Weiter so', 'Keep going'), ''];
-    return [a.id === 'erfinden' ? tt(`Erfindung bereit: ${name}`, `Invention ready: ${name}`) : tt(`Sammle Ideen für: ${name}`, `Collect ideas for: ${name}`), does];
+    if (a.id === 'erfinden') return [tt(`Erfindung bereit: ${name}`, `Invention ready: ${name}`), does];
+    const have = num(a.have, 0), want = num(a.want, 0), more = S.phase === 1 && R.MINDS[R.minds(S)];
+    return [tt(`Bald möglich: ${name}`, `Coming up: ${name}`), tt(`Deine Tüftler sammeln die Ideen dafür von allein: ${have} von ${want}.`, `Your tinkerers collect the ideas for it by themselves: ${have} of ${want}.`) + (more ? tt(' Mehr Lichter locken weitere an.', ' More lights attract more of them.') : '')];
   }
   const per = n => n * R.LEVELS[S.level].speed;        // je echte Sekunde: In der kurzen Fassung läuft alles schneller
-  let S, api, box, cv, el = {}, timer = 0, last = 0, shown = '', dots = -1, tip = null, tipAt = 0, seen = null;
+  let S, api, box, cv, el = {}, timer = 0, last = 0, shown = '', dots = -1, tip = null, tipAt = 0, seen = null, known = -1;
 
   // Zahlen: bis eine Million ausgeschrieben, darüber gekürzt
   function num(n, digits = n < 10 ? 1 : 0) {
@@ -74,7 +76,7 @@ const Licht = (() => {
 
   function start(stage, a, state) {
     stop();
-    S = state; api = a; shown = ''; dots = -1; tip = null; seen = null;
+    S = state; api = a; shown = ''; dots = -1; tip = null; seen = null; known = -1;
     box = document.createElement('div');
     box.className = 'li';
     stage.replaceChildren(box);
@@ -112,13 +114,17 @@ const Licht = (() => {
   }
 
   // ---------------------------------------------------------------- Tafeln
-  const shop = what => `<div class="buy" data-show="${what}"><button data-buy="${what}"><b>${BUY[what][0]} <i data-v="n-${what}"></i></b><small data-v="i-${what}"></small><span data-v="c-${what}"></span></button>${what === 'ads' ? '' : `<button data-buy="${what}" data-n="10" data-show="ten" aria-label="${BUY[what][0]} × 10">× 10</button>`}</div>`;
+  const shop = what => `<div class="buy" data-show="${what}"><button data-buy="${what}"><b>${BUY[what][0]} <i data-v="n-${what}"></i></b><small data-v="i-${what}"></small><span data-v="c-${what}"></span></button>${what === 'ads' ? '' : `<button class="more" data-bulk="${what}" data-show="ten"></button>`}</div>`;
   // Die Kette, um die sich alles dreht: Wert und Zu- oder Abfluss, mit Pfeilen dazwischen
   const chain = list => `<div class="chain">${list.map(([id, name]) => `<div><span>${name}</span><b data-v="${id}"></b><small data-v="${id}-r"></small></div>`).join('<i aria-hidden="true">→</i>')}</div>`;
   function build() {
     const head = `<div class="hero"><canvas aria-hidden="true"></canvas><div><strong data-v="main"></strong><small data-v="sub"></small></div><progress max="1" data-v="goal" aria-label="${tt('Fortschritt in diesem Abschnitt', 'Progress in this stage')}"></progress></div>
       <button class="tip"><em>${tt('Nächster Schritt', 'Next step')}</em><b data-v="tip"></b><small data-v="tip-why"></small><progress max="1" data-v="tip-p" aria-hidden="true"></progress></button>`;
-    const ideas = `<section class="ideas" data-show="ideas"><h3>${tt('Erfindungen', 'Inventions')}</h3><p data-v="minds"></p><div class="list"></div></section>`;
+    // Woher Erfindungen kommen: Licht lockt Tüftler an, Tüftler denken sich Ideen aus, Ideen bezahlen Erfindungen
+    const ideas = `<section class="ideas" data-show="ideas"><h3>${tt('Tüftler und Erfindungen', 'Tinkerers and inventions')}</h3>
+      <p>${tt('Dein Licht lockt <b>Tüftler</b> an. Sie denken sich <b>Ideen</b> aus, und damit bezahlst du <b>Erfindungen</b>, die alles schneller machen.', 'Your light attracts <b>tinkerers</b>. They come up with <b>ideas</b>, and you spend those on <b>inventions</b> that speed everything up.')}</p>
+      <div class="crew" aria-hidden="true">${R.MINDS.map(() => '<svg viewBox="0 0 24 30"><path class="bulb" d="M12 0a4.6 4.6 0 0 1 2.6 8.4V10H9.4V8.4A4.6 4.6 0 0 1 12 0z"/><circle cx="12" cy="16" r="4.2"/><path d="M4 30c0-5.6 3.4-8.6 8-8.6s8 3 8 8.6z"/></svg>').join('')}</div><p class="next" data-v="crew"></p>
+      ${chain([['lights', tt('Lichter', 'Lights')], ['crewn', tt('Tüftler', 'Tinkerers')], ['ideas', tt('Ideen', 'Ideas')]])}<div class="list"></div></section>`;
     const body = {
       1: chain([['wax', tt('Wachs', 'Wax')], ['stock', tt('Kerzen', 'Candles')], ['money', tt('Geld', 'Money')]]) + `<div class="cards">
         <section><h3>${tt('Werkstatt', 'Workshop')}</h3><button class="primary" data-do="pull">${tt('Kerze ziehen', 'Make a candle')}</button>
@@ -137,7 +143,8 @@ const Licht = (() => {
     const on = (name, fn, sound) => { const b = box.querySelector(`[data-do=${name}]`); if (b) b.onclick = () => act(fn, sound); };
     on('pull', () => R.pull(S) && plus()); on('wax', () => R.buyWax(S), 'schieben');
     hold('less', () => R.setPrice(S, S.price - 1)); hold('more', () => R.setPrice(S, S.price + 1));
-    box.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.buy, +b.dataset.n || 1), 'ablegen'); });
+    box.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.buy), 'ablegen'); });
+    box.querySelectorAll('[data-bulk]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.bulk, +b.dataset.n), 'ablegen'); });      // genau so viele, wie auf dem Knopf stehen
     box.querySelectorAll('[data-share]').forEach(b => { b.onclick = () => act(() => R.setShare(S, R.SHARES[b.dataset.share])); });
     box.querySelector('.tip').onclick = guide;
     shown = ''; dots = -1; tip = null; seen = null;
@@ -164,7 +171,7 @@ const Licht = (() => {
   const targetOf = a => a && a.target && box.querySelector(a.target === 'pull' || a.target === 'wax' || a.target === 'less' || a.target === 'more' ? `[data-do=${a.target}]` : R.SHOP[a.target] ? `[data-buy=${a.target}]` : R.SHARES[a.target] ? `[data-share=${a.target}]` : `[data-k=${a.target}]`);
   // Auf den Hinweis tippen führt zum passenden Knopf
   function guide() {
-    const t = targetOf(tip);
+    const t = targetOf(tip) || (tip.id === 'tueftler' ? box.querySelector('.ideas') : null);
     if (!t) return;
     t.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     t.classList.remove('look'); void t.offsetWidth; t.classList.add('look');
@@ -211,11 +218,28 @@ const Licht = (() => {
     set('price', euro(S.price / 100));
     const [text, how] = mood();
     set('mood', text); if (el.mood) el.mood.className = 'mood ' + how;
-    set('minds', R.minds(S) ? tt(`${num(S.ideas, 0)} Ideen, + ${num(per(R.ideaRate(S)))}${secs} von ${R.minds(S)} ${R.minds(S) === 1 ? 'Tüftlerin' : 'Tüftlern'}`, `${num(S.ideas, 0)} ideas, + ${num(per(R.ideaRate(S)))}${secs} from ${R.minds(S)} ${R.minds(S) === 1 ? 'tinkerer' : 'tinkerers'}`) : tt(`Bei ${num(R.MINDS[0])} Lichtern kommt die erste Tüftlerin. Sie sammelt Ideen, damit erfindest du Neues.`, `The first tinkerer arrives at ${num(R.MINDS[0])} lights. She collects ideas that you spend on inventions.`));
+    // Tüftler: wie viele da sind, wann der nächste kommt, wie schnell sie Ideen sammeln
+    const crew = R.minds(S), need = R.MINDS[crew], gain = S.phase === 1 ? make : S.phase === 2 ? (S.lit < R.LAND ? per(R.lampRate(S)) : 0) : per(R.starRate(S));
+    set('lights', num(S.total, 0)); set('lights-r', `+ ${num(gain)}${secs}`);
+    set('crewn', String(crew)); set('crewn-r', tt(`von ${R.MINDS.length}`, `of ${R.MINDS.length}`));
+    set('ideas', num(S.ideas, 0)); set('ideas-r', `+ ${num(per(R.ideaRate(S)))}${secs}`);
+    set('crew', !need ? tt('Alle acht Tüftler sind da.', 'All eight tinkerers are here.') : crew ? tt(`Bei ${num(need)} Lichtern zieht der nächste ein.`, `The next one moves in at ${num(need)} lights.`) : tt(`Bei ${num(need)} Lichtern zieht die erste Tüftlerin ein.`, `The first one moves in at ${num(need)} lights.`));
+    box.querySelectorAll('.crew svg').forEach((f, k) => { f.classList.toggle('here', k < crew); f.style.setProperty('--in', k === crew && need ? .25 + .6 * Math.min(1, S.total / need) : k < crew ? 1 : .25); });
+    if (known >= 0 && crew > known) {
+      api.sound('fund');
+      api.toast(known === 0 ? tt('Die erste Tüftlerin zieht ein! Sie denkt sich ab jetzt Ideen für Erfindungen aus.', 'The first tinkerer moves in! From now on she comes up with ideas for inventions.')
+        : tt(`Noch ein Tüftler zieht ein (${crew} von 8). Ideen kommen jetzt schneller.`, `Another tinkerer moves in (${crew} of 8). Ideas now come faster.`));
+    }
+    known = crew;
     // Knöpfe: füllen sich, bis das Geld reicht
     const fill = (b, have, want) => { b.style.setProperty('--p', Math.max(0, Math.min(100, Math.floor(100 * have / want))) + '%'); };
     for (const what of Object.keys(BUY)) if (el['c-' + what]) { set('n-' + what, S[what] ? '× ' + S[what] : ''); set('i-' + what, BUY[what][1]()); set('c-' + what, euro(R.cost(S, what))); }
     box.querySelectorAll('[data-buy]').forEach(b => { b.disabled = !R.canBuy(S, b.dataset.buy); fill(b, S.money, R.cost(S, b.dataset.buy)); });
+    box.querySelectorAll('[data-bulk]').forEach(b => {
+      const what = b.dataset.bulk, { n, sum } = R.bulk(S, what), text = tt(`${n} auf einmal kaufen: ${euro(sum)}`, `Buy ${n} at once: ${euro(sum)}`);
+      b.dataset.n = n; b.disabled = !R.canBuy(S, what) || S.money < sum; fill(b, S.money, sum);
+      if (b.textContent !== text) { b.textContent = text; b.setAttribute('aria-label', `${BUY[what][0]}: ${text}`); }
+    });
     const dis = (name, off) => { const b = box.querySelector(`[data-do=${name}]`); if (b) b.disabled = off; return b; };
     dis('pull', S.wax < 1); dis('less', S.price <= 1 || R.has(S, 'verkauf')); dis('more', S.price >= 200 || R.has(S, 'verkauf'));
     const w = dis('wax', !R.gift(S) && S.money < R.waxCost(S));
@@ -293,7 +317,7 @@ const Licht = (() => {
       <h3>1 · Werkstatt</h3>
       <ul><li>Aus <b>Wachs</b> werden <b>Kerzen</b>, aus Kerzen wird <b>Geld</b>. Maschinen ziehen Kerzen von selbst, solange Wachs da ist.</li>
       <li>Der <b>Preis</b> entscheidet, wie viele Leute kaufen: Stapeln sich Kerzen, senk ihn. Ist alles sofort weg, erhöh ihn.</li>
-      <li>Je mehr Lichter du schaffst, desto mehr <b>Tüftler</b> kommen. Sie sammeln Ideen, mit denen du Erfindungen machst. Einkäuferin und Verkäuferin nehmen dir Arbeit ab.</li></ul>
+      <li>Dein Licht lockt <b>Tüftler</b> an, den ersten bei 400 Lichtern, insgesamt acht. Jeder denkt sich von allein <b>Ideen</b> aus. Mit Ideen bezahlst du <b>Erfindungen</b>, die alles schneller machen. Einkäuferin und Verkäuferin nehmen dir Arbeit ab.</li></ul>
       <h3>2 · Land</h3>
       <ul><li>Lampenwerke brauchen Strom aus Windrädern. Reicht er nicht, laufen sie langsamer.</li></ul>
       <h3>3 · Himmel</h3>
@@ -303,7 +327,7 @@ const Licht = (() => {
       <h3>1 · Workshop</h3>
       <ul><li><b>Wax</b> becomes <b>candles</b>, and candles become <b>money</b>. Machines make candles on their own as long as there is wax.</li>
       <li>The <b>price</b> decides how many people buy: if candles pile up, lower it. If everything sells at once, raise it.</li>
-      <li>The more lights you make, the more <b>tinkerers</b> turn up. They collect ideas that you spend on inventions. The buyer and the shopkeeper take work off your hands.</li></ul>
+      <li>Your light attracts <b>tinkerers</b>, the first one at 400 lights, eight in all. Each comes up with <b>ideas</b> on their own. You spend ideas on <b>inventions</b> that speed everything up. The buyer and the shopkeeper take work off your hands.</li></ul>
       <h3>2 · Country</h3>
       <ul><li>Lamp works need power from wind turbines. If there isn't enough, they run more slowly.</li></ul>
       <h3>3 · Sky</h3>
