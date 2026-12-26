@@ -8,6 +8,7 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - **Musikplayer:** Hinter dem Lautsprecher gibt es eine Liste aller Stücke. Antippen spielt eines sofort, das Häkchen bestimmt, ob es in der
   Zufallsfolge vorkommt.
 - Die Musik läuft jetzt in zufälliger Reihenfolge. Jedes Stück kommt einmal dran, bevor sich eines wiederholt.
+- Am Rechner spielt die Musik weiter, wenn du in ein anderes Programm oder einen anderen Tab wechselst. Die Spiele pausieren wie bisher.
 - **Schlange:** Auf „Flott“ und „Rasant“ wird sie mit jedem Bissen etwas schneller, bis 40 Punkte erreicht sind.
 - **Schatzgräber ausgebaut:** Ab der mittleren Welt gibt es fallendes Geröll, Wasser und einen Rucksack, dessen Erz erst am Zelt zählt, dazu
   Lampe, Stützbalken und Dynamit. In der großen Welt kommen Gas, Lava und ein früher Winter hinzu. Neu ist der **Abgrund** mit einer
@@ -19,7 +20,8 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - **Paare finden, zu zweit:** Eine farbige Leiste und ein Rahmen ums Brett zeigen deutlich, wer dran ist. Nach einem Fehlversuch deckt ein
   schneller Tipp nicht mehr versehentlich eine Karte für den anderen auf.
 
-*English:* a music player behind the speaker button – tap a piece to play it, untick it to leave it out. Music now plays in random order.
+*English:* a music player behind the speaker button – tap a piece to play it, untick it to leave it out. Music now plays in random order
+and, on a computer, keeps playing when you switch to another window.
 In Snake, Brisk and Rapid speed up a little with every bite. Find the Pairs for two now shows clearly whose turn it is.
 Treasure Digger has grown: boulders, water, gas, lava, a backpack, beams and dynamite, an early winter, and the new Abyss with its vault.
 Crossword and Word Grid are far denser, with more than twice as many crossings and over 300 new words.
