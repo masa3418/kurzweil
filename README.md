@@ -4,7 +4,8 @@ Kleine Spiele für zwischendurch auf einer einzigen Seite: **Minenfeld**, **Soli
 **Schlange**, **Farbcode**, **Paare finden**, **Schatzgräber**, **Kreuzworträtsel**, **Wörtergitter** und **Lichtermeer**.
 
 Läuft komplett im Browser, ohne Installation, ohne Werbung und ohne externe Bibliotheken – online oder als einzelne Datei
-auch ganz ohne Internet. Grafik und Klänge werden im Programm erzeugt.
+auch ganz ohne Internet. Die Grafik wird im Programm
+gezeichnet.
 
 *English:* a small collection of classic pastimes – minefield, solitaire, sudoku, a number-merging
 puzzle, sinking ships against the computer, snake, a colour code, pairs, a treasure-digging game,
@@ -38,7 +39,7 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Lichtermeer** | Kurz (etwa 15 min), Lang (etwa 40 min) | Aufbauspiel in drei Abschnitten: von der handgezogenen Kerze über das erleuchtete Land bis zum Sternenhimmel |
 
 Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
-Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
+Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und auf Wunsch Musik (unter **Einstellungen**), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
 
 ## Mehr Spiele
 
@@ -51,7 +52,8 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Deutsch und
 |---|---|
 | `index.html` | Seite, Stile, Symbole |
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
-| `js/sfx.js` | Klänge (Web Audio) |
+| `js/sfx.js` | Klänge und Musik (Web Audio) |
+| `js/toene.js`, `js/musik.js` | Aufnahmen und Hintergrundmusik als Text eingebettet; die Musik lädt erst beim Einschalten |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
 | `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/schiffe.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
@@ -62,6 +64,12 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Deutsch und
 | `tools/pack.js` | Verpackt die Offline-Fassung für einen Release (läuft automatisch auf GitHub) |
 
 Wie ein weiteres Spiel dazukommt, steht in [CONTRIBUTING.md](CONTRIBUTING.md#ein-neues-spiel-hinzufügen).
+
+## Klänge und Musik
+
+Kartenklänge, Explosion, Platschen, Siegmelodie und Hintergrundmusik sind **mit KI erzeugt** (Stable Audio 3.0 von
+[Stability AI](https://stability.ai/)) und danach zugeschnitten. Alle übrigen Töne entstehen im Programm.
+*The card sounds, explosion, splash, victory jingle and background music were generated with AI (Stable Audio 3.0).*
 
 ## Datenschutz
 

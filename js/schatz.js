@@ -71,7 +71,7 @@ const Schatz = (() => {
     if (r.what === 'schritt') { from = was; moveAt = now; next = now + STEP_MS; }
     else { hitAt = now; next = now + HIT_MS; from = S.at; }
     const at = S.at === R.tent(S);
-    if (r.find) { fx.push({ i: R.neighbor(S, S.at, dir), text: '+' + R.VALUE[r.find], at: now }); api.sound(r.find === R.TRUHE ? 'gewonnen' : 'fund'); }
+    if (r.find) { fx.push({ i: R.neighbor(S, S.at, dir), text: '+' + R.VALUE[r.find], at: now }); api.sound(r.find === R.TRUHE ? 'ziel' : 'fund'); }
     else if (r.what !== 'schritt') api.sound('hacke');
     if (r.what === 'schritt' && at) { warned = false; api.sound('ablegen'); }
     if (r.find === R.TRUHE && !over()) api.toast(tt(`Truhe ${S.chests} von ${R.CHESTS} gefunden!`, `Chest ${S.chests} of ${R.CHESTS} found!`));

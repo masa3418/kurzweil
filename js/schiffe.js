@@ -43,7 +43,7 @@ const Schiffe = (() => {
       box.children[1].append(el);
       return { who, el, sea, cells, ships: [] };
     });
-    box.querySelector('[data-do=mix]').onclick = () => { S.sides[0].ships = R.fleet(Math.random); api.sound('karte'); api.save(); render(); };
+    box.querySelector('[data-do=mix]').onclick = () => { S.sides[0].ships = R.fleet(Math.random); api.sound('schieben'); api.save(); render(); };
     box.querySelector('[data-do=go]').onclick = go;
     const own = seas[1].sea;
     own.onpointerdown = down; own.onpointermove = moveShip; own.onpointerup = up;
@@ -133,7 +133,7 @@ const Schiffe = (() => {
       const spots = [...Array(N * N).keys()].sort((a, b) => dist(a, c[0]) - dist(b, c[0]));
       ok = spots.slice(0, 40).some(i => R.move(S, d.n, i, !d.turned));
     }
-    api.sound(ok ? 'karte' : 'falsch');
+    api.sound(ok ? 'schieben' : 'falsch');
     if (ok) api.save(); else if (d.on) api.toast(tt('Schiffe dürfen sich nicht berühren, auch nicht über Eck.', 'Ships must not touch, not even at the corners.'));
     render();
   }

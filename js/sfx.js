@@ -1,6 +1,7 @@
 'use strict';
 // ---------------------------------------------------------------------------
-// Klänge – kurz und leise, im Code erzeugt (Web Audio), keine Audiodateien
+// Klänge und Musik (Web Audio). Kurze Klicks entstehen hier im Code, größere Klänge sind Aufnahmen aus toene.js.
+// Die Musik (musik.js) ist anfangs aus und wird erst beim Einschalten geladen.
 // ---------------------------------------------------------------------------
 const Sfx = (() => {
   // je Ton: [Frequenz, Beginn, Dauer, Lautstärke, Wellenform, Endfrequenz]
@@ -8,24 +9,46 @@ const Sfx = (() => {
     klick:    [[520, 0, .05, .10, 'triangle']],
     flaeche:  [[420, 0, .06, .10, 'triangle'], [630, .05, .08, .08, 'triangle']],
     fahne:    [[300, 0, .05, .12, 'square', 420]],
-    karte:    [[240, 0, .05, .14, 'triangle', 150]],
+    schieben: [[240, 0, .05, .14, 'triangle', 150]],
     ablegen:  [[523, 0, .07, .10, 'triangle'], [784, .06, .1, .09, 'triangle']],
     hacke:    [[190, 0, .05, .13, 'square', 85]],
     fund:     [[660, 0, .06, .1, 'triangle'], [990, .05, .12, .1, 'triangle']],
-    platsch:  [[520, 0, .18, .1, 'sine', 130]],
+    ziel:     [[523, 0, .14, .12, 'triangle'], [659, .12, .14, .12, 'triangle'], [784, .24, .14, .12, 'triangle'], [1047, .36, .32, .12, 'triangle']],
     treffer:  [[170, 0, .28, .2, 'sawtooth', 48]],
     happs:    [[330, 0, .05, .12, 'triangle', 520], [560, .05, .06, .1, 'triangle', 700]],
     notiz:    [[700, 0, .03, .06, 'sine']],
     falsch:   [[190, 0, .14, .12, 'triangle', 140]],
-    boom:     [[130, 0, .5, .28, 'sawtooth', 34], [70, .02, .6, .3, 'triangle', 28]],
-    gewonnen: [[523, 0, .14, .12, 'triangle'], [659, .12, .14, .12, 'triangle'], [784, .24, .14, .12, 'triangle'], [1047, .36, .32, .12, 'triangle']],
   };
-  let ctx = null, on = Store.get('ton', true) !== false;
+  // Aufnahmen: [Lautstärke, Namen in TOENE] – bei mehreren entscheidet der Zufall
+  const SAMPLES = { karte: [.5, 'karte-a', 'karte-b'], boom: [.7, 'explosion'], platsch: [.5, 'platsch'], gewonnen: [.55, 'sieg'] };
+  const MUSIC_VOLUME = .45;
+  let ctx = null, on = Store.get('ton', true) !== false, musicOn = Store.get('musik', false) === true;
+  let song = null, songGain = null, songWanted = 0;
+  const buffers = {};
+
+  // Der Browser erlaubt Ton erst nach einer Eingabe – deshalb entsteht alles beim ersten Bedarf
+  function wake() {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+    return ctx;
+  }
+  const decode = text => wake().decodeAudioData(Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer);
+  const sample = name => buffers[name] || (buffers[name] = decode(TOENE[name]));
+
   function play(name) {
     if (!on) return;
     try {
-      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === 'suspended') ctx.resume();
+      wake();
+      if (SAMPLES[name]) {
+        const [volume, ...names] = SAMPLES[name];
+        sample(names[Math.floor(Math.random() * names.length)]).then(buffer => {
+          const s = ctx.createBufferSource(), g = ctx.createGain();
+          s.buffer = buffer; g.gain.value = volume;
+          s.connect(g).connect(ctx.destination); s.start();
+          if (name === 'gewonnen') duck(buffer.duration);
+        }).catch(() => {});
+        return;
+      }
       const t0 = ctx.currentTime + .005;
       for (const [f, at, len, vol, wave, end] of SOUNDS[name]) {
         const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + at;
@@ -36,5 +59,53 @@ const Sfx = (() => {
       }
     } catch (e) { /* ohne Ton weiterspielen */ }
   }
-  return { play, get on() { return on; }, set on(v) { on = !!v; Store.set('ton', on); } };
+
+  // ---------------------------------------------------------------- Musik
+  // In der Offline-Datei ist MUSIK schon eingebettet, sonst musik.js jetzt nachladen
+  let loading = null;
+  const loadMusic = () => loading || (loading = new Promise((ok, no) => {
+    if (typeof MUSIK !== 'undefined') return ok();
+    const s = document.createElement('script');
+    s.src = 'js/musik.js'; s.onload = ok; s.onerror = () => { loading = null; s.remove(); no(new Error('musik.js')); };
+    document.head.append(s);
+  }));
+  async function startMusic() {
+    if (!musicOn || song) return;
+    const mine = ++songWanted;                 // wird sie währenddessen wieder ausgeschaltet, gilt der letzte Wunsch
+    try {
+      wake();
+      await loadMusic();
+      const buffer = await (buffers.musik || (buffers.musik = decode(MUSIK.data)));
+      if (!musicOn || song || mine !== songWanted) return;
+      song = ctx.createBufferSource(); songGain = ctx.createGain();
+      Object.assign(song, { buffer, loop: true, loopStart: MUSIK.start, loopEnd: MUSIK.end });
+      songGain.gain.setValueAtTime(.0001, ctx.currentTime);
+      songGain.gain.linearRampToValueAtTime(MUSIC_VOLUME, ctx.currentTime + 1.5);
+      song.connect(songGain).connect(ctx.destination);
+      song.start(0, MUSIK.start);
+    } catch (e) { /* ohne Musik weiterspielen, beim nächsten Einschalten neuer Versuch */ }
+  }
+  function stopMusic() {
+    songWanted++;
+    if (!song) return;
+    const t = ctx.currentTime;
+    songGain.gain.cancelScheduledValues(t); songGain.gain.setTargetAtTime(0, t, .12);
+    song.stop(t + .7); song = songGain = null;
+  }
+  // Musik leiser, solange die Siegmelodie läuft
+  function duck(sec) {
+    if (!songGain) return;
+    const g = songGain.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setTargetAtTime(MUSIC_VOLUME * .2, t, .15); g.setTargetAtTime(MUSIC_VOLUME, t + sec * .85, .6);
+  }
+  // War die Musik beim letzten Mal an, beginnt sie mit der ersten Eingabe
+  for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (musicOn && !song) startMusic(); }, { capture: true });
+  // Fenster im Hintergrund: Ruhe
+  document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) ctx.suspend(); else ctx.resume(); } });
+
+  return {
+    play, get on() { return on; }, set on(v) { on = !!v; Store.set('ton', on); },
+    get music() { return musicOn; }, set music(v) { musicOn = !!v; Store.set('musik', musicOn); if (musicOn) startMusic(); else stopMusic(); },
+    get playing() { return !!song; },
+  };
 })();

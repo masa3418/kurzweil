@@ -11,15 +11,15 @@ Repository: https://github.com/masa3418/kurzweil · Online: https://masa3418.git
 
 ## Grundsätze
 
-Stehen in [CONTRIBUTING.md](CONTRIBUTING.md): keine Abhängigkeiten, kein Build, läuft per Doppelklick (`file://`), keine Bild- oder
-Audiodateien (Ausnahmen: `favicon.svg`, `docs/uebersicht.png` fürs README), Regeln getrennt von der Oberfläche, eigene Namen und Grafik.
+Stehen in [CONTRIBUTING.md](CONTRIBUTING.md): keine Abhängigkeiten, kein Build, läuft per Doppelklick (`file://`), keine Bild-
+oder losen Audiodateien (Ausnahmen: `favicon.svg`, `docs/uebersicht.png` fürs README), Regeln getrennt von der Oberfläche, eigene Namen und Grafik.
 Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt der Kopf von `js/app.js`.
 
 ## Wichtige Zusammenhänge
 
 - **Gemeinsamer Speicher:** Auf `masa3418.github.io` teilen sich Kurzweil und Archipel localStorage und Cache. Schlüssel nur über
   `Store` (Vorsilbe `kurzweil-`), Caches ebenso benennen, nie Fremdes löschen.
-- **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `sfx.js`, Regeln, Spiele, `app.js`.
+- **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `toene.js`, `sfx.js`, Regeln, Spiele, `app.js`.
   Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Schiffe`, `Schlange`, `Farbcode`, `Paare`,
   `Schatz`, `Kreuzwort`, `Gitter`, `Licht`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
 - **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
@@ -46,6 +46,10 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Lichtermeer:** `tick` rechnet beliebig lange Zeitsprünge (Hintergrund, Abwesenheit bis 30 min). Werte zum Abstimmen stehen oben in
   `licht-regeln.js`; der Test spielt beide Längen durch und prüft die Dauer (kurz 8–18, lang 25–48 Minuten).
 - **Knöpfe der Leiste** (`api.tools`) baut der Rahmen nur neu, wenn sich etwas ändert – sonst ginge ein Klick während des Spiels verloren.
+- **Klänge:** Kurze Klicks erzeugt `sfx.js` selbst (`SOUNDS`), Aufnahmen (`SAMPLES`) stehen in `toene.js`. `karte` nur für echte Spielkarten,
+  sonst `schieben`. `musik.js` ist absichtlich nicht in `index.html` und `CORE`: Sie wird erst beim Einschalten nachgeladen;
+  `pack.js` bettet sie in die Offline-Datei ein. Die Aufnahmen stammen aus Stable Audio 3.0 (API, 8 Credits je Ton); der Hinweis „mit KI
+  erzeugt“ im README ist nach deren Bedingungen nötig, wenn man nicht das Gegenteil behaupten will – stehen lassen.
 - **Verweise** auf Archipel und Rechtsdrall stehen in `index.html` (`#links`) und im README.
 - **Namen:** „Vier gewinnt“, „Minesweeper“, „Tetris“, „Memory“, „Mastermind“, „Minecraft“, „Universal Paperclips“ usw. nicht verwenden, auch nicht die typische Farbgebung der Originale.
 - **Wischtests mit Playwright:** Touch-Bewegungen mit kleinen Pausen senden. Bei einer Bewegung ohne Zeitabstand verschluckt Chromium den

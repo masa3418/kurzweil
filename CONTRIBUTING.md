@@ -27,7 +27,8 @@ node tools/test.js
 
 - **Keine Abhängigkeiten, kein Build-Schritt.** Reines HTML, CSS und JavaScript mit klassischen `<script>`-Tags, damit alles per
   Doppelklick auf `index.html` läuft.
-- **Keine Bild- oder Audiodateien.** Grafik und Klänge entstehen im Code.
+- **Keine Bilddateien, keine losen Audiodateien.** Grafik entsteht im Code, ebenso kurze Klicks. Aufnahmen stehen als Base64-Text in
+  `js/toene.js` (sparsam, zusammen höchstens etwa 250 kB), Musik in `js/musik.js`. Herkunft und Rechte im README angeben.
 - **Zweisprachig:** jeden sichtbaren Text als `tt('deutsch', 'english')` bzw. mit `data-en="…"` in `index.html`.
 - **Regeln und Oberfläche getrennt:** Regeln in `js/<spiel>-regeln.js`, ohne Zugriff auf die Seite und mit Tests in `tools/test.js`.
 - **Eigenständig:** Spielideen sind frei, aber keine Namen, Grafiken oder Klänge anderer Programme übernehmen.
@@ -59,6 +60,6 @@ Thanks for wanting to help! Report bugs and ideas under
 [Issues → New issue](https://github.com/masa3418/kurzweil/issues/new/choose); English is welcome.
 
 To work on the code, clone the repository and open `index.html`, or run `node tools/serve.js .`. Before a pull request, run
-`node tools/test.js`. No dependencies, no build step, no image or audio files; every visible text in German and English
+`node tools/test.js`. No dependencies, no build step, no image files; recordings only as Base64 text in `js/toene.js`; every visible text in German and English
 (`tt('deutsch', 'english')`). Rules live in `js/<game>-regeln.js` without touching the page, the interface in `js/<game>.js`;
 the top of `js/app.js` describes what a new game has to provide. By contributing you agree to the [MIT license](LICENSE).

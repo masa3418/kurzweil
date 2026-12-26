@@ -26,7 +26,9 @@ if (!read('index.html').includes(manifest)) throw new Error('Verweis auf manifes
 let count = 0;
 let single = read('index.html').replace(manifest, '').replace(/<script src="(js\/[\w.-]+)"><\/script>/g, (m, src) => {
   count++;
-  return '<script>\n' + read(src).replace(/<\/script/gi, '<\\/script') + '\n</script>';
+  // Die Musik lädt die Seite sonst erst bei Bedarf nach – in der Einzeldatei muss sie schon drinstecken
+  const code = src === 'js/sfx.js' ? read('js/musik.js') + '\n' + read(src) : read(src);
+  return '<script>\n' + code.replace(/<\/script/gi, '<\\/script') + '\n</script>';
 });
 single = single.replaceAll('"favicon.svg"', () => `"data:image/svg+xml;base64,${Buffer.from(read('favicon.svg')).toString('base64')}"`);
 if (!count || /<script[^>]+src=/.test(single) || single.includes('"favicon.svg"')) throw new Error('Nicht alles konnte eingebettet werden');

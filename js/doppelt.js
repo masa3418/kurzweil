@@ -79,7 +79,7 @@ const Doppelt = (() => {
       t.el.classList.add('neu');
     };
     timer = setTimeout(finish, SLIDE_MS);
-    api.sound(r.gained ? 'ablegen' : 'karte');
+    api.sound(r.gained ? 'ablegen' : 'schieben');
     info();
     if (r.goal) { api.goal(); api.toast(tt(`${S.goal} erreicht! Du kannst einfach weiterspielen.`, `You made ${S.goal}! Just keep going if you like.`)); }
     if (S.status === 'verloren') { finish(); api.finished(tt('Kein Zug mehr möglich.', 'No moves left.'), tt(`${S.points} Punkte`, `${S.points} points`)); }
@@ -87,7 +87,7 @@ const Doppelt = (() => {
   }
   function undo() {
     if (finish) finish();
-    if (R.undo(S)) { api.sound('karte'); redraw(); info(); api.save(); }
+    if (R.undo(S)) { api.sound('schieben'); redraw(); info(); api.save(); }
   }
   function key(e) {
     const k = e.key.toLowerCase();

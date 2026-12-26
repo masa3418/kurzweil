@@ -8,7 +8,11 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - **Schiffe versenken** ersetzt die Viererreihe: Flotte aufstellen und die des Computers aufspüren, in drei Stärken. Der Computer sieht
   deine Schiffe nicht und ist auch auf „Schwer“ schlagbar. Bei der Viererreihe entschieden dagegen nur Fehler.
 
-*English:* Sink the Fleet replaces Four Across – hide your ships and track down the computer's. It plays fair and can be beaten
+- **Neue Klänge** für Spielkarten, Explosionen, Platschen und Siege, dazu ruhige **Hintergrundmusik**. Sie ist anfangs aus und lässt sich
+  in den Einstellungen einschalten. Diese Klänge sind mit KI erzeugt (Stable Audio).
+
+*English:* new sounds for cards, explosions, splashes and victories, plus calm background music that you can switch on in the
+settings (AI-generated with Stable Audio). Sink the Fleet replaces Four Across – hide your ships and track down the computer's. It plays fair and can be beaten
 even on Hard.
 
 ## 0.2.0
