@@ -37,7 +37,7 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Schatzgräber** | Kleine, mittlere, große Welt, Abgrund | Durch eine Würfelwelt graben, Erz einsammeln, Ausrüstung kaufen und drei Truhen finden, bevor die Kraft ausgeht. In den größeren Welten drohen Geröll, Wasser, Gas, Lava und der Winter; im Abgrund wartet eine Schatzkammer. Jede Welt ist neu und lösbar |
 | **Kreuzworträtsel** | Klein, Mittel, Groß | Jedes Mal ein neues Rätsel mit vielen Kreuzungen, aus rund 1.900 deutschen oder 1.300 englischen Wörtern mit eigenen Fragen; auf dem Handy mit eigener Tastatur |
 | **Wörtergitter** | Klein, Mittel, Groß | Alle Wörter sind bekannt, nur ihre Plätze nicht. Jedes Rätsel hat genau eine Lösung |
-| **Lichtermeer** | Kurz (etwa 15 min), Lang (etwa 40 min) | Aufbauspiel in drei Abschnitten: von der handgezogenen Kerze über das erleuchtete Land bis zum Sternenhimmel |
+| **Lichtermeer** | Kurz (etwa 15 min), Lang (etwa 40 min) | Aufbauspiel in drei Abschnitten: von der handgezogenen Kerze über das erleuchtete Land bis zum Sternenhimmel. Ein Hinweis nennt immer den nächsten Schritt |
 
 Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
 Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und auf Wunsch Musik (Lautsprecher oben rechts), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.

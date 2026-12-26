@@ -19,12 +19,16 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
   und nur wenige haben bloß drei Buchstaben. Dazu fast 1.400 neue Wörter mit Fragen. Beide Spiele sind außerdem in
   jeder Stufe größer: 11, 13 oder 15 Felder breit.
 - **Wörtergitter:** meist Wörter mit 6 bis 8 Buchstaben. Keine Wortlänge kommt nur einmal vor, denn dann wäre der Platz geschenkt.
+- **Lichtermeer** erklärt sich jetzt selbst: Eine Leiste nennt immer den nächsten sinnvollen Schritt und führt per Tipp zum richtigen Knopf.
+  Neues taucht erst auf, wenn man es braucht, und die Kette aus Wachs, Kerzen und Geld ist immer zu sehen. Knöpfe sagen, was sie bringen, und
+  füllen sich, bis das Geld reicht. Neu ist die Verkäuferin, die den Preis selbst einstellt.
 - **Paare finden, zu zweit:** Eine farbige Leiste und ein Rahmen ums Brett zeigen deutlich, wer dran ist. Nach einem Fehlversuch deckt ein
   schneller Tipp nicht mehr versehentlich eine Karte für den anderen auf.
 
 *English:* a music player behind the speaker button – tap a piece to play it, untick it to leave it out. Music now plays in random order
 and, on a computer, keeps playing when you switch to another window.
 In Snake, Brisk and Rapid speed up a little with every bite. Find the Pairs for two now shows clearly whose turn it is.
+Sea of Lights now always tells you the next sensible step, introduces things one at a time and has a shopkeeper who sets the price.
 Treasure Digger has grown: boulders, water, gas, lava, a backpack, beams and dynamite, an early winter, and the new Abyss with its vault.
 Crossword and Word Grid are far more tightly woven: each word crosses more than three others on average, with almost 1,400 new words.
 Both are larger at every level, and Word Grid

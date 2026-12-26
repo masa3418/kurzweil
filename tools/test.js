@@ -619,6 +619,32 @@ test('Lichtermeer: lässt sich zu Ende spielen, in passender Zeit', () => {
   ok(a.min > 8 && a.min < 18, `kurz: ${a.min.toFixed(1)} Minuten`);
   ok(b.min > 25 && b.min < 48, `lang: ${b.min.toFixed(1)} Minuten`);
 });
+// Wer nur tut, was der Ratgeber sagt, muss ans Ziel kommen
+function guided(level) {
+  const S = L.create(level);
+  let sec = 0, gifts = 0;
+  for (; S.status !== 'gewonnen' && sec < 4000; sec++) {
+    L.tick(S, 1);
+    if (S.phase === 1 && S.machine < 6) for (let k = 0; k < 3; k++) L.pull(S);
+    const a = L.advice(S), t = a.target;
+    ok(a.have >= 0 && a.want > 0 && a.have <= a.want, 'Fortschritt ' + a.id);
+    if (!t || a.have < a.want) continue;
+    if (a.id === 'geschenk') gifts++;
+    const done = t === 'wax' ? L.buyWax(S) : t === 'pull' ? L.pull(S) : t === 'less' ? L.setPrice(S, S.price - 1) : t === 'more' ? L.setPrice(S, S.price + 1)
+      : L.SHOP[t] ? L.buy(S, t) : L.SHARES[t] ? L.setShare(S, L.SHARES[t]) : L.invent(S, t);
+    ok(done, `Hinweis ${a.id} ist auch ausführbar`);
+  }
+  return { S, min: sec / 60, gifts };
+}
+test('Lichtermeer: allein mit den Hinweisen kommt man ans Ziel', () => {
+  for (const [level, most] of [['kurz', 15], ['normal', 40]]) {
+    const { S, min, gifts } = guided(level);
+    eq([S.status, gifts], ['gewonnen', 0], level + ', ohne Notgeschenk');
+    ok(min < most, `${level}: ${min.toFixed(1)} Minuten`);
+  }
+  const N = L.shown(L.create('kurz'));
+  eq(Object.values(N).some(v => v), false, 'am Anfang ist nur die Kerze da');
+});
 test('Lichtermeer: niemand bleibt stecken, Zeitsprünge stimmen', () => {
   const S = L.create('normal');
   Object.assign(S, { wax: 0, money: 0, stock: 0, status: 'laeuft' });
