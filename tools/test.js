@@ -558,7 +558,7 @@ test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
 });
 
 test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {
-  const list = read('js/sfx.js').match(/const FILES = \[([^\]]*)\]/)[1].match(/'[^']+'/g).map(f => f.slice(1, -1)), dir = path.join(root, 'musik');
+  const names = vm.runInNewContext('(' + read('js/sfx.js').match(/const FILES = (\{[^}]*\});/)[1] + ')'), list = Object.keys(names), dir = path.join(root, 'musik');
   const files = ['js/musik.js', ...(fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).map(f => 'musik/' + f) : [])];
   eq(list[0], 'js/musik.js', 'Standard zuerst');
   eq(list.slice().sort(), files.sort(), 'FILES in sfx.js');
@@ -566,7 +566,8 @@ test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {
     const box = vm.createContext({}), id = f.replace(/^.*\//, '').replace(/\.js$/, '');
     vm.runInContext(read(f), box);
     const [p, more] = box.KURZWEIL_MUSIK, b = Buffer.from(p.data, 'base64');
-    ok(!more && p.id === id && p.name.de && p.name.en, 'id und Namen: ' + f);
+    ok(!more && p.id === id, 'id: ' + f);
+    eq([p.name.de, p.name.en], [...names[f]], 'Namen in FILES und Datei: ' + f);
     ok(p.start >= .1 && p.end - p.start >= 60 && p.end - p.start <= 300, 'Schleife: ' + f);
     ok((b.subarray(0, 3).toString() === 'ID3' || b[0] === 255) && b.length < 1.5e6, 'MP3, höchstens 1,5 MB: ' + f);
   }

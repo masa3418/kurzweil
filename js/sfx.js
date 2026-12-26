@@ -29,10 +29,24 @@ const Sfx = (() => {
     gewonnen: [.55, 'sieg'],
     verloren: [.5, 'verloren'],
   };
-  // Musikstücke: das erste ist der Standard. Weitere Dateien aus musik/ hier anhängen (Aufbau siehe CONTRIBUTING.md).
+  // Musikstücke mit deutschem und englischem Namen (dieselben wie in der Datei). Das erste ist der Standard: Es springt ein, wenn ein anderes
+  // nicht erreichbar ist. Weitere Dateien aus musik/ hier anhängen (Aufbau siehe CONTRIBUTING.md).
   // In der Offline-Fassung ist nur das erste eingebettet; die übrigen stecken im Musikpaket (tools/pack.js trägt dessen Namen bei PACK ein).
-  const FILES = ['js/musik.js', 'musik/bossa.js', 'musik/musette.js', 'musik/irland.js', 'musik/uhrwerk.js', 'musik/kora.js', 'musik/oud.js',
-    'musik/monsun.js', 'musik/koto.js', 'musik/jiangnan.js', 'musik/highlife.js', 'musik/veranda.js', 'musik/nachtlicht.js'];
+  const FILES = {
+    'js/musik.js': ['Leises Trio', 'Quiet Trio'],
+    'musik/bossa.js': ['Nachmittag in Rio', 'Rio Afternoon'],
+    'musik/musette.js': ['Kleine Gasse', 'Side Street'],
+    'musik/irland.js': ['Regen über Galway', 'Rain over Galway'],
+    'musik/uhrwerk.js': ['Uhrwerk', 'Clockwork'],
+    'musik/kora.js': ['Am Niger', 'By the Niger River'],
+    'musik/oud.js': ['Hof mit Brunnen', 'Fountain Courtyard'],
+    'musik/monsun.js': ['Monsungarten', 'Monsoon Garden'],
+    'musik/koto.js': ['Kies und Ahorn', 'Gravel and Maple'],
+    'musik/jiangnan.js': ['Seide und Bambus', 'Silk and Bamboo'],
+    'musik/highlife.js': ['Abend in Accra', 'Accra Evening'],
+    'musik/veranda.js': ['Auf der Veranda', 'On the Porch'],
+    'musik/nachtlicht.js': ['Nachtlicht', 'Night Light'],
+  };
   const PACK = '';
   const MUSIC_VOLUME = .45;
   const PLAY_SEC = 240;                         // etwa so lange läuft ein Stück, bevor das nächste kommt (immer ganze Durchläufe)
@@ -100,21 +114,38 @@ const Sfx = (() => {
   // Offline-Fassung: Musikpaket im selben Ordner suchen (false = keins da). Nur beim ersten Mal und wenn jemand die Steuerung öffnet
   let packState = null;
   const findPack = () => (PACK ? loadScript(PACK).then(() => true, () => false).then(v => { packState = v; return v; }) : Promise.resolve(true));
-  const ids = () => [...new Set([...FILES.map(idOf), ...known().map(p => p.id)])];
+  const ids = () => [...new Set([...Object.keys(FILES).map(idOf), ...known().map(p => p.id)])];
+  function nameOf(id) {
+    const file = Object.keys(FILES).find(f => idOf(f) === id), p = known().find(q => q.id === id), n = file ? FILES[file] : p && p.name ? [p.name.de, p.name.en] : [];
+    return String((EN ? n[1] : n[0]) || n[0] || id);
+  }
+  // Zufallsfolge: gespeichert sind die abgewählten Stücke, so sind neue von selbst dabei. Jedes kommt einmal dran, bevor sich eines
+  // wiederholt. Sind alle abgewählt oder nicht (mehr) da, gelten alle.
+  let off = new Set((v => (Array.isArray(v) ? v.filter(id => typeof id === 'string') : []))(Store.get('musik-aus'))), bag = [];
+  const active = () => { const a = ids().filter(id => !off.has(id)); return a.length ? a : ids(); };
+  function draw() {
+    const a = active(), last = current && current.id;
+    bag = bag.filter(id => a.includes(id) && id !== last);
+    if (!bag.length) {
+      bag = shuffle(a.slice(), Math.random);
+      if (bag.length > 1 && bag[bag.length - 1] === last) bag.unshift(bag.pop());      // nicht zweimal hintereinander
+    }
+    return bag.pop();
+  }
   async function fetchPiece(id) {
-    if (!known().some(p => p.id === id)) await loadScript(FILES.find(f => idOf(f) === id));
+    if (!known().some(p => p.id === id)) await loadScript(Object.keys(FILES).find(f => idOf(f) === id));
     const p = known().find(q => q.id === id);
     if (!p) throw new Error(id);
     return [p, await decode(p.data)];
   }
-  async function startMusic(id = Store.get('musik-stueck')) {
+  async function startMusic(id = null) {
     if (!musicOn || song) return;
     const mine = ++wish;                        // wird sie währenddessen umgeschaltet, gilt der letzte Wunsch
     starting = true;
     try {
       wake();
       if (packState === null) await findPack();
-      if (!ids().includes(id)) id = ids()[0];
+      if (!ids().includes(id)) id = draw(); else bag = bag.filter(b => b !== id);
       // Ist ein Stück nicht erreichbar, springt der Standard ein
       const [p, buffer] = await fetchPiece(id).catch(e => { if (id === ids()[0]) throw e; return fetchPiece(ids()[0]); });
       if (mine !== wish) return;
@@ -125,7 +156,7 @@ const Sfx = (() => {
       song.connect(songGain).connect(musicOut);
       song.start(0, p.start);
       const len = p.end - p.start;
-      if (ids().length > 1) later(len * Math.max(1, Math.round(PLAY_SEC / len)));
+      if (active().length > 1 || !active().includes(p.id)) later(len * Math.max(1, Math.round(PLAY_SEC / len)));
       starting = false;
       changed();
     } catch (e) { changed(); /* ohne Musik weiterspielen; erst Aus- und Einschalten versucht es wieder */ }
@@ -140,11 +171,7 @@ const Sfx = (() => {
     song.stop(t + sec); song = songGain = null;
   }
   function stopMusic() { wish++; starting = false; fadeOut(.7); }
-  function skip() {
-    const all = ids(), next = all[(all.indexOf(current ? current.id : all[0]) + 1) % all.length];
-    Store.set('musik-stueck', next);
-    stopMusic(); startMusic(next);
-  }
+  function skip(id = draw()) { stopMusic(); startMusic(id); changed(); }
   // Musik leiser, solange die Siegmelodie läuft
   function duck(sec) {
     if (!songGain) return;
@@ -167,8 +194,21 @@ const Sfx = (() => {
     get volume() { return vol.ton; }, set volume(v) { setVolume('ton', v); },
     get musicVolume() { return vol.musik; }, set musicVolume(v) { setVolume('musik', v); },
     get playing() { return !!song; }, get loading() { return musicOn && starting; },
-    get title() { return song && current.name ? String(current.name[LANG] || current.name.de || '') : ''; },
-    get count() { return ids().length; }, next() { if (musicOn) skip(); },
+    get title() { return song ? nameOf(current.id) : ''; },
+    // Für die Liste: alle Stücke; pick spielt eines sofort, choose nimmt es in die Zufallsfolge auf oder heraus (mindestens eines bleibt)
+    get pieces() { const a = active(); return ids().map(id => ({ id, name: nameOf(id), on: a.includes(id), last: a.length === 1 && a[0] === id, playing: !!song && current.id === id })); },
+    next() { if (musicOn && active().some(id => !song || id !== current.id)) skip(); },
+    pick(id) { if (!ids().includes(id)) return; musicOn = true; Store.set('musik', true); skip(id); },
+    choose(id, v) {
+      const a = active();
+      if (!ids().includes(id) || (!v && a.length === 1 && a[0] === id)) return;
+      if (v) off.delete(id); else off.add(id);
+      Store.set('musik-aus', [...off]);
+      if (song && !v && current.id === id) return skip();
+      // Wechsel neu planen: vielleicht gibt es jetzt erst ein nächstes Stück, oder keines mehr
+      if (song) { const len = current.end - current.start; clearTimeout(nextTimer); if (active().some(k => k !== current.id)) later(len * Math.max(1, Math.round(PLAY_SEC / len))); }
+      changed();
+    },
     pack: PACK, findPack, set onchange(fn) { changed = fn; },
   };
 })();

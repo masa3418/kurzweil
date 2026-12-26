@@ -74,7 +74,8 @@ Kartenklänge, Explosion, Treffer, Platschen, Graben, Truhe, Biss, die Melodien 
 [Stability AI](https://stability.ai/)) und danach zugeschnitten. Alle übrigen Töne entstehen im Programm.
 *The card, explosion, hit, splash, digging, chest and bite sounds, the closing jingles and the background music were generated with AI (Stable Audio 3.0).*
 
-Zum Standardstück „Leises Trio“ kommen zwölf weitere, an Musik aus aller Welt angelehnt. Sie wechseln von selbst, der Knopf neben dem Titel springt weiter:
+Zum Standardstück „Leises Trio“ kommen zwölf weitere, an Musik aus aller Welt angelehnt. Sie laufen in zufälliger Reihenfolge, der Knopf neben dem Titel
+springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stücke direkt abspielen oder aus der Zufallsfolge herausnehmen:
 
 | Stück | Stil |
 |---|---|

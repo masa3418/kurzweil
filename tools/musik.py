@@ -4,7 +4,7 @@ Braucht python3 mit numpy, ffmpeg und Zugang zur Stability-API (8 Credits je Anl
 
   python3 tools/musik.py erzeugen ORDNER NAME SEKUNDEN "Beschreibung (englisch)"   → ORDNER/NAME.wav
   python3 tools/musik.py schleife ORDNER NAME [--min 90] [--max 240]                → ORDNER/NAME.npy und NAME-probe.mp3 zum Anhören
-  python3 tools/musik.py einbauen ORDNER NAME ID "Name deutsch" "Name englisch"     → musik/ID.js (danach in FILES in js/sfx.js eintragen)
+  python3 tools/musik.py einbauen ORDNER NAME ID "Name deutsch" "Name englisch"     → musik/ID.js (danach mit beiden Namen in FILES in js/sfx.js eintragen)
 
 ORDNER außerhalb des Repositorys wählen. „schleife“ sucht zwei Stellen, die sich am ähnlichsten sind, richtet sie auf die Probe genau aus und
 blendet kurz über; bei Stücken mit Takt entstehen so ganze Takte. Die Probe spielt nach dem Ende noch 25 Sekunden weiter (Übergang hörbar)

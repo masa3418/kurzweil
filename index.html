@@ -111,10 +111,15 @@
 
   /* ---------------------------------------------------------------- Musik und Töne */
   #audio { position: fixed; z-index: 320; right: max(12px, env(safe-area-inset-right)); top: 62px; width: min(300px, calc(100vw - 24px)); padding: 14px 16px 16px; display: grid; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.3); }
-  #audio .ar { display: flex; align-items: center; gap: 12px; } #audio .ar:nth-of-type(2) { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+  #audio .ar { display: flex; align-items: center; gap: 12px; } #audio .line { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
   #audio .an { flex: 1; min-width: 0; line-height: 1.25; } #audio small { display: block; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #audio button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border-radius: 50%; }
-  #audio input { width: 100%; height: 28px; margin: 0; accent-color: var(--accent); } #audio input.off { opacity: .45; }
+  #audio .ar button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border-radius: 50%; }
+  #audio input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--accent); } #audio input.off { opacity: .45; }
+  #audio { max-height: calc(100dvh - 74px); overflow: auto; }
+  #aMore { display: flex; margin-top: 6px; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 6px 12px; text-align: left; line-height: 1.25; } #aMore .ic { transition: transform .15s; } #aMore[aria-expanded=true] .ic { transform: rotate(180deg); }
+  #aPieces { list-style: none; margin: 6px 0 0; padding: 0; } #aPieces li { display: flex; align-items: center; border-top: 1px solid var(--line); }
+  #aPieces button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 4px 4px 4px 2px; border: 0; background: none; text-align: left; font-size: 15px; } #aPieces button .ic { width: 17px; height: 17px; color: var(--muted); } #aPieces span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #aPieces .now button { font-weight: 700; color: var(--accent); } #aPieces .now .ic { color: inherit; } #aPieces input { width: 22px; height: 22px; margin: 0 4px 0 8px; flex: none; accent-color: var(--accent); cursor: pointer; }
   #audio p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); } #audio a { color: inherit; }
   #bAudio[aria-expanded=true] { border-color: var(--accent); } #bAudio.live { color: var(--accent); }
 
@@ -344,6 +349,7 @@
   <symbol id="i-end" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5zM18 5.5v13"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 4 3 20h18zM12 11l-4 9M12 11l4 9"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
@@ -397,8 +403,10 @@
 <div id="audio" role="group" aria-label="Musik und Töne" data-en-aria-label="Music and sounds" hidden>
   <div class="ar"><button id="aPlay"><svg class="ic"><use href="#i-play"/></svg></button><div class="an"><b data-en="Music">Musik</b><small id="aTitle" aria-live="polite"></small></div><button id="aNext" aria-label="Nächstes Stück" data-en-aria-label="Next piece" hidden><svg class="ic"><use href="#i-next"/></svg></button></div>
   <input type="range" id="aMusic" min="0" max="100" step="5" aria-label="Lautstärke der Musik" data-en-aria-label="Music volume">
-  <div class="ar"><button id="aSound"><svg class="ic"><use href="#i-sound"/></svg></button><div class="an"><b data-en="Sounds">Töne</b><small id="aState"></small></div></div>
+  <div class="ar line"><button id="aSound"><svg class="ic"><use href="#i-sound"/></svg></button><div class="an"><b data-en="Sounds">Töne</b><small id="aState"></small></div></div>
   <input type="range" id="aVolume" min="0" max="100" step="5" aria-label="Lautstärke der Töne" data-en-aria-label="Sound volume">
+  <button id="aMore" aria-controls="aList" hidden><span><b data-en="Pieces">Stücke</b><small id="aCount"></small></span><svg class="ic"><use href="#i-down"/></svg></button>
+  <div id="aList" hidden><p data-en="Tap a title to play it. Ticked pieces are part of the shuffle.">Titel antippen spielt das Stück. Stücke mit Häkchen kommen in der Zufallsfolge vor.</p><ul id="aPieces"></ul></div>
   <p id="aHint" hidden></p>
 </div>
 

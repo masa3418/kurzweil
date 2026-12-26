@@ -240,7 +240,26 @@ function updateAudio() {
   $('aState').textContent = Sfx.on ? tt('An', 'On') : tt('Aus', 'Off');
   $('aMusic').value = Sfx.musicVolume; $('aVolume').value = Sfx.volume;
   $('aMusic').classList.toggle('off', !Sfx.music); $('aVolume').classList.toggle('off', !Sfx.on);
-  $('aNext').hidden = !Sfx.music || Sfx.count < 2;
+  const list = Sfx.pieces;
+  $('aNext').hidden = !Sfx.music || !list.some(p => p.on && !p.playing);
+  $('aMore').hidden = list.length < 2;
+  if (list.length < 2) $('aList').hidden = true;
+  $('aMore').setAttribute('aria-expanded', !$('aList').hidden);
+  $('aCount').textContent = tt(`${list.filter(p => p.on).length} von ${list.length} in der Zufallsfolge`, `${list.filter(p => p.on).length} of ${list.length} in the shuffle`);
+  // Zeilen nur neu bauen, wenn Stücke dazukommen; sonst bleibt der Fokus erhalten
+  const box = $('aPieces'), key = list.map(p => p.id).join();
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.innerHTML = list.map(p => `<li><button data-id="${esc(p.id)}"><svg class="ic"><use href="#i-play"/></svg><span>${esc(p.name)}</span></button><input type="checkbox" aria-label="${esc(tt(`${p.name} in der Zufallsfolge`, `${p.name} in the shuffle`))}"></li>`).join('');
+    [...box.children].forEach((li, k) => { li.children[0].onclick = () => Sfx.pick(list[k].id); li.children[1].onchange = e => { Sfx.choose(list[k].id, e.target.checked); updateAudio(); }; });
+  }
+  list.forEach((p, k) => {
+    const li = box.children[k];
+    li.classList.toggle('now', p.playing);
+    li.children[0].setAttribute('aria-label', p.playing ? tt(`${p.name}, läuft gerade`, `${p.name}, now playing`) : tt(`${p.name} abspielen`, `Play ${p.name}`));
+    li.children[0].querySelector('use').setAttribute('href', p.playing ? '#i-sound' : '#i-play');
+    li.children[1].checked = p.on; li.children[1].disabled = p.last;
+  });
 }
 function showAudio(open) {
   if (open === !$('audio').hidden) return;
@@ -260,6 +279,7 @@ Sfx.onchange = updateAudio;
 $('bAudio').onclick = () => showAudio($('audio').hidden);
 $('aPlay').onclick = () => { Sfx.music = !Sfx.music; };
 $('aNext').onclick = () => Sfx.next();
+$('aMore').onclick = () => { $('aList').hidden = !$('aList').hidden; updateAudio(); };
 $('aSound').onclick = () => { Sfx.on = !Sfx.on; Sfx.play('klick'); updateAudio(); };
 $('aMusic').oninput = e => { Sfx.musicVolume = +e.target.value; };
 $('aVolume').oninput = e => { Sfx.volume = +e.target.value; };
@@ -291,7 +311,7 @@ $('bLang').lang = EN ? 'de' : 'en';
 $('bLang').onclick = () => { save(); Store.set('lang', EN ? 'de' : 'en'); location.reload(); };
 
 // Die Viererreihe gab es bis 0.2.0 – ihre gespeicherten Reste wegräumen
-for (const k of ['spiel-vier', 'stufe-vier', 'vier-beginn']) Store.remove(k);
+for (const k of ['spiel-vier', 'stufe-vier', 'vier-beginn', 'musik-stueck']) Store.remove(k);
 
 applyTheme(); applyLang(); updateAudio(); route();
 
