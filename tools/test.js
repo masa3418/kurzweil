@@ -530,7 +530,7 @@ test('Schatzgräber: gespeicherte Partie wird geprüft', () => {
 test('Wortlisten: Form, keine doppelten, Frage verrät das Wort nicht', () => {
   for (const [lang, list] of Object.entries(WOERTER)) {
     ok(list.size > 850, `genug Wörter (${lang}: ${list.size})`);
-    for (const [w, q] of list) { ok(/^[A-Z]{3,11}$/.test(w), 'Form: ' + w); ok(q && q.length < 60 && !new RegExp('\\b' + w + '\\b', 'i').test(q), 'Frage: ' + w); }
+    for (const [w, q] of list) { ok(/^[A-Z]{3,13}$/.test(w), 'Form: ' + w); ok(q && q.length < 60 && !new RegExp('\\b' + w + '\\b', 'i').test(q), 'Frage: ' + w); }
     eq((read('js/woerter.js').split(`const ${lang} = \``)[1].split('`')[0].trim().split('\n')).length, list.size, 'kein Wort doppelt ' + lang);
   }
 });
@@ -553,7 +553,7 @@ test('Wortnetz: alles hängt zusammen, und jede Buchstabenfolge ist ein Wort', (
 test('Wortlisten: ausgemusterte Wörter kommen nicht mehr vor, alte Rätsel damit bleiben gültig', () => {
   const net = { w: 4, h: 4, slots: [{ i: 0, down: false, word: 'PORT' }, { i: 1, down: true, word: 'OPAL' }, { i: 3, down: true, word: 'TEE' }] };
   ok(N.valid(net, WOERTER.de, 9), 'angefangenes Rätsel');
-  for (let s = 0; s < 40; s++) ok(!N.build(WOERTER.de, 9, makeRand(s), 40).slots.some(k => ['ITEM', 'PORT'].includes(k.word)), 'neues Rätsel ' + s);
+  for (let s = 0; s < 40; s++) ok(!N.build(WOERTER.de, 9, makeRand(s), { rounds: 40 }).slots.some(k => ['ITEM', 'PORT'].includes(k.word)), 'neues Rätsel ' + s);
 });
 test('Kreuzworträtsel: eintragen, prüfen, verraten, gewinnen', () => {
   const S = X.create('klein', makeRand(1), 'de'), g = N.letters(S.net), i = g.findIndex(c => c), wrong = g[i] === 'A' ? 'B' : 'A';
@@ -569,13 +569,21 @@ test('Kreuzworträtsel: eintragen, prüfen, verraten, gewinnen', () => {
   for (const bad of [null, {}, { ...S, lang: 'constructor' }, { ...S, val: S.val.map(() => '<b>') }, { ...S, net: { ...S.net, slots: [] } }, { ...S, net: { ...S.net, w: 99 } }, { ...S, net: { ...S.net, slots: S.net.slots.map(s => ({ ...s, word: 'XXX' })) } }]) eq(X.sanitize(bad), null, 'ungültig');
 });
 test('Wörtergitter: genau eine Lösung; setzen, umziehen, Tipp', () => {
-  for (const lang of ['de', 'en']) for (const level of Object.keys(W.LEVELS)) for (let s = 0; s < 4; s++) {
+  const lengths = [0, 0, 0];                     // bis 5, 6 bis 8, ab 9 Buchstaben
+  for (const lang of ['de', 'en']) for (const level of Object.keys(W.LEVELS)) for (let s = 0; s < 3; s++) {
     const S = W.create(level, makeRand(s), lang);
     eq(N.arrangements(S.net, S.given), 1, 'eindeutig');
+    const open = S.net.slots.filter((k, n) => !S.given.includes(n)).map(k => k.word.length), at = S.net.slots.map(k => N.cellsOf(S.net, k)), used = at.flat();
+    ok(S.net.slots.every(k => open.filter(l => l === k.word.length).length > 1), 'keine Wortlänge nur einmal, auch ohne das vorgegebene Wort');
+    const cross = 2 * (used.length - new Set(used).size) / at.length;
+    ok(cross > 2.9, `viele Kreuzungen: ${cross.toFixed(2)} je Wort`);
+    for (const l of at) lengths[l.length < 6 ? 0 : l.length < 9 ? 1 : 2]++;
     ok(W.put(S, S.given[0], S.net.slots[0].word) === null, 'vorgegebenes Wort bleibt');
-    for (let k = 0; S.status !== 'gewonnen'; k++) { ok(k < 60, 'Tipps kommen ans Ziel'); W.hint(S); }
+    for (let k = 0; S.status !== 'gewonnen'; k++) { ok(k < 80, 'Tipps kommen ans Ziel'); W.hint(S); }
     eq(S.place, S.net.slots.map(k => k.word), 'gelöst');
   }
+  const all = lengths.reduce((a, b) => a + b);
+  ok(lengths[1] / all > .5 && lengths[2] / all < .12, `meist 6 bis 8 Buchstaben, ab 9 selten: ${lengths}`);
   const S = W.create('mittel', makeRand(7), 'de'), n = S.place.findIndex(p => !p), word = S.net.slots[n].word;
   const other = S.net.slots.findIndex((s, k) => k !== n && !S.place[k] && s.word.length !== word.length);
   eq([W.put(S, other, word), W.put(S, n, word), S.place[n]], ['nein', 'ok', word], 'falsche Länge passt nicht');

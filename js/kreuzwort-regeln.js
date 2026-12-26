@@ -9,7 +9,7 @@ const KreuzwortRegeln = (() => {
   const playing = S => S.status === 'neu' || S.status === 'laeuft';
 
   function create(level, rand, lang) {
-    const net = Wortnetz.build(WOERTER[lang], LEVELS[level].size, rand, 300), n = net.w * net.h;
+    const net = Wortnetz.build(WOERTER[lang], LEVELS[level].size, rand, { rounds: 300 }), n = net.w * net.h;
     return { v: 1, level, status: 'neu', t: 0, lang, net, val: new Array(n).fill(''), helped: new Array(n).fill(0) };
   }
   const clue = (S, n) => WOERTER[S.lang].get(S.net.slots[n].word);
