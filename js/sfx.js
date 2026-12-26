@@ -40,7 +40,7 @@ const Sfx = (() => {
     gewonnen: [.55, 'sieg'],
     verloren: [.5, 'verloren'],
   };
-  // Musikstücke mit deutschem und englischem Namen (dieselben wie in der Datei). Das erste ist der Standard: Es springt ein, wenn ein anderes
+  // Musikstücke mit deutschem und englischem Namen (dieselben wie in der Datei). Das erste ist der Ersatz: Es springt ein, wenn ein anderes
   // nicht erreichbar ist. Weitere Dateien aus musik/ hier anhängen (Aufbau siehe CONTRIBUTING.md).
   // In der Offline-Fassung ist nur das erste eingebettet; die übrigen stecken in Paketen, je Liste eines (tools/pack.js trägt die Namen bei PACKS ein).
   const FILES = {
@@ -70,6 +70,11 @@ const Sfx = (() => {
     'radio/seven-letters.js': ['Seven Letters, Starts With F', 'Seven Letters, Starts With F'],
     'radio/wo-gehoerst-du-hin.js': ['Wo gehörst du hin?', 'Wo gehörst du hin?'],
     'radio/million-little-lights.js': ['A Million Little Lights', 'A Million Little Lights'],
+  };
+  // Welches Lied zu welchem Spiel gehört: Es beginnt, sobald man das Spiel öffnet
+  const THEMES = {
+    minen: 'watch-your-step', solitaer: 'solitaire-for-two', sudoku: 'nine-little-numbers', doppelt: 'double-it-baby', schiffe: 'you-sank-my-heart', schlange: 'longer-every-day',
+    farbcode: 'maybe-red-maybe-blue', paare: 'seen-that-face', schatz: 'digging-for-you', kreuzwort: 'seven-letters', gitter: 'wo-gehoerst-du-hin', licht: 'million-little-lights',
   };
   const PACKS = [];
   const MUSIC_VOLUME = .45;
@@ -145,9 +150,9 @@ const Sfx = (() => {
     const file = Object.keys(FILES).find(f => idOf(f) === id), p = known().find(q => q.id === id), n = file ? FILES[file] : p && p.name ? [p.name.de, p.name.en] : [];
     return String((EN ? n[1] : n[0]) || n[0] || id);
   }
-  // Zwei Listen: „welt“ (Hintergrundmusik) und „radio“ (Lieder). Gespielt und gemischt wird immer nur innerhalb der gewählten.
+  // Zwei Listen: „radio“ (Lieder, die Vorgabe) und „welt“ (Hintergrundmusik). Gespielt und gemischt wird immer nur innerhalb der gewählten.
   const listOf = id => (Object.keys(FILES).some(f => idOf(f) === id && f.startsWith('radio/')) || known().some(p => p.id === id && p.list === 'radio') ? 'radio' : 'welt');
-  let list = Store.get('musik-liste') === 'radio' ? 'radio' : 'welt';
+  let list = Store.get('musik-liste') === 'welt' ? 'welt' : 'radio';
   const here = () => { const a = ids().filter(id => listOf(id) === list); return a.length ? a : ids().filter(id => listOf(id) === 'welt'); };
   // Zufallsfolge: gespeichert sind die abgewählten Stücke, so sind neue von selbst dabei. Jedes kommt einmal dran, bevor sich eines
   // wiederholt. Sind alle abgewählt oder nicht (mehr) da, gelten alle.
@@ -168,6 +173,14 @@ const Sfx = (() => {
     if (!p) throw new Error(id);
     return [p, await decode(p.data)];
   }
+  // Lied zum gerade geöffneten Spiel: beginnt sofort oder, falls die Musik noch nicht läuft, als erstes. Danach geht es zufällig weiter.
+  let wanted = '';
+  function theme(game) {
+    const id = THEMES[game] || '';
+    wanted = id;
+    if (!id || !musicOn || !active().includes(id) || !(song || starting)) return;
+    if (song && current.id === id) wanted = ''; else skip(id);
+  }
   async function startMusic(id = null) {
     if (!musicOn || song) return;
     const mine = ++wish;                        // wird sie währenddessen umgeschaltet, gilt der letzte Wunsch
@@ -175,8 +188,10 @@ const Sfx = (() => {
     try {
       wake();
       if (packState === null) await findPack();
-      if (!ids().includes(id)) id = draw(); else bag = bag.filter(b => b !== id);
-      // Ist ein Stück nicht erreichbar, springt der Standard ein
+      const drawn = !ids().includes(id) && !active().includes(wanted);
+      if (drawn) id = draw(); else { if (!ids().includes(id)) id = wanted; if (!bag.length) bag = shuffle(active().slice(), Math.random); }
+      wanted = ''; bag = bag.filter(b => b !== id);        // gezielt gespielte Stücke kommen in dieser Runde nicht noch einmal
+      // Ist ein Stück nicht erreichbar, springt der Ersatz ein
       const [p, buffer] = await fetchPiece(id).catch(e => { if (id === ids()[0]) throw e; return fetchPiece(ids()[0]); });
       if (mine !== wish) return;
       song = ctx.createBufferSource(); songGain = ctx.createGain(); current = p;
@@ -185,7 +200,7 @@ const Sfx = (() => {
       const mySong = song;
       if (p.once) song.onended = () => { if (song === mySong) skip(); };
       songGain.gain.setValueAtTime(.0001, ctx.currentTime);
-      songGain.gain.linearRampToValueAtTime(MUSIC_VOLUME, ctx.currentTime + 1.5);
+      songGain.gain.linearRampToValueAtTime(MUSIC_VOLUME, ctx.currentTime + (p.once ? .2 : 1.5));
       song.connect(songGain).connect(musicOut);
       song.start(0, p.start);
       const len = p.end - p.start;
@@ -204,7 +219,8 @@ const Sfx = (() => {
     song.stop(t + sec); song = songGain = null;
   }
   function stopMusic() { wish++; starting = false; fadeOut(.7); }
-  function skip(id = draw()) { stopMusic(); startMusic(id); changed(); }
+  // Ohne id: das nächste der Zufallsfolge
+  function skip(id = null) { stopMusic(); startMusic(id); changed(); }
   // Musik leiser, solange die Siegmelodie läuft
   function duck(sec) {
     if (!songGain) return;
@@ -232,7 +248,7 @@ const Sfx = (() => {
     // Für die Liste: alle Stücke; pick spielt eines sofort, choose nimmt es in die Zufallsfolge auf oder heraus (mindestens eines bleibt)
     get pieces() { const a = active(); return here().map(id => ({ id, name: nameOf(id), on: a.includes(id), last: a.length === 1 && a[0] === id, playing: !!song && current.id === id })); },
     // Welche Listen es gibt (die zweite offline nur mit Paket) und welche gewählt ist; ein Wechsel spielt gleich aus der neuen
-    get lists() { return ['welt', 'radio'].filter(l => ids().some(id => listOf(id) === l)); },
+    get lists() { return ['radio', 'welt'].filter(l => ids().some(id => listOf(id) === l)); },
     get list() { return this.lists.includes(list) ? list : 'welt'; },
     set list(v) {
       if (!['welt', 'radio'].includes(v) || v === list) return;
@@ -251,6 +267,6 @@ const Sfx = (() => {
       if (song && !current.once) { const len = current.end - current.start; clearTimeout(nextTimer); if (active().some(k => k !== current.id)) later(len * Math.max(1, Math.round(PLAY_SEC / len))); }
       changed();
     },
-    packs: PACKS, findPack, set onchange(fn) { changed = fn; },
+    theme, packs: PACKS, findPack, set onchange(fn) { changed = fn; },
   };
 })();

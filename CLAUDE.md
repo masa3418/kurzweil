@@ -62,14 +62,15 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   sonst `schieben`; im Schatzgräber `graben` für Erde, `hacke` für Schläge auf Stein, `bruch`, wenn er nachgibt (dumpf und kurz: Der erste, helle Ton
   gefiel dem Nutzer nicht). Melodien am Partieende warten auf laute Klänge davor (`LINGER`). Bedient wird alles über den Knopf in
   der Kopfzeile (`#audio`, `updateAudio` in `app.js`).
-- **Musik:** `js/musik.js` ist der Standard („Leises Trio“, Geschmack des Nutzers: leiser, beschwingter Kammerjazz im Hintergrund), absichtlich
+- **Musik:** `js/musik.js` ist der Ersatz, wenn nichts anderes da ist („Leises Trio“, Geschmack des Nutzers: leiser, beschwingter Kammerjazz im Hintergrund), absichtlich
   nicht in `index.html` und `CORE`: Sie wird erst beim Einschalten geladen, `pack.js` bettet sie in die Offline-Datei ein. Weitere Stücke
   liegen in `musik/` und stehen in `FILES` (`sfx.js`); die Webseite lädt sie einzeln, in Zufallsfolge (`draw`; gespeichert sind nur
   die abgewählten Stücke), `pack.js` macht daraus `kurzweil-musik.paket`. Am Rechner läuft sie
   im Hintergrund weiter (Wunsch des Nutzers), am Handy nicht; Töne schweigen dort immer. Ist ein
-  Stück nicht erreichbar, springt der Standard ein. Aufbau der Dateien: CONTRIBUTING.md; das Format beibehalten, damit neue Pakete auch mit
+  Stück nicht erreichbar, springt der Ersatz ein. Aufbau der Dateien: CONTRIBUTING.md; das Format beibehalten, damit neue Pakete auch mit
   älteren Offline-Fassungen laufen.
-- **Altes Radio:** zweite Liste im Player (`listOf`, `Sfx.list`), zwölf Lieder mit Gesang in `radio/`, vom Nutzer mit Suno erzeugt (Bezahl-Abo), Texte von
+- **Altes Radio** ist die Standardmusik (Wunsch des Nutzers): eine von zwei Listen im Player (`listOf`, `Sfx.list`). Beim Öffnen eines Spiels beginnt sein
+  Lied (`THEMES`, `theme`), danach geht es zufällig weiter. Zwölf Lieder mit Gesang in `radio/`, vom Nutzer mit Suno erzeugt (Bezahl-Abo), Texte von
   Claude. Sie laufen einmal durch (`once`), dann kommt das nächste. Eigene Lizenz (`radio/LIZENZ.md`, nicht MIT), der Vermerk „made with suno“ in den MP3s
   muss bleiben (Test). Offline ein eigenes Paket, damit `kurzweil-musik.paket` unverändert bleibt. Umwandeln: `tools/musik.py lied`.
   In neuen Texten und Titeln keine Künstler, fremden Liedzeilen oder fremden Spiele nennen.

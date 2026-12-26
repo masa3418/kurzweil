@@ -106,7 +106,7 @@ const api = {
 // ------------------------------------------------------------------ Übersicht
 function showHome() {
   if (game) { save(); if (game.stop) game.stop(); }
-  game = S = null;
+  game = S = null; Sfx.theme('');
   hideResult(); $('toast').hidden = true;
   $('stage').replaceChildren();
   $('tiles').replaceChildren(...GAMES.map(g => {
@@ -134,6 +134,7 @@ function showView() {
 function openGame(g) {
   if (game) { save(); if (game.stop) game.stop(); }
   game = g; S = null;
+  Sfx.theme(g.id);
   $('bar').innerHTML = `<select id="fLevel" aria-label="${tt('Stufe', 'Level')}">${g.levels.map(([l, n]) => `<option value="${l}">${esc(n)}</option>`).join('')}</select>
     <button id="bNew" aria-label="${tt('Neue Partie', 'New game')}" title="${tt('Neue Partie', 'New game')}"><svg class="ic"><use href="#i-new"/></svg><span class="lbl">${tt('Neu', 'New')}</span></button>
     <div class="fact"><span id="fTime"></span><small>${tt('Zeit', 'Time')}</small></div><div id="facts" style="display:contents"></div><div id="tools" style="display:contents"></div>`;

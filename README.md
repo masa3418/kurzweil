@@ -76,7 +76,7 @@ Kartenklänge, Explosion, Treffer, Platschen, Graben, Truhe, Biss, die Melodien 
 [Stability AI](https://stability.ai/)) und danach zugeschnitten. Alle übrigen Töne entstehen im Programm.
 *The card, explosion, hit, splash, digging, chest and bite sounds, the closing jingles and the background music were generated with AI (Stable Audio 3.0).*
 
-Zum Standardstück „Leises Trio“ kommen zwölf weitere, an Musik aus aller Welt angelehnt. Sie laufen in zufälliger Reihenfolge, der Knopf neben dem Titel
+Die Liste „Weltreise“: Zum Stück „Leises Trio“, das auch in der Offline-Datei steckt, kommen zwölf weitere, an Musik aus aller Welt angelehnt. Sie laufen in zufälliger Reihenfolge, der Knopf neben dem Titel
 springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stücke direkt abspielen oder aus der Zufallsfolge herausnehmen:
 
 | Stück | Stil |
@@ -96,9 +96,10 @@ springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stück
 
 ### Altes Radio
 
-Im Player lässt sich von „Weltreise“ auf „Altes Radio“ umschalten: zwölf neue Lieder im Klang der Dreißiger- bis Fünfzigerjahre, zu jedem Spiel eines.
+Die Standardmusik im Player: zwölf neue Lieder im Klang der Dreißiger- bis Fünfzigerjahre, zu jedem Spiel eines. Öffnest du ein Spiel, beginnt sein Lied,
+danach geht es zufällig weiter. Umschalten auf die ruhigere „Weltreise“ geht im Player.
 Musik und Gesang sind **mit KI erzeugt** ([Suno](https://suno.com/)), die Texte stammen von Claude.
-*Old Radio: twelve new songs in the sound of the 1930s to 50s, one for each game. Music and vocals were generated with AI (Suno), lyrics by Claude.*
+*Old Radio, the default music: twelve new songs in the sound of the 1930s to 50s, one for each game. Opening a game starts its song. Music and vocals were generated with AI (Suno), lyrics by Claude.*
 
 | Lied | Spiel | Lied | Spiel |
 |---|---|---|---|
