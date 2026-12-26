@@ -3,6 +3,14 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
+## Unveröffentlicht
+
+- **Musikplayer:** Hinter dem Lautsprecher gibt es eine Liste aller Stücke. Antippen spielt eines sofort, das Häkchen bestimmt, ob es in der
+  Zufallsfolge vorkommt.
+- Die Musik läuft jetzt in zufälliger Reihenfolge. Jedes Stück kommt einmal dran, bevor sich eines wiederholt.
+
+*English:* a music player behind the speaker button – tap a piece to play it, untick it to leave it out. Music now plays in random order.
+
 ## 0.3.0
 
 Kurzweil bekommt Musik und richtige Klänge, dazu ein neues Spiel.

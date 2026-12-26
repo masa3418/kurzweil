@@ -52,7 +52,7 @@ Musik soll im Hintergrund bleiben: gleichmäßig, ohne Gesang, 90 bis 240 Sekund
 1. Mit `tools/musik.py` erzeugen, zur Schleife schneiden und **anhören** – vor allem den Übergang.
 2. `python3 tools/musik.py einbauen …` legt `musik/<id>.js` an. Die Datei trägt sich mit `id` (= Dateiname), deutschem und englischem Namen,
    Schleifengrenzen und Ton in `KURZWEIL_MUSIK` ein, genau wie `js/musik.js`.
-3. Die Datei in `FILES` (`js/sfx.js`) anhängen – ein Test prüft das. Mehr ist nicht nötig: Die Webseite lädt sie bei Bedarf, `tools/pack.js`
+3. Die Datei mit beiden Namen in `FILES` (`js/sfx.js`) anhängen – ein Test prüft das. Mehr ist nicht nötig: Die Webseite lädt sie bei Bedarf, `tools/pack.js`
    nimmt sie ins Musikpaket auf.
 
 ## Releases

@@ -31,7 +31,7 @@ const PACK = extra.length ? 'kurzweil-musik.paket' : '';
 if (PACK) fs.writeFileSync(path.join(dist, PACK), extra.map(f => read('musik/' + f)).join('\n'));
 function offlineMusic(code) {
   const swap = (find, put) => { if (!find.test(code)) throw new Error('js/sfx.js: ' + find + ' nicht gefunden'); code = code.replace(find, put); };
-  swap(/const FILES = \[[^\]]*\];/, "const FILES = ['js/musik.js'];");
+  swap(/const FILES = \{\s*('js\/musik\.js': \[[^\]]*\]),[^}]*\};/, 'const FILES = { $1 };');
   swap(/const PACK = '';/, `const PACK = '${PACK}';`);
   return code;
 }

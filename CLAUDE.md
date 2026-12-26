@@ -51,7 +51,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   der Kopfzeile (`#audio`, `updateAudio` in `app.js`).
 - **Musik:** `js/musik.js` ist der Standard („Leises Trio“, Geschmack des Nutzers: leiser, beschwingter Kammerjazz im Hintergrund), absichtlich
   nicht in `index.html` und `CORE`: Sie wird erst beim Einschalten geladen, `pack.js` bettet sie in die Offline-Datei ein. Weitere Stücke
-  liegen in `musik/` und stehen in `FILES` (`sfx.js`); die Webseite lädt sie einzeln, `pack.js` macht daraus `kurzweil-musik.paket`. Ist ein
+  liegen in `musik/` und stehen in `FILES` (`sfx.js`); die Webseite lädt sie einzeln, in Zufallsfolge (`draw`; gespeichert sind nur
+  die abgewählten Stücke), `pack.js` macht daraus `kurzweil-musik.paket`. Ist ein
   Stück nicht erreichbar, springt der Standard ein. Aufbau der Dateien: CONTRIBUTING.md; das Format beibehalten, damit neue Pakete auch mit
   älteren Offline-Fassungen laufen.
 - **Stücke tauschen:** Die zwölf Zusatzstücke sind nach Messwerten gewählt, der Nutzer hat sie noch nicht alle angehört. Zu jedem gibt es sechs
