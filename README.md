@@ -18,8 +18,8 @@ no ads, no external libraries. The games are available in English: use the langu
 
 - **Online:** https://masa3418.github.io/kurzweil/
 - **Offline:** Unter [Releases](https://github.com/masa3418/kurzweil/releases/latest) die Datei `kurzweil-offline.html`
-  herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei; einschalten lässt sie sich über
-  den Lautsprecher oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`, zwölf Lieder mit Gesang in `kurzweil-radio.paket`: ebenfalls herunterladen
+  herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei; ausschalten lässt sie sich über den Lautsprecher
+  oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`, zwölf Lieder mit Gesang in `kurzweil-radio.paket`: ebenfalls herunterladen
   und in denselben Ordner legen.
 - **Aus dem Quelltext:** Repository herunterladen und `index.html` doppelklicken.
 
@@ -41,7 +41,7 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Lichtermeer** | Kurz (etwa 15 min), Lang (etwa 40 min) | Aufbauspiel in drei Abschnitten: von der handgezogenen Kerze über das erleuchtete Land bis zum Sternenhimmel. Ein Hinweis nennt immer den nächsten Schritt. Begebenheiten machen jede Partie anders, Sternbilder sammelst du dauerhaft im Sternenatlas |
 
 Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
-Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und auf Wunsch Musik (Lautsprecher oben rechts), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
+Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Musik und Töne (abschaltbar über den Lautsprecher oben rechts), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
 
 ## Mehr Spiele
 
@@ -55,7 +55,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und a
 | `index.html` | Seite, Stile, Symbole |
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge und Musik (Web Audio) |
-| `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst beim Einschalten |
+| `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst mit der ersten Eingabe |
 | `musik/` | Zwölf weitere Musikstücke; online lädt jedes erst, wenn es an der Reihe ist, für die Offline-Fassung werden sie zum Musikpaket |
 | `radio/` | Zwölf Lieder mit Gesang für die Liste „Altes Radio“, mit [eigener Lizenz](radio/LIZENZ.md) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |

@@ -63,7 +63,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   gefiel dem Nutzer nicht). Melodien am Partieende warten auf laute Klänge davor (`LINGER`). Bedient wird alles über den Knopf in
   der Kopfzeile (`#audio`, `updateAudio` in `app.js`).
 - **Musik:** `js/musik.js` ist der Ersatz, wenn nichts anderes da ist („Leises Trio“, Geschmack des Nutzers: leiser, beschwingter Kammerjazz im Hintergrund), absichtlich
-  nicht in `index.html` und `CORE`: Sie wird erst beim Einschalten geladen, `pack.js` bettet sie in die Offline-Datei ein. Weitere Stücke
+  nicht in `index.html` und `CORE`: Musik wird erst mit der ersten Eingabe geladen (sie ist von Anfang an ein, Wunsch des Nutzers; Browser erlauben Ton erst dann), `pack.js` bettet sie in die Offline-Datei ein. Weitere Stücke
   liegen in `musik/` und stehen in `FILES` (`sfx.js`); die Webseite lädt sie einzeln, in Zufallsfolge (`draw`; gespeichert sind nur
   die abgewählten Stücke), `pack.js` macht daraus `kurzweil-musik.paket`. Am Rechner läuft sie
   im Hintergrund weiter (Wunsch des Nutzers), am Handy nicht; Töne schweigen dort immer. Ist ein

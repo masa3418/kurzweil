@@ -1,7 +1,7 @@
 'use strict';
 // ---------------------------------------------------------------------------
 // Klänge und Musik (Web Audio). Kurze Klicks entstehen hier im Code, größere Klänge sind Aufnahmen aus toene.js.
-// Die Musik ist anfangs aus und wird erst beim Einschalten geladen. Bedient wird beides über den Knopf in der Kopfzeile (app.js).
+// Die Musik ist von Anfang an eingeschaltet und wird erst mit der ersten Eingabe geladen. Bedient wird beides über den Knopf in der Kopfzeile (app.js).
 // ---------------------------------------------------------------------------
 const Sfx = (() => {
   // je Ton: [Frequenz, Beginn, Dauer, Lautstärke, Wellenform, Endfrequenz]
@@ -83,7 +83,7 @@ const Sfx = (() => {
   const level = (key, dflt) => { const v = Store.get(key); return isInt(v, 0, 100) ? v : dflt; };
   const vol = { ton: level('ton-laut', 70), musik: level('musik-laut', 70) };
   let ctx = null, soundOut = null, musicOut = null;
-  let on = Store.get('ton', true) !== false, musicOn = Store.get('musik', false) === true;
+  let on = Store.get('ton', true) !== false, musicOn = Store.get('musik', !(navigator.connection && navigator.connection.saveData)) === true;     // an, außer im Datensparmodus
   let song = null, songGain = null, wish = 0, starting = false, nextTimer = 0, current = null, changed = () => {};
   const buffers = {};
   // Melodien am Ende einer Partie warten, bis der Klang davor im Wesentlichen vorbei ist (Sekunden)
@@ -227,8 +227,14 @@ const Sfx = (() => {
     const g = songGain.gain, t = ctx.currentTime;
     g.cancelScheduledValues(t); g.setTargetAtTime(MUSIC_VOLUME * .2, t, .15); g.setTargetAtTime(MUSIC_VOLUME, t + sec * .85, .6);
   }
-  // War die Musik beim letzten Mal an, beginnt sie mit der ersten Eingabe
-  for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (musicOn && !song && !starting) startMusic(); }, { capture: true });
+  // Browser erlauben Ton erst nach einer Eingabe: Mit der ersten beginnt die Musik. Einen Wimpernschlag später, denn öffnet sie ein Spiel,
+  // soll gleich dessen Lied kommen. Der Ton selbst muss noch während der Eingabe geweckt werden (Safari).
+  let fresh = true;
+  for (const n of ['pointerup', 'click', 'keydown']) addEventListener(n, () => {
+    if (!musicOn) return;
+    try { wake(); } catch (e) { return; }
+    if (!song && !starting) setTimeout(() => { fresh = false; if (!song && !starting) startMusic(); }, 80);
+  }, { capture: true });
   // Fenster verdeckt, minimiert oder anderer Tab: Am Rechner spielt die Musik weiter, am Handy ist Ruhe (sonst spielt sie in der Tasche)
   const desk = matchMedia('(hover: hover) and (pointer: fine)');
   document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden && !(musicOn && desk.matches)) ctx.suspend(); else ctx.resume(); } });
@@ -243,7 +249,7 @@ const Sfx = (() => {
     get music() { return musicOn; }, set music(v) { musicOn = !!v; Store.set('musik', musicOn); if (musicOn) startMusic(); else stopMusic(); changed(); },
     get volume() { return vol.ton; }, set volume(v) { setVolume('ton', v); },
     get musicVolume() { return vol.musik; }, set musicVolume(v) { setVolume('musik', v); },
-    get playing() { return !!song; }, get loading() { return musicOn && starting; },
+    get playing() { return !!song; }, get loading() { return musicOn && (starting || fresh); },
     get title() { return song ? nameOf(current.id) : ''; },
     // Für die Liste: alle Stücke; pick spielt eines sofort, choose nimmt es in die Zufallsfolge auf oder heraus (mindestens eines bleibt)
     get pieces() { const a = active(); return here().map(id => ({ id, name: nameOf(id), on: a.includes(id), last: a.length === 1 && a[0] === id, playing: !!song && current.id === id })); },
