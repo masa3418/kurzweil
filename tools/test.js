@@ -545,15 +545,31 @@ test('Dateien: Skripte stehen in index.html und in sw.js (CORE)', () => {
 
 test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
   const sfx = read('js/sfx.js'), part = name => sfx.split(`const ${name} = {`)[1].split('};')[0];
-  const known = new Set([...part('SOUNDS').matchAll(/^\s+(\w+):/gm), ...part('SAMPLES').matchAll(/(\w+): \[/g)].map(m => m[1]));
+  const known = new Set([...part('SOUNDS').matchAll(/^\s+(\w+):/gm), ...part('SAMPLES').matchAll(/(\w+):\s+\[/g)].map(m => m[1]));
   const code = fs.readdirSync(path.join(root, 'js')).filter(f => !/^(toene|musik|woerter|sfx)/.test(f)).map(f => read('js/' + f)).join('\n');
   const used = [...code.matchAll(/(?:api\.sound|Sfx\.play)\(([^;\n]*?)\);/g)].flatMap(m => [...m[1].matchAll(/'([a-z]+)'/g)].map(k => k[1])).filter(k => !['wasser', 'paar'].includes(k));
   ok(used.length > 30, 'Aufrufe gefunden');
   eq([...new Set(used.filter(k => !known.has(k)))], [], 'unbekannte Töne');
-  const { TOENE, MUSIK } = vm.runInNewContext(read('js/toene.js') + read('js/musik.js') + ';({ TOENE, MUSIK })');
-  for (const [name, data] of [...Object.entries(TOENE), ['musik', MUSIK.data]]) { const b = Buffer.from(data, 'base64'); ok(b.length > 1500 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); }
+  const TOENE = vm.runInNewContext(read('js/toene.js') + ';TOENE');
+  const mp3 = (name, data) => { const b = Buffer.from(data, 'base64'); ok(b.length > 1500 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); };
+  for (const [name, data] of Object.entries(TOENE)) mp3(name, data);
   for (const m of part('SAMPLES').matchAll(/'([\w-]+)'/g)) ok(TOENE[m[1]], 'Aufnahme ' + m[1]);
-  ok(MUSIK.end - MUSIK.start > 20, 'Schleife');
+  ok(read('js/toene.js').length < 300 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
+});
+
+test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {
+  const list = read('js/sfx.js').match(/const FILES = \[([^\]]*)\]/)[1].match(/'[^']+'/g).map(f => f.slice(1, -1)), dir = path.join(root, 'musik');
+  const files = ['js/musik.js', ...(fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.js')).map(f => 'musik/' + f) : [])];
+  eq(list[0], 'js/musik.js', 'Standard zuerst');
+  eq(list.slice().sort(), files.sort(), 'FILES in sfx.js');
+  for (const f of files) {
+    const box = vm.createContext({}), id = f.replace(/^.*\//, '').replace(/\.js$/, '');
+    vm.runInContext(read(f), box);
+    const [p, more] = box.KURZWEIL_MUSIK, b = Buffer.from(p.data, 'base64');
+    ok(!more && p.id === id && p.name.de && p.name.en, 'id und Namen: ' + f);
+    ok(p.start >= .1 && p.end - p.start >= 60 && p.end - p.start <= 300, 'Schleife: ' + f);
+    ok((b.subarray(0, 3).toString() === 'ID3' || b[0] === 255) && b.length < 1.5e6, 'MP3, höchstens 1,5 MB: ' + f);
+  }
 });
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

@@ -63,6 +63,7 @@ const Schatz = (() => {
     let dir = plan.dir;
     if (plan.way) { const to = plan.way.shift(); dir = DIR_NAMES.find(d => R.neighbor(S, S.at, d) === to); if (!plan.way.length) plan.last = true; }
     else if (plan.hold && finger) { dir = aim() || null; if (dir) plan.dir = dir; else return; }     // Finger liegt auf dem Männchen: warten
+    const hit = dir ? S.cells[R.neighbor(S, S.at, dir)] : 0;        // Material vor dem Schlag
     const fresh = S.status === 'neu', was = S.at, r = dir ? R.act(S, dir) : null;
     if (!r) { plan = null; return; }
     if (fresh && S.status !== 'neu') api.started();
@@ -71,8 +72,8 @@ const Schatz = (() => {
     if (r.what === 'schritt') { from = was; moveAt = now; next = now + STEP_MS; }
     else { hitAt = now; next = now + HIT_MS; from = S.at; }
     const at = S.at === R.tent(S);
-    if (r.find) { fx.push({ i: R.neighbor(S, S.at, dir), text: '+' + R.VALUE[r.find], at: now }); api.sound(r.find === R.TRUHE ? 'ziel' : 'fund'); }
-    else if (r.what !== 'schritt') api.sound('hacke');
+    if (r.find) { fx.push({ i: R.neighbor(S, S.at, dir), text: '+' + R.VALUE[r.find], at: now }); api.sound(r.find === R.TRUHE ? 'truhe' : 'fund'); }
+    else if (r.what !== 'schritt') api.sound(hit === R.ERDE ? 'graben' : 'hacke');
     if (r.what === 'schritt' && at) { warned = false; api.sound('ablegen'); }
     if (r.find === R.TRUHE && !over()) api.toast(tt(`Truhe ${S.chests} von ${R.CHESTS} gefunden!`, `Chest ${S.chests} of ${R.CHESTS} found!`));
     // fertig: Weg zu Ende, oder in das freigelegte Feld getreten und niemand hält mehr gedrückt
@@ -87,7 +88,7 @@ const Schatz = (() => {
       plan = finger = null;
       const text = tt(`${S.points} Punkte · Tag ${S.day}`, `${S.points} points · day ${S.day}`);
       if (S.status === 'gewonnen') api.finished(tt('Alle drei Truhen gefunden!', 'You found all three chests!'), text, true);
-      else { api.sound('falsch'); api.finished(tt('Deine Kraft ist aufgebraucht.', 'You ran out of strength.'), text); }
+      else api.finished(tt('Deine Kraft ist aufgebraucht.', 'You ran out of strength.'), text);
     } else if (!plan || r.find || at) api.save();
   }
   function buy(what) {

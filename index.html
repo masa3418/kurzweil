@@ -109,6 +109,15 @@
   #toast { top: 7px; pointer-events: none; border-color: var(--accent); padding: 9px 16px; z-index: 310; font-size: 15px; max-width: min(460px, calc(100vw - 24px)); }
   @keyframes rise { from { opacity: 0; transform: translate(-50%, 14px); } }
 
+  /* ---------------------------------------------------------------- Musik und Töne */
+  #audio { position: fixed; z-index: 320; right: max(12px, env(safe-area-inset-right)); top: 62px; width: min(300px, calc(100vw - 24px)); padding: 14px 16px 16px; display: grid; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.3); }
+  #audio .ar { display: flex; align-items: center; gap: 12px; } #audio .ar:nth-of-type(2) { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+  #audio .an { flex: 1; min-width: 0; line-height: 1.25; } #audio small { display: block; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #audio button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border-radius: 50%; }
+  #audio input { width: 100%; height: 28px; margin: 0; accent-color: var(--accent); } #audio input.off { opacity: .45; }
+  #audio p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); } #audio a { color: inherit; }
+  #bAudio[aria-expanded=true] { border-color: var(--accent); } #bAudio.live { color: var(--accent); }
+
   /* ---------------------------------------------------------------- Dialoge */
   dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); padding: 22px; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 20px 60px rgba(0,0,0,.4); }
   dialog::backdrop { background: rgba(8,16,20,.55); }
@@ -333,6 +342,9 @@
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
   <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 6h11v12H9l-5.5-6zM12 9.5l5 5M17 9.5l-5 5"/></symbol>
   <symbol id="i-end" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5zM18 5.5v13"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 4 3 20h18zM12 11l-4 9M12 11l4 9"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
@@ -355,6 +367,7 @@
   <h1 id="gameTitle" hidden></h1>
   <span class="space"></span>
   <button id="bHelp" class="round" hidden aria-label="Spielregeln" data-en-aria-label="How to play"><svg class="ic"><use href="#i-help"/></svg><span class="lbl" data-en="How to play">Spielregeln</span></button>
+  <button id="bAudio" class="round" aria-expanded="false" aria-controls="audio" aria-label="Musik und Töne" data-en-aria-label="Music and sounds"><svg class="ic"><use href="#i-sound"/></svg></button>
   <button id="bLang" class="round"></button>
   <button id="bSet" class="round" aria-label="Einstellungen" data-en-aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
 </header>
@@ -379,6 +392,15 @@
   <div id="bar"></div>
   <div id="stage"></div>
 </main>
+
+<!-- Musik und Töne: klappt unter dem Knopf in der Kopfzeile auf -->
+<div id="audio" role="group" aria-label="Musik und Töne" data-en-aria-label="Music and sounds" hidden>
+  <div class="ar"><button id="aPlay"><svg class="ic"><use href="#i-play"/></svg></button><div class="an"><b data-en="Music">Musik</b><small id="aTitle" aria-live="polite"></small></div><button id="aNext" aria-label="Nächstes Stück" data-en-aria-label="Next piece" hidden><svg class="ic"><use href="#i-next"/></svg></button></div>
+  <input type="range" id="aMusic" min="0" max="100" step="5" aria-label="Lautstärke der Musik" data-en-aria-label="Music volume">
+  <div class="ar"><button id="aSound"><svg class="ic"><use href="#i-sound"/></svg></button><div class="an"><b data-en="Sounds">Töne</b><small id="aState"></small></div></div>
+  <input type="range" id="aVolume" min="0" max="100" step="5" aria-label="Lautstärke der Töne" data-en-aria-label="Sound volume">
+  <p id="aHint" hidden></p>
+</div>
 
 <div id="result" hidden role="status"></div>
 <div id="toast" hidden role="status"></div>

@@ -28,7 +28,7 @@ node tools/test.js
 - **Keine Abhängigkeiten, kein Build-Schritt.** Reines HTML, CSS und JavaScript mit klassischen `<script>`-Tags, damit alles per
   Doppelklick auf `index.html` läuft.
 - **Keine Bilddateien, keine losen Audiodateien.** Grafik entsteht im Code, ebenso kurze Klicks. Aufnahmen stehen als Base64-Text in
-  `js/toene.js` (sparsam, zusammen höchstens etwa 250 kB), Musik in `js/musik.js`. Herkunft und Rechte im README angeben.
+  `js/toene.js` (sparsam, zusammen höchstens etwa 300 kB), Musik in `js/musik.js` und `musik/`. Herkunft und Rechte im README angeben.
 - **Zweisprachig:** jeden sichtbaren Text als `tt('deutsch', 'english')` bzw. mit `data-en="…"` in `index.html`.
 - **Regeln und Oberfläche getrennt:** Regeln in `js/<spiel>-regeln.js`, ohne Zugriff auf die Seite und mit Tests in `tools/test.js`.
 - **Eigenständig:** Spielideen sind frei, aber keine Namen, Grafiken oder Klänge anderer Programme übernehmen.
@@ -44,6 +44,16 @@ node tools/test.js
 5. README und CHANGELOG ergänzen.
 
 Übersicht, Speichern, Uhr, Statistik, Stufenwahl und Ergebnisfenster kommen vom Rahmen.
+
+## Ein Musikstück hinzufügen
+
+Musik soll im Hintergrund bleiben: gleichmäßig, ohne Gesang, 90 bis 240 Sekunden lang und nahtlos wiederholbar.
+
+1. Mit `tools/musik.py` erzeugen, zur Schleife schneiden und **anhören** – vor allem den Übergang.
+2. `python3 tools/musik.py einbauen …` legt `musik/<id>.js` an. Die Datei trägt sich mit `id` (= Dateiname), deutschem und englischem Namen,
+   Schleifengrenzen und Ton in `KURZWEIL_MUSIK` ein, genau wie `js/musik.js`.
+3. Die Datei in `FILES` (`js/sfx.js`) anhängen – ein Test prüft das. Mehr ist nicht nötig: Die Webseite lädt sie bei Bedarf, `tools/pack.js`
+   nimmt sie ins Musikpaket auf.
 
 ## Releases
 

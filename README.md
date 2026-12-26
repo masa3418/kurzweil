@@ -18,7 +18,8 @@ no ads, no external libraries. The games are available in English: use the langu
 
 - **Online:** https://masa3418.github.io/kurzweil/
 - **Offline:** Unter [Releases](https://github.com/masa3418/kurzweil/releases/latest) die Datei `kurzweil-offline.html`
-  herunterladen und doppelklicken.
+  herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei; einschalten lässt sie sich über
+  den Lautsprecher oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`: ebenfalls herunterladen und in denselben Ordner legen.
 - **Aus dem Quelltext:** Repository herunterladen und `index.html` doppelklicken.
 
 ## Die Spiele
@@ -39,7 +40,7 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Lichtermeer** | Kurz (etwa 15 min), Lang (etwa 40 min) | Aufbauspiel in drei Abschnitten: von der handgezogenen Kerze über das erleuchtete Land bis zum Sternenhimmel |
 
 Für alle gilt: Die Partie wird laufend gespeichert, die Uhr läuft nur, solange du spielst, und je Stufe gibt es eine Statistik mit
-Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und auf Wunsch Musik (unter **Einstellungen**), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
+Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und auf Wunsch Musik (Lautsprecher oben rechts), Deutsch und Englisch, bedienbar mit Maus, Finger und Tastatur.
 
 ## Mehr Spiele
 
@@ -53,7 +54,8 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und a
 | `index.html` | Seite, Stile, Symbole |
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge und Musik (Web Audio) |
-| `js/toene.js`, `js/musik.js` | Aufnahmen und Hintergrundmusik als Text eingebettet; die Musik lädt erst beim Einschalten |
+| `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst beim Einschalten |
+| `musik/` | Zwölf weitere Musikstücke; online lädt jedes erst, wenn es an der Reihe ist, für die Offline-Fassung werden sie zum Musikpaket |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
 | `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/schiffe.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
@@ -61,15 +63,33 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Töne und a
 | `manifest.webmanifest`, `sw.js` | Installierbare App für die Online-Fassung |
 | `tools/serve.js` | Lokaler Webserver nur für die Entwicklung (`node tools/serve.js .`) |
 | `tools/test.js` | Automatische Regeltests (`node tools/test.js`) |
+| `tools/musik.py` | Erzeugt Musikstücke und schneidet sie zur Schleife (nur Entwicklung) |
 | `tools/pack.js` | Verpackt die Offline-Fassung für einen Release (läuft automatisch auf GitHub) |
 
 Wie ein weiteres Spiel dazukommt, steht in [CONTRIBUTING.md](CONTRIBUTING.md#ein-neues-spiel-hinzufügen).
 
 ## Klänge und Musik
 
-Kartenklänge, Explosion, Platschen, Siegmelodie und Hintergrundmusik sind **mit KI erzeugt** (Stable Audio 3.0 von
+Kartenklänge, Explosion, Treffer, Platschen, Graben, Truhe, Biss, die Melodien am Partieende und die Hintergrundmusik sind **mit KI erzeugt** (Stable Audio 3.0 von
 [Stability AI](https://stability.ai/)) und danach zugeschnitten. Alle übrigen Töne entstehen im Programm.
-*The card sounds, explosion, splash, victory jingle and background music were generated with AI (Stable Audio 3.0).*
+*The card, explosion, hit, splash, digging, chest and bite sounds, the closing jingles and the background music were generated with AI (Stable Audio 3.0).*
+
+Zum Standardstück „Leises Trio“ kommen zwölf weitere, an Musik aus aller Welt angelehnt. Sie wechseln von selbst, der Knopf neben dem Titel springt weiter:
+
+| Stück | Stil |
+|---|---|
+| Nachmittag in Rio | Bossa nova (Brasilien) |
+| Kleine Gasse | Jazzwalzer mit zwei Gitarren (Frankreich) |
+| Regen über Galway | Folk mit Gitarre und Harfe (Irland) |
+| Uhrwerk | Verspielte Kammermusik mit Marimba |
+| Am Niger | Kora und Kalebasse (Mali) |
+| Hof mit Brunnen | Kammerjazz mit Oud (Naher Osten) |
+| Monsungarten | Kammerjazz mit Santur und Tabla (Indien) |
+| Kies und Ahorn | Koto mit Klavier und Vibrafon (Japan) |
+| Seide und Bambus | Zupfinstrumente und leise Bambusflöte (Jiangnan, China) |
+| Abend in Accra | Highlife (Ghana) |
+| Auf der Veranda | Ragtime-Gitarre (USA) |
+| Nachtlicht | Lo-Fi mit Klavier und Gitarre |
 
 ## Datenschutz
 

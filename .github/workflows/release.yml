@@ -31,6 +31,7 @@ jobs:
         run: >
           gh release create "$GITHUB_REF_NAME"
           dist/kurzweil-offline.html
+          $(ls dist/*.paket 2>/dev/null)
           --title "Kurzweil ${GITHUB_REF_NAME#v}"
           --notes-file dist/NOTES.md
           --verify-tag
