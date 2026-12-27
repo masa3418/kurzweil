@@ -3,7 +3,9 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
-## Unveröffentlicht
+## 0.7.0
+
+Zurücklehnen und zuhören: Die Spiele spielen sich jetzt auch von selbst.
 
 - **Musikkino:** ein Player für alle, die nur Musik hören möchten, mit Zufallsfolge, Pause, Spulen, Vor und Zurück, Lautstärke und Vollbild. Auf der
   Leinwand spielt sich dazu das Spiel zum Lied von selbst, jedes Mal neu und mit kleinen Untertiteln. Eigene Partien und Rekorde bleiben unberührt.
