@@ -108,16 +108,16 @@ const Gitter = (() => {
     if (r !== 'ok') { render(); return; }
     if (fresh) api.started();
     if (over()) { slot = -1; render(); api.won(); return; }
-    api.sound('ablegen'); api.save(); render();
+    api.sound('steine'); api.save(); render();
   }
-  function remove() { if (R.take(S, slot)) { api.sound('schieben'); api.save(); render(); } }
+  function remove() { if (R.take(S, slot)) { api.sound('gleiten'); api.save(); render(); } }
   function showHint() {
     const fresh = S.status === 'neu', n = R.hint(S, slot);
     if (n < 0) return;
     if (fresh) api.started();
     slot = n; word = '';
     if (over()) { slot = -1; render(); api.won(); return; }
-    api.sound('ablegen'); api.save(); render();
+    api.sound('steine'); api.save(); render();
     api.toast(tt(`${S.place[n]} gehört hierhin.`, `${S.place[n]} goes here.`));
   }
   function key(e) {

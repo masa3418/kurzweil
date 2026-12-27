@@ -88,10 +88,10 @@ const Sudoku = (() => {
   function enter(d, asNote) {
     const fresh = S.status === 'neu', had = S.val[sel];
     if (!(asNote ? R.note(S, sel, d) : R.place(S, sel, d))) return;
-    changed(fresh, asNote ? 'notiz' : had !== d && R.conflicts(S.val).has(sel) ? 'falsch' : 'klick');
+    changed(fresh, asNote ? 'notiz' : had !== d && R.conflicts(S.val).has(sel) ? 'falsch' : 'strich');
     if (S.status === 'laeuft' && !asNote && !S.val.includes(0)) api.toast(tt('Alles ausgefüllt, aber etwas stimmt noch nicht. „Tipp“ zeigt dir, wo.', "Everything is filled in, but something isn't right yet. “Hint” shows you where."));
   }
-  function erase() { if (R.erase(S, sel)) changed(false, 'notiz'); }
+  function erase() { if (R.erase(S, sel)) changed(false, 'radieren'); }
   function undo() { if (R.undo(S)) changed(false, 'notiz'); }
   function showHint() {
     const h = R.hint(S);

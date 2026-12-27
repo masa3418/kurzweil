@@ -112,7 +112,7 @@ const Solitaer = (() => {
     after(to.p === 'f' ? 'ablegen' : 'karte', fresh);
     return true;
   }
-  function drawCard() { const fresh = S.status === 'neu'; if (!finishing && R.draw(S)) after('karte', fresh); }
+  function drawCard() { const fresh = S.status === 'neu', turn = !S.stock.length; if (!finishing && R.draw(S)) after(turn ? 'mischen' : 'karte', fresh); }
   function undo() { if (!finishing && R.undo(S)) { api.sound('karte'); clearTip(); layout(); api.save(); } }
   function finish() {
     if (finishing || !R.canFinish(S)) return;

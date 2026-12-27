@@ -64,7 +64,7 @@ const Schlange = (() => {
     if (what === 'frisst') { api.sound('happs'); api.save(); info(); }
     if (what !== 'ende') return;
     run = false; tail = -1;
-    draw(1); info();
+    draw(1); info(); if (S.status !== 'gewonnen') api.sound('bums');
     api.finished(S.status === 'gewonnen' ? tt('Das ganze Feld ist voll!', 'You filled the whole board!') : tt('Angestoßen!', 'You crashed!'), tt(`${S.points} gefressen`, `${S.points} eaten`), S.status === 'gewonnen');
   }
   function turn(dir) {

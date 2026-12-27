@@ -56,7 +56,7 @@ const Minen = (() => {
     render();
     if (S.status === 'verloren') { api.sound('boom'); api.lost(tt('Das war eine Mine.', 'That was a mine.'), true); }
     else if (S.status === 'gewonnen') api.won();
-    else { api.sound(n > 3 ? 'flaeche' : 'klick'); api.save(); }
+    else { api.sound(n > 3 ? 'flaeche' : 'feld'); api.save(); }
   }
   function flag(i) {
     if (!R.toggleFlag(S, i)) return false;

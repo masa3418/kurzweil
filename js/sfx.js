@@ -7,8 +7,6 @@ const Sfx = (() => {
   // je Ton: [Frequenz, Beginn, Dauer, Lautstärke, Wellenform, Endfrequenz]
   const SOUNDS = {
     klick:    [[520, 0, .05, .10, 'triangle']],
-    flaeche:  [[420, 0, .06, .10, 'triangle'], [630, .05, .08, .08, 'triangle']],
-    fahne:    [[300, 0, .05, .12, 'square', 420]],
     schieben: [[240, 0, .05, .14, 'triangle', 150]],
     ablegen:  [[523, 0, .07, .10, 'triangle'], [784, .06, .1, .09, 'triangle']],
     fund:     [[660, 0, .06, .1, 'triangle'], [990, .05, .12, .1, 'triangle']],
@@ -39,6 +37,28 @@ const Sfx = (() => {
     graben:   [.45, 'graben-a', 'graben-b', 'graben-c'],
     truhe:    [.5, 'truhe'],
     happs:    [.4, 'biss'],
+    feld:     [.28, 'feld-a', 'feld-b', 'feld-c'],
+    flaeche:  [.4, 'flaeche'],
+    fahne:    [.3, 'fahne-a', 'fahne-b'],
+    mischen:  [.22, 'mischen'],
+    strich:   [.24, 'strich-a', 'strich-b', 'strich-c'],
+    radieren: [.25, 'radieren'],
+    gleiten:  [.2, 'gleiten-a', 'gleiten-b'],
+    klack:    [.34, 'klack-a', 'klack-b', 'klack-c'],
+    glocke:   [.3, 'glocke'],
+    bums:     [.22, 'bums'],
+    stecken:  [.24, 'stecken-a', 'stecken-b', 'stecken-c'],
+    steine:   [.28, 'steine-a', 'steine-b', 'steine-c'],
+    wachs:    [.26, 'wachs-a', 'wachs-b', 'wachs-c'],
+    maschine: [.25, 'maschine'],
+    schalter: [.45, 'schalter'],
+    wind:     [.2, 'wind'],
+    sturm:    [.45, 'sturm'],
+    muenzen:  [.4, 'muenzen'],
+    klopfen:  [.22, 'klopfen'],
+    stern:    [.26, 'stern'],
+    schnuppe: [.25, 'schnuppe'],
+    schatten: [.2, 'schatten'],
     wuerfel:  [.5, 'wurf-a', 'wurf-b', 'wurf-c'],
     stift:    [.32, 'stift'],
     pinsel:   [.2, 'pinsel-a', 'pinsel-b', 'pinsel-c'],
@@ -100,8 +120,8 @@ const Sfx = (() => {
   let song = null, songGain = null, wish = 0, starting = false, nextTimer = 0, current = null, changed = () => {};
   const buffers = {};
   // Melodien am Ende einer Partie warten, bis der Klang davor im Wesentlichen vorbei ist (Sekunden)
-  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5, stift: .4, pinsel: .15, rums: .8 };
-  const VARY = ['hacke', 'bruch', 'graben', 'pinsel', 'vorbei'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
+  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5, stift: .4, pinsel: .15, rums: .8, bums: .35, feld: .2, flaeche: .35, strich: .15, steine: .2, stern: .6 };
+  const VARY = ['hacke', 'bruch', 'graben', 'pinsel', 'vorbei', 'feld', 'strich', 'gleiten', 'klack', 'wachs'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
   let clear = 0;
   const lastOf = {};
 
@@ -119,6 +139,7 @@ const Sfx = (() => {
 
   function play(name) {
     if (!on || document.hidden) return;         // im Hintergrund höchstens Musik, keine Töne
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;      // vor der ersten Eingabe stumm, sonst käme der Ton verspätet nach
     try {
       wake();
       const wait = MELODY.includes(name) ? Math.max(0, clear - ctx.currentTime) : 0;

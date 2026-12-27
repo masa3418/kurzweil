@@ -81,7 +81,7 @@ const Farbcode = (() => {
 
   function choose(c) {
     if (!R.put(S, sel, c)) return;
-    api.sound('klick');
+    api.sound('stecken');
     const next = S.draft.indexOf(-1);
     if (next >= 0) sel = next;
     render(); api.save();

@@ -79,7 +79,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Angezeigte Raten gelten je echter Sekunde (`per`). `tick` rechnet beliebig lange Zeitsprünge (Hintergrund, Abwesenheit bis 30 min). Werte zum Abstimmen stehen oben in
   `licht-regeln.js`; der Test spielt beide Längen durch und prüft die Dauer (kurz 8–18, lang 25–48 Minuten).
 - **Knöpfe der Leiste** (`api.tools`) baut der Rahmen nur neu, wenn sich etwas ändert – sonst ginge ein Klick während des Spiels verloren.
-- **Klänge:** Kurze Klicks erzeugt `sfx.js` selbst (`SOUNDS`), Aufnahmen (`SAMPLES`) stehen in `toene.js`. `karte` nur für echte Spielkarten,
+- **Klänge:** Kurze Klicks erzeugt `sfx.js` selbst (`SOUNDS`), Aufnahmen (`SAMPLES`) stehen in `toene.js`. Sie passen zum Material (Papier, Holz, Erde, Wachs), sind dumpf statt hell und umso
+  leiser, je öfter man sie hört. Vor der ersten Eingabe bleibt `play` stumm. `karte` nur für echte Spielkarten,
   sonst `schieben`; im Schatzgräber `graben` für Erde, `hacke` für Schläge auf Stein, `bruch`, wenn er nachgibt (dumpf und kurz: Der erste, helle Ton
   gefiel dem Nutzer nicht). Melodien am Partieende warten auf laute Klänge davor (`LINGER`). Bedient wird alles über den Knopf in
   der Kopfzeile (`#audio`, `updateAudio` in `app.js`).

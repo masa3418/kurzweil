@@ -168,6 +168,7 @@ const Licht = (() => {
     return [tt(`Bald möglich: ${name}`, `Coming up: ${name}`), tt(`Deine Tüftler sammeln die Ideen dafür von allein: ${have} von ${want}.`, `Your tinkerers collect the ideas for it by themselves: ${have} of ${want}.`) + (up ? tt(' Mehr Lichter locken weitere an.', ' More lights attract more of them.') : '')];
   }
   const per = n => n * R.LEVELS[S.level].speed;        // je echte Sekunde: In der kurzen Fassung läuft alles schneller
+  let gust = false, dim = false;                // Sturm im Anzug, Schatten da? Der Klang kommt nur beim ersten Mal
   let S, api, box, cv, el = {}, timer = 0, last = 0, shown = '', dots = -1, tip = null, tipAt = 0, seen = null, known = -1, news = null, sky = null, album = '', lit = 0, asked = '', sel = -1, guess = -1, land = {};
 
   // Zahlen: bis eine Million ausgeschrieben, darüber gekürzt
@@ -272,10 +273,10 @@ const Licht = (() => {
     el = {};
     box.querySelectorAll('[data-v]').forEach(e => { el[e.dataset.v] = e; });
     const on = (name, fn, sound) => { const b = box.querySelector(`[data-do=${name}]`); if (b) b.onclick = () => act(fn, sound); };
-    on('pull', () => R.pull(S) && plus()); on('wax', () => R.buyWax(S), 'schieben');
+    on('pull', () => R.pull(S) && plus(), 'wachs'); on('wax', () => R.buyWax(S), 'schieben');
     hold('less', () => R.setPrice(S, S.price - 1)); hold('more', () => R.setPrice(S, S.price + 1));
-    box.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.buy), 'ablegen'); });
-    box.querySelectorAll('[data-bulk]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.bulk, +b.dataset.n), 'ablegen'); });      // genau so viele, wie auf dem Knopf stehen
+    box.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.buy), b.dataset.buy === 'ads' ? 'ablegen' : 'maschine'); });
+    box.querySelectorAll('[data-bulk]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.bulk, +b.dataset.n), b.dataset.bulk === 'ads' ? 'ablegen' : 'maschine'); });      // genau so viele, wie auf dem Knopf stehen
     box.querySelectorAll('[data-kind]').forEach(b => { b.onclick = () => act(() => R.setKind(S, b.dataset.kind), 'schieben'); });
     on('guard', () => R.guard(S), 'ablegen');
     if (S.phase === 2) box.querySelector('[data-do=wish]').onclick = () => { if (S.map.wish) { sel = S.map.wish.place; update(); } };
@@ -351,7 +352,7 @@ const Licht = (() => {
         ask.innerHTML = `<h3>${tt('Zwei Aufträge. Welchen nimmst du an?', 'Two orders. Which one will you take?')}</h3><div class="two">${S.jobs.map(card).join('')}</div><button data-job="9">${tt('Keinen von beiden', 'Neither')}</button>`;
         ask.querySelectorAll('button').forEach(b => { b.onclick = () => act(() => R.accept(S, +b.dataset.job), 'ablegen'); });
       }
-      if (!ask.hidden) { ask.classList.remove('fresh'); void ask.offsetWidth; ask.classList.add('fresh'); }
+      if (!ask.hidden) { api.sound('klopfen'); ask.classList.remove('fresh'); void ask.offsetWidth; ask.classList.add('fresh'); }
     }
     const j = S.job, el2 = box.querySelector('.job');
     el2.hidden = !j;
@@ -367,7 +368,7 @@ const Licht = (() => {
     if (S.news) {
       const n = S.news; S.news = null;
       if ('storm' in n) {
-        api.sound(n.storm ? 'boom' : 'notiz');
+        api.sound('sturm'); if (n.storm) api.sound('falsch');
         api.toast(n.storm ? tt(`Der Sturm hat ${n.storm === 1 ? 'eine Leitung' : n.storm + ' Leitungen'} abgerissen!`, `The storm tore down ${n.storm === 1 ? 'a line' : n.storm + ' lines'}!`) : n.safe ? tt('Der Sturm ist vorbei. Alle Leitungen haben gehalten.', 'The storm has passed. All the lines held.') : tt('Der Sturm ist vorbei. Glück gehabt!', 'The storm has passed. That was lucky!'));
         return;
       }
@@ -375,11 +376,11 @@ const Licht = (() => {
       if ('faded' in n) { api.sound('falsch'); api.toast(tt('Der Schatten hat einen Stern gelöscht.', 'The shadow has put out a star.')); return; }
       if ('wish' in n) {
         const who = PLACES[S.map.places[n.wish].name];
-        api.sound(n.done ? 'ziel' : 'falsch');
+        api.sound(n.done ? 'muenzen' : 'falsch');
         api.toast(n.done ? tt(`${who} dankt dir: ${THANKS[n.what](n.n)}.`, `${who} says thank you: ${THANKS[n.what](n.n)}.`) : tt(`${who} hat zu lange gewartet. Anschließen kannst du den Ort trotzdem.`, `${who} waited too long. You can still connect it.`));
         return;
       }
-      api.sound(n.done ? 'ziel' : 'falsch');
+      api.sound(n.done ? 'muenzen' : 'falsch');
       api.toast(n.done ? tt(`Auftrag erfüllt! ${JOBS[n.who][0]} bedankt sich: ${PAY[n.what](n.n)}.`, `Order filled! ${JOBS[n.who][0]} says thank you: ${PAY[n.what](n.n)}.`) : tt('Die Frist ist um. Bezahlt wird, was du geliefert hast.', 'Time is up. You are paid for what you delivered.'));
     }
   }
@@ -420,6 +421,7 @@ const Licht = (() => {
     const say = (name, html, off, cls = '') => { const b = box.querySelector(`[data-do=${name}]`); if (land['h' + name] !== html) { land['h' + name] = html; b.innerHTML = html; } b.disabled = off; b.className = cls; return b; };
     const w = M.wish, left = w ? Math.max(0, Math.ceil((w.until - S.clock) / speed)) : 0;
     say('wish', w ? `<b>${tt(`${PLACES[M.places[w.place].name]} ${w.two ? 'möchte eine zweite Leitung' : 'bittet um Licht'}`, `${PLACES[M.places[w.place].name]} ${w.two ? 'wants a second line' : 'asks for light'}`)}</b><small>${tt(`noch ${left} s · Dank: ${THANKS[w.pay](R.thanks(S, w))}`, `${left} s left · reward: ${THANKS[w.pay](R.thanks(S, w))}`)}</small>` : `<small>${tt('Gerade bittet niemand um Licht.', 'Nobody is asking for light right now.')}</small>`, !w, w ? 'go' : '');
+    if ((M.zone >= 0) !== gust) { gust = M.zone >= 0; if (gust) api.sound('wind'); }
     const zone = M.zone >= 0, risk = zone ? R.atRisk(S).length : 0, soon = zone ? Math.max(0, Math.ceil((M.storm - S.clock) / speed)) : 0;
     say('guard', R.has(S, 'netz') ? `<small>${tt('Erdkabel: Stürme sind dir egal.', 'Underground cables: storms no longer matter.')}</small>` : !zone ? `<small>${tt('Ruhiges Wetter.', 'Calm weather.')}</small>` : M.safe ? `<b>${tt('Gesichert', 'Secured')}</b><small>${tt(`Sturm in ${soon} s`, `Storm in ${soon} s`)}</small>`
       : `<b>${tt(`Sturm in ${soon} s!`, `Storm in ${soon} s!`)}</b><small>${risk ? tt(`${risk} ${risk === 1 ? 'Leitung' : 'Leitungen'} sichern: ${coins(R.guardCost(S))}`, `Secure ${risk} ${risk === 1 ? 'line' : 'lines'}: ${coins(R.guardCost(S))}`) : tt('Hier liegt keine Leitung.', 'No lines there.')}</small>`, !zone || !R.canGuard(S) || S.money < R.guardCost(S), zone && !M.safe && risk ? 'go bad' : '');
@@ -435,7 +437,7 @@ const Licht = (() => {
       const state = i === M.home ? tt('Hier hat alles angefangen.', 'This is where it all began.') : !on.has(i) ? p.lit > .02 ? tt('Abgeschnitten! Hier wird es wieder dunkel.', 'Cut off! It is going dark here again.') : tt('Noch dunkel.', 'Still dark.') : p.lit > .99 ? tt('Hell erleuchtet.', 'Brightly lit.') : tt('Wird gerade hell.', 'Lighting up.');
       const text = k => { const r = M.roads[k], to = PLACES[M.places[other(r)].name]; return r[2] === 2 ? tt(`Leitung nach ${to} flicken`, `Mend the line to ${to}`) : on.has(i) && on.has(other(r)) ? tt(`Zweiter Weg nach ${to}`, `Second route to ${to}`) : on.has(i) ? tt(`Leitung nach ${to}`, `Line to ${to}`) : tt(`Leitung von ${to}`, `Line from ${to}`); };
       el2.innerHTML = `<h3>${esc(PLACES[p.name])} <small>${p.spot ? SPOTS[p.spot][0] : SIZES[p.size]}</small></h3><p>${p.spot ? SPOTS[p.spot][1] + '. ' : ''}${state}</p><div class="list">${list.map(k => `<button data-road="${k}"><b>${text(k)}</b>${on.has(i) && on.has(other(M.roads[k])) && !M.roads[k][2] ? `<small>${tt('schützt, falls ein Sturm die andere abreißt', 'a safeguard in case a storm tears down the other')}</small>` : ''}<span></span></button>`).join('') || (on.has(i) ? '' : `<p>${tt('Noch zu weit weg. Schließ erst einen Nachbarort an.', 'Still too far away. Connect a neighbour first.')}</p>`)}</div>`;
-      el2.querySelectorAll('[data-road]').forEach(b => { b.onclick = () => act(() => { const fresh = !on.has(i) || !on.has(other(M.roads[+b.dataset.road])), ok = R.wire(S, +b.dataset.road); if (ok && fresh) sel = guess = -1; return ok; }, 'ablegen'); });
+      el2.querySelectorAll('[data-road]').forEach(b => { b.onclick = () => act(() => { const fresh = !on.has(i) || !on.has(other(M.roads[+b.dataset.road])), ok = R.wire(S, +b.dataset.road); if (ok && fresh) sel = guess = -1; return ok; }, 'schalter'); });
     }
     el2.querySelectorAll('[data-road]').forEach(b => { const c = R.roadCost(S, +b.dataset.road), t = c ? coins(c) : tt('geschenkt', 'free'); b.disabled = S.money < c; b.style.setProperty('--p', Math.min(100, Math.floor(100 * S.money / Math.max(1, c))) + '%'); if (b.lastChild.textContent !== t) b.lastChild.textContent = t; });
   }
@@ -472,6 +474,7 @@ const Licht = (() => {
       if (dark) { const t = String(Math.max(0, Math.ceil((H.shade.until - S.clock) / speed))), x = g.querySelector('.gloom text'); if (x.textContent !== t) x.textContent = t; }
       if (kind === 'pulsar' && H.on[i] !== 1) put('w' + i, g.querySelector('.wave'), 'r', (6 + 5 * R.beatOf(S, i)).toFixed(1));
     });
+    if (!!H.shade !== dim) { dim = !!H.shade; if (dim) api.sound('schatten'); }
     const b = box.querySelector('[data-do=shade]'), c = R.shadeCost(S), html = H.shade ? `<b>${tt(`Ein Schatten greift nach einem Stern! Noch ${Math.max(0, Math.ceil((H.shade.until - S.clock) / speed))} s`, `A shadow is reaching for a star! ${Math.max(0, Math.ceil((H.shade.until - S.clock) / speed))} s left`)}</b><small>${H.shield ? tt('Mit dem Lichtschild abwehren', 'Fend it off with the shield of light') : tt(`Vertreiben: ${num(c, 0)} Boten`, `Drive it away: ${num(c, 0)} bearers`)}</small>`
       : `<small>${R.has(S, 'besen') || R.finished(S).includes('muehle') ? tt('Schatten kommen nicht mehr.', 'No more shadows.') : H.shield ? tt(`Alles ruhig. Lichtschilde: ${H.shield}`, `All quiet. Shields of light: ${H.shield}`) : tt('Alles ruhig, kein Schatten in Sicht.', 'All quiet, no shadow in sight.')}</small>`;
     if (land.shade !== html) { land.shade = html; b.innerHTML = html; } b.disabled = !H.shade || (!H.shield && S.bots < c + 1); b.className = H.shade ? 'go bad' : '';
@@ -481,7 +484,7 @@ const Licht = (() => {
       land.spot = key;
       const state = H.on[at] === 1 ? tt('Leuchtet schon.', 'Already shining.') : H.on[at] === 2 ? tt('Erloschen. Neu anzünden kostet mehr.', 'Gone out. Lighting it again costs more.') : !can ? tt('Noch nicht erreichbar: Zünde erst einen Nachbarn an.', 'Out of reach: light a neighbour first.') : !H.on.includes(1) ? tt('Du darfst anfangen, wo du willst.', 'You may start wherever you like.') : '';
       el2.innerHTML = `<h3>${ORBS[kind][0]}</h3><p>${ORBS[kind][1]} ${state}</p>` + (can ? `<div class="list"><button data-light><b>${tt('Anzünden', 'Light it')}</b><small></small><span></span></button></div>` : '');
-      const go = el2.querySelector('[data-light]'); if (go) go.onclick = () => act(() => { const ok = R.light(S, at); if (ok) sel = guess = -1; return ok; }, 'fund');
+      const go = el2.querySelector('[data-light]'); if (go) go.onclick = () => act(() => { const ok = R.light(S, at); if (ok) sel = guess = -1; return ok; }, 'stern');
     }
     const go = el2.querySelector('[data-light]');
     if (go) {
@@ -500,7 +503,7 @@ const Licht = (() => {
       if (news) {
         const [title, text, ...ways] = NEWS[news](R.worth(S)), id = news;
         ev.innerHTML = `<h3>${title}</h3><p>${text}</p><div class="two">${ways.map(([b, t]) => `<button><b>${b}</b><small>${t}</small></button>`).join('')}</div>`;
-        ev.classList.remove('fresh'); void ev.offsetWidth; ev.classList.add('fresh');
+        api.sound('klopfen'); ev.classList.remove('fresh'); void ev.offsetWidth; ev.classList.add('fresh');
         [...ev.querySelectorAll('button')].forEach((b, n) => { b.onclick = () => act(() => { const r = R.decide(S, n); if (r && r.out) api.toast(OUTCOME[id + r.out]); return r; }, 'ablegen'); });
       }
     }
@@ -535,7 +538,7 @@ const Licht = (() => {
     if (el.goal) el.goal.value = S.phase === 1 ? Math.min(1, S.total / 1e5) : S.phase === 2 ? S.lit / R.LAND : part;
     // Sternschnuppe
     const meteor = box.querySelector('.meteor');
-    if (meteor.hidden === (S.phase === 3 && R.falling(S))) { meteor.hidden = !meteor.hidden; if (!meteor.hidden) { meteor.style.setProperty('--y', 8 + Math.random() * 60 + '%'); api.sound('notiz'); } }
+    if (meteor.hidden === (S.phase === 3 && R.falling(S))) { meteor.hidden = !meteor.hidden; if (!meteor.hidden) { meteor.style.setProperty('--y', 8 + Math.random() * 60 + '%'); api.sound('schnuppe'); } }
     // Kette
     const make = S.wax >= 1 ? per(R.makeRate(S)) : 0, sold = S.phase === 1 ? per(R.sellRate(S)) : 0;
     set('wax', num(S.wax, 0)); set('wax-r', make ? `− ${num(make)}${secs}` : S.wax < 1 ? tt('leer', 'empty') : ' ');
@@ -653,7 +656,7 @@ const Licht = (() => {
 
   function key(e) {
     // Leertaste zieht eine Kerze, wenn kein Knopf den Fokus hat
-    if (e.key === ' ' && S.phase === 1 && !document.activeElement.closest('button, select, input')) { act(() => R.pull(S)); return true; }
+    if (e.key === ' ' && S.phase === 1 && !document.activeElement.closest('button, select, input')) { act(() => R.pull(S), 'wachs'); return true; }
     return false;
   }
 
