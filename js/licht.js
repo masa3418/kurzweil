@@ -16,12 +16,13 @@ const Licht = (() => {
     atelier: [tt('Meisteratelier', "Master's studio"), tt('Feine Kerzen × 7,5', 'Fine candles × 7.5')],
     laden: [tt('Ladenkette', 'Chain of shops'), tt('Nachfrage × 5: mehr Geld für Maschinen', 'Demand × 5: more money for machines')],
     stube: [tt('Tüftlerstube', "Tinkerers' den"), tt('Dreimal so viele Ideen in der Werkstatt', 'Three times as many ideas in the workshop')],
-    strom: [tt('Elektrischer Strom', 'Electricity'), tt('Ein neues Zeitalter beginnt (ab 100.000 Lichtern)', 'A new age begins (from 100,000 lights)')],
+    strom: [tt('Elektrischer Strom', 'Electricity'), tt('Ein neues Zeitalter beginnt (ab 100.0 Lichtern)', 'A new age begins (from 100,000 lights)')],
     schule: [tt('Abendschule', 'Evening school'), tt('Ideen × 2', 'Ideas × 2')],
-    faden: [tt('Glühfaden', 'Filament'), tt('Lampenwerke × 3', 'Lamp works × 3')],
-    fluegel: [tt('Lange Flügel', 'Longer blades'), tt('Windräder × 3', 'Wind turbines × 3')],
-    led: [tt('Leuchtdioden', 'Light-emitting diodes'), tt('Lampenwerke × 5, Windräder × 1,5', 'Lamp works × 5, turbines × 1.5')],
-    netz: [tt('Stromnetz', 'Power grid'), tt('Lampenwerke × 4, Windräder × 3', 'Lamp works × 4, turbines × 3')],
+    faden: [tt('Glühfaden', 'Filament'), tt('Orte werden 50 % schneller hell und bringen mehr Geld', 'Places light up 50% faster and earn more')],
+    fluegel: [tt('Lange Flügel', 'Longer blades'), tt('Windräder liefern 60 % mehr Strom', 'Wind turbines give 60% more power')],
+    led: [tt('Leuchtdioden', 'Light-emitting diodes'), tt('Orte brauchen ein Viertel weniger Strom und werden 30 % schneller hell', 'Places need a quarter less power and light up 30% faster')],
+    netz: [tt('Erdkabel', 'Underground cables'), tt('Stürme richten nichts mehr an, 28 % weniger Strom nötig', 'Storms do no more damage, 28% less power needed')],
+    trupp: [tt('Bautrupp', 'Building crew'), tt('Leitungen und Windräder kosten nur noch die Hälfte', 'Lines and turbines cost only half')],
     rakete: [tt('Rakete zu den Sternen', 'Rocket to the stars'), tt('Auf in den Himmel (wenn das ganze Land leuchtet)', 'Off into the sky (once the whole country is lit)')],
     segel: [tt('Sonnensegel', 'Solar sails'), tt('Lichtboten vermehren sich 40 % schneller', 'Light bearers multiply 40% faster')],
     spiegel: [tt('Spiegelwerk', 'Mirrors'), tt('Jeder Bote zündet achtmal so viele Sterne an', 'Each bearer lights eight times as many stars')],
@@ -34,8 +35,7 @@ const Licht = (() => {
   const BUY = {
     machine: [tt('Ziehmaschine', 'Candle machine'), () => { const n = num(per(R.makeRate({ ...S, machine: 1 }))); return tt(`+ ${n} ${n === '1' ? 'Kerze' : 'Kerzen'} je Sekunde, von allein`, `+ ${n} ${n === '1' ? 'candle' : 'candles'} per second, by itself`); }],
     ads: [tt('Werbung', 'Advertising'), () => tt('+ 35 % Nachfrage: Mehr Leute kaufen', '+ 35% demand: more people buy')],
-    wind: [tt('Windrad', 'Wind turbine'), () => tt(`+ ${num(R.power({ ...S, wind: 1 }))} Strom`, `+ ${num(R.power({ ...S, wind: 1 }))} power`)],
-    works: [tt('Lampenwerk', 'Lamp works'), () => { const one = { ...S, works: 1, wind: 1e6 }; return tt(`+ ${num(per(R.lampRate(one)))} Lampen je Sekunde, braucht ${num(R.need(one))} Strom`, `+ ${num(per(R.lampRate(one)))} lamps per second, needs ${num(R.need(one))} power`); }],
+    wind: [tt('Windrad', 'Wind turbine'), () => { const n = num(R.power({ ...S, wind: 1 }) - R.power({ ...S, wind: 0 })); return tt(`+ ${n} Strom`, `+ ${n} power`); }],
   };
   // Städte, Kerzensorten und Auftraggeber
   const TOWNS = {
@@ -56,6 +56,20 @@ const Licht = (() => {
     money: n => euro(n), ideas: n => `${num(n, 0)} ${tt('Ideen', 'ideas')}`, sell: n => tt(`dauerhaft + ${Math.round(100 * n)} % Nachfrage`, `+ ${Math.round(100 * n)}% demand for good`),
     machines: n => `${n} ${n === 1 ? tt('Ziehmaschine', 'candle machine') : tt('Ziehmaschinen', 'candle machines')}`,
   };
+  // Landkarte: Namen der Orte und was die besonderen können; Zeichnung 24 × 24
+  const PLACES = tt(['Eichenfeld', 'Silberbach', 'Hohenlinde', 'Moosbrunn', 'Rabenstein', 'Lerchenau', 'Weidental', 'Kupferberg', 'Sonnfeld', 'Nebelsee', 'Fuchswinkel', 'Apfelrain', 'Steinbrück', 'Wiesengrund', 'Tannhöhe', 'Mühlheide', 'Glockental', 'Habichtshof', 'Rosenwerder', 'Krähenmoor', 'Goldacker', 'Brunnweiler', 'Haselhain', 'Sternwald'],
+    ['Oakfield', 'Silverbrook', 'Highlinden', 'Mosswell', 'Ravenstone', 'Larkmeadow', 'Willowdale', 'Copperhill', 'Sunfield', 'Mistlake', 'Foxcorner', 'Appleridge', 'Stonebridge', 'Meadowbrook', 'Firheights', 'Millheath', 'Bellvale', 'Hawkstead', 'Rosewater', 'Crowmoor', 'Goldacre', 'Wellby', 'Hazelgrove', 'Starwood']);
+  const SPOTS = {
+    leuchtturm: [tt('Leuchtturm', 'Lighthouse'), tt('Neue Leitungen kosten 30 % weniger', 'New lines cost 30% less'), 'M9 21 10.5 9h3L15 21zM9.5 5h5v3h-5zM12 2v2M4 6.5h3M17 6.5h3'],
+    universitaet: [tt('Universität', 'University'), tt('60 % mehr Ideen', '60% more ideas'), 'M3 9 12 4l9 5zM5 11v7M9.7 11v7M14.3 11v7M19 11v7M3 20h18'],
+    theater: [tt('Theater', 'Theatre'), tt('Alle Orte bringen 35 % mehr Geld', 'All places earn 35% more'), 'M5 5c4 2 10 2 14 0v7c0 5-4 8-7 8s-7-3-7-8zM9 10h1.5M13.5 10H15M9 14.5c2 2 4 2 6 0'],
+    stausee: [tt('Stausee', 'Reservoir'), tt('Liefert 60 Strom', 'Gives 60 power'), 'M3 9c3-3 6 3 9 0s6 3 9 0M3 14c3-3 6 3 9 0s6 3 9 0M3 19c3-3 6 3 9 0s6 3 9 0'],
+    glashuette: [tt('Glashütte', 'Glassworks'), tt('Orte werden 60 % schneller hell', 'Places light up 60% faster'), 'M12 3a5.5 5.5 0 0 1 3 10v3H9v-3a5.5 5.5 0 0 1 3-10zM9.5 19h5M10.5 21.5h3'],
+    wetterwarte: [tt('Wetterwarte', 'Weather station'), tt('Stürme reißen viel seltener Leitungen ab', 'Storms break far fewer lines'), 'M12 21V8M7 21h10M5 8h14M5 6.5v3M19 6.5v3M12 8V4l4 1.5z'],
+  };
+  const coins = n => num(Math.ceil(n), 0) + ' €';      // auf der Karte geht es um große Beträge, da stören Cent
+  const SIZES = { 1: tt('Dorf', 'Village'), 2: tt('Städtchen', 'Small town'), 4: tt('Stadt', 'Town') };
+  const THANKS = { money: n => coins(n), ideas: n => `${num(n, 0)} ${tt('Ideen', 'ideas')}`, wind: () => tt('ein Windrad', 'a wind turbine') };
   // Der Ratgeber: Was als Nächstes sinnvoll ist, in Worten
   const TIPS = {
     ziehen: [tt('Zieh ein paar Kerzen', 'Make a few candles'), tt('Sie verkaufen sich von selbst und bringen Geld.', 'They sell by themselves and earn you money.')],
@@ -67,11 +81,12 @@ const Licht = (() => {
     teurer: [tt('Erhöh den Preis', 'Raise the price'), tt('Dir werden die Kerzen aus der Hand gerissen.', 'Your candles are selling faster than you make them.')],
     werbung: [tt('Mach Werbung', 'Advertise'), tt('Du stellst mehr Kerzen her, als die Leute kaufen.', 'You make more candles than people buy.')],
     tueftler: [tt(`Schaff ${num(R.MINDS[0])} Lichter`, `Reach ${num(R.MINDS[0])} lights`), tt('Dein Licht lockt dann die erste Tüftlerin an. Tüftler bringen Ideen, und die brauchst du für Erfindungen.', 'Your light then attracts the first tinkerer. Tinkerers bring ideas, and you need those for inventions.')],
-    strom: [tt('Schaff 100.000 Lichter', 'Reach 100,000 lights'), tt('Dann ist die Welt bereit für elektrischen Strom.', 'Then the world is ready for electricity.')],
+    strom: [tt('Schaff 100.0 Lichter', 'Reach 100,000 lights'), tt('Dann ist die Welt bereit für elektrischen Strom.', 'Then the world is ready for electricity.')],
     windrad1: [tt('Bau ein Windrad', 'Build a wind turbine'), tt('Ein neues Zeitalter: Lampen brauchen Strom, und den macht der Wind.', 'A new age: lamps need power, and the wind provides it.')],
-    werk1: [tt('Bau ein Lampenwerk', 'Build a lamp works'), tt('Es stellt Lampen auf, bis das ganze Land leuchtet.', 'It puts up lamps until the whole country is lit.')],
-    windrad: [tt('Bau Windräder', 'Build wind turbines'), tt('Der Strom reicht nicht, die Lampenwerke laufen zu langsam.', 'There is not enough power, so the lamp works run slowly.')],
-    werk: [tt('Bau Lampenwerke', 'Build lamp works'), tt('Strom ist genug da.', 'There is plenty of power.')],
+    flicken: [tt('Flick die gerissene Leitung', 'Mend the broken line'), tt('Abgeschnittene Orte werden wieder dunkel und bringen kein Geld.', 'Places that are cut off go dark again and earn nothing.')],
+    windrad: [tt('Bau ein weiteres Windrad', 'Build another wind turbine'), tt('Jeder Ort braucht Strom. Reicht er nicht, geht alles langsamer.', 'Every place needs power. If there is not enough, everything slows down.')],
+    sichern: [tt('Ein Sturm zieht auf: Sichere die Leitungen', 'A storm is coming: secure the lines'), tt('Oder riskier es und flick hinterher, was reißt.', 'Or take the risk and mend whatever breaks.')],
+    hell: [tt('Gleich leuchtet das ganze Land', 'The whole country is almost lit'), tt('Alle Orte sind angeschlossen und werden nach und nach hell.', 'Every place is connected and lighting up bit by bit.')],
     stadt: [tt('Wähl deine Stadt', 'Choose your town'), tt('Sie bestimmt, womit du am besten vorankommst.', 'It decides what will work best for you.')],
     scheideweg: [tt('Ein Scheideweg: Du bekommst nur eine von beiden', 'A crossroads: you can only have one of the two'), tt('Denk daran, was zu deiner Stadt und deinen Kerzen passt.', 'Think about what suits your town and your candles.')],
     auftrag: [tt('Zwei Kunden warten auf Antwort', 'Two customers are waiting for an answer'), tt('Achte auf Sorte, Menge und Frist. Du kannst auch beide ablehnen.', 'Mind the kind, the number and the deadline. You may also turn both down.')],
@@ -95,7 +110,7 @@ const Licht = (() => {
     fuchs: [tt('Der Fuchs', 'The Fox'), tt('Nachfrage + 15 %', 'Demand + 15%'), [[12, 25], [30, 62], [50, 84], [70, 62], [88, 25], [62, 42], [38, 42]], '01 12 23 34 45 56 60'],
     hammer: [tt('Der Hammer', 'The Hammer'), tt('Ziehmaschinen + 10 %', 'Candle machines + 10%'), [[20, 18], [74, 18], [74, 42], [20, 42], [47, 42], [47, 90]], '01 12 24 43 30 45'],
     muehle: [tt('Die Mühle', 'The Mill'), tt('Windräder + 15 %', 'Wind turbines + 15%'), [[50, 42], [22, 18], [78, 18], [78, 66], [22, 66], [40, 92], [60, 92]], '01 02 03 04 05 06 56'],
-    laterne: [tt('Die Laterne', 'The Lantern'), tt('Lampenwerke + 10 %', 'Lamp works + 10%'), [[50, 8], [32, 28], [68, 28], [74, 70], [26, 70], [50, 92]], '01 02 12 23 34 41 35 54'],
+    laterne: [tt('Die Laterne', 'The Lantern'), tt('Orte werden 10 % schneller hell', 'Places light up 10% faster'), [[50, 8], [32, 28], [68, 28], [74, 70], [26, 70], [50, 92]], '01 02 12 23 34 41 35 54'],
     schwan: [tt('Der Schwan', 'The Swan'), tt('Lichtboten wachsen 6 % schneller', 'Light bearers grow 6% faster'), [[8, 38], [30, 48], [52, 55], [72, 70], [92, 88], [64, 16], [36, 92]], '01 12 23 34 25 26'],
     turm: [tt('Der Leuchtturm', 'The Lighthouse'), tt('Lichtboten leuchten 30 % heller', 'Light bearers shine 30% brighter'), [[50, 6], [36, 26], [64, 26], [60, 48], [40, 48], [70, 92], [30, 92]], '01 02 12 23 14 34 35 46 56'],
     buch: [tt('Das Buch', 'The Book'), tt('Erfindungen 10 % billiger', 'Inventions 10% cheaper'), [[50, 30], [16, 20], [16, 74], [50, 86], [84, 74], [84, 20]], '01 12 23 34 45 50 03'],
@@ -119,14 +134,19 @@ const Licht = (() => {
     idee: w => [tt('Eine verrückte Idee', 'A crazy idea'), tt('Eine Tüftlerin möchte etwas Gewagtes ausprobieren.', 'A tinkerer wants to try something daring.'), [tt('Ausprobieren!', 'Try it!'), tt(`Gute Chance auf ${num(2 * w.ideas)} Ideen, sonst nichts`, `Good chance of ${num(2 * w.ideas)} ideas, otherwise nothing`)], [tt('Lieber sicher', 'Play it safe'), `+ ${num(Math.ceil(w.ideas * .7))} ${tt('Ideen', 'ideas')}`]],
     gewitter: w => [tt('Gewitter', 'Thunderstorm'), tt('Es ist stockdunkel, alle brauchen Kerzen.', 'It is pitch dark and everybody needs candles.'), [tt('Teuer verkaufen', 'Charge more'), `+ ${euro(w.money)}`], [tt('Preis lassen', 'Keep the price'), tt(`Das spricht sich herum: Nachfrage ${more(15)}`, `Word gets around: demand ${more(15)}`)]],
     lehrling: w => [tt('Ein Lehrling sucht Arbeit', 'An apprentice wants a job'), tt('Wo kann er am besten helfen?', 'Where can he help most?'), [tt('In der Werkstatt', 'In the workshop'), `+ ${w.machines} ${w.machines === 1 ? tt('Ziehmaschine', 'candle machine') : tt('Ziehmaschinen', 'candle machines')}`], [tt('Bei den Tüftlern', 'With the tinkerers'), tt(`Ideen ${more(15)}`, `Ideas ${more(15)}`)]],
-    sturm: w => [tt('Ein Sturm zieht auf', 'A storm is coming'), tt('Viel Wind bringt viel Strom, aber er rüttelt an den Flügeln.', 'Strong wind means lots of power, but it shakes the blades.'), [tt('Weiterlaufen lassen', 'Keep them running'), tt(`Meist + ${euro(1.8 * w.money)}, sonst gehen Windräder kaputt`, `Usually + ${euro(1.8 * w.money)}, otherwise some turbines break`)], [tt('Windräder anhalten', 'Stop the turbines'), tt(`Sicher + ${euro(w.little)}`, `A safe + ${euro(w.little)}`)]],
-    fabrik: w => [tt('Eine leere Fabrik', 'An empty factory'), tt('Du darfst sie umbauen.', 'You may convert it.'), [tt('Lampen herstellen', 'Make lamps'), `+ ${w.works} ${w.works === 1 ? tt('Lampenwerk', 'lamp works') : tt('Lampenwerke', 'lamp works')}`], [tt('Wind einfangen', 'Catch the wind'), `+ ${w.wind} ${tt('Windräder', 'wind turbines')}`]],
-    lichterfest: w => [tt('Lichterfest', 'Festival of lights'), tt('Das Land feiert die neuen Lampen.', 'The country celebrates the new lamps.'), [tt('Lampen verschenken', 'Give lamps away'), `+ ${num(w.lamps)} ${tt('Lampen', 'lamps')}`], [tt('Eintritt nehmen', 'Sell tickets'), `+ ${euro(w.money)}`]],
+    sturm: w => [tt('Steife Brise', 'A stiff breeze'), tt('Viel Wind bringt viel Strom, aber er rüttelt an den Flügeln.', 'Strong wind means lots of power, but it shakes the blades.'), [tt('Weiterlaufen lassen', 'Keep them running'), tt(`Meist + ${euro(1.8 * w.money)}, sonst gehen Windräder kaputt`, `Usually + ${euro(1.8 * w.money)}, otherwise some turbines break`)], [tt('Windräder anhalten', 'Stop the turbines'), tt(`Sicher + ${euro(w.little)}`, `A safe + ${euro(w.little)}`)]],
+    fabrik: w => [tt('Eine leere Fabrik', 'An empty factory'), tt('Du darfst sie umbauen.', 'You may convert it.'), [tt('Lampen herstellen', 'Make lamps'), tt('Orte dauerhaft 15 % schneller hell', 'Places light up 15% faster for good')], [tt('Windräder bauen', 'Build turbines'), `+ ${w.wind} ${w.wind === 1 ? tt('Windrad', 'wind turbine') : tt('Windräder', 'wind turbines')}`]],
+    lichterfest: w => [tt('Lichterfest', 'Festival of lights'), tt('Das Land feiert die neuen Lampen.', 'The country celebrates the new lamps.'), [tt('Alle helfen mit', 'Everyone lends a hand'), tt('Die nächste Leitung ist geschenkt', 'Your next line is free')], [tt('Eintritt nehmen', 'Sell tickets'), `+ ${euro(w.money)}`]],
     professorin: w => [tt('Eine Professorin zu Besuch', 'A professor visits'), tt('Sie ist begeistert von deinen Tüftlern.', 'She is delighted with your tinkerers.'), [tt('Sie soll bleiben', 'Ask her to stay'), tt(`Ideen ${more(25)}`, `Ideas ${more(25)}`)], [tt('Ein Vortrag genügt', 'One lecture will do'), `+ ${num(w.ideas)} ${tt('Ideen', 'ideas')}`]],
-    ingenieur: () => [tt('Eine Ingenieurin hat Zeit', 'An engineer has time'), tt('Was soll sie verbessern?', 'What should she improve?'), [tt('Die Windräder', 'The turbines'), tt(`Strom ${more(20)}`, `Power ${more(20)}`)], [tt('Die Lampenwerke', 'The lamp works'), tt(`Lampen ${more(12)}`, `Lamps ${more(12)}`)]],
+    ingenieur: () => [tt('Eine Ingenieurin hat Zeit', 'An engineer has time'), tt('Was soll sie verbessern?', 'What should she improve?'), [tt('Die Windräder', 'The turbines'), tt(`Strom ${more(20)}`, `Power ${more(20)}`)], [tt('Die Lampen', 'The lamps'), tt(`Orte schneller hell, ${more(12)}`, `Places light up faster, ${more(12)}`)]],
   };
   const OUTCOME = { ideegut: tt('Es hat geklappt!', 'It worked!'), ideeschlecht: tt('Schade, das ist verpufft.', 'Too bad, it fizzled out.'), sturmgut: tt('Der Sturm hat viel Strom gebracht!', 'The storm brought lots of power!'), sturmschlecht: tt('Ein paar Windräder sind umgeknickt.', 'A few turbines have snapped.') };
   function tipText(a) {
+    if (a.id === 'leitung' || a.id === 'flicken') {
+      const n = goalOf(R.nextRoad(S)), p = S.map.places[n];
+      if (a.id === 'leitung') return [tt(`Leg eine Leitung nach ${PLACES[p.name]}`, `Lay a line to ${PLACES[p.name]}`), p.spot ? `${SPOTS[p.spot][0]}: ${SPOTS[p.spot][1]}.` : tt('Oder such dir auf der Karte einen anderen Ort aus.', 'Or pick another place on the map.')];
+    }
+    if (a.id === 'scheideweg' && S.phase === 2) return [TIPS.scheideweg[0], tt('Denk an Stürme, Strom und daran, wie viel noch zu bauen ist.', 'Think about storms, power and how much is left to build.')];
     if (TIPS[a.id]) return TIPS[a.id];
     const [name, does] = NAMES[a.target] || [tt('Weiter so', 'Keep going'), ''];
     if (a.id === 'erfinden') return [tt(`Erfindung bereit: ${name}`, `Invention ready: ${name}`), does];
@@ -134,7 +154,7 @@ const Licht = (() => {
     return [tt(`Bald möglich: ${name}`, `Coming up: ${name}`), tt(`Deine Tüftler sammeln die Ideen dafür von allein: ${have} von ${want}.`, `Your tinkerers collect the ideas for it by themselves: ${have} of ${want}.`) + (up ? tt(' Mehr Lichter locken weitere an.', ' More lights attract more of them.') : '')];
   }
   const per = n => n * R.LEVELS[S.level].speed;        // je echte Sekunde: In der kurzen Fassung läuft alles schneller
-  let S, api, box, cv, el = {}, timer = 0, last = 0, shown = '', dots = -1, tip = null, tipAt = 0, seen = null, known = -1, news = null, sky = null, album = '', lit = 0, asked = '';
+  let S, api, box, cv, el = {}, timer = 0, last = 0, shown = '', dots = -1, tip = null, tipAt = 0, seen = null, known = -1, news = null, sky = null, album = '', lit = 0, asked = '', sel = -1, guess = -1, land = {};
 
   // Zahlen: bis eine Million ausgeschrieben, darüber gekürzt
   function num(n, digits = n < 10 ? 1 : 0, short = 2) {
@@ -222,13 +242,16 @@ const Licht = (() => {
           ${shop('machine')}<div class="buy" data-show="wax"><button data-do="wax"><b data-v="waxname"></b><small data-v="waxnote"></small><span data-v="waxcost"></span></button></div></section>
         <section data-show="price"><h3 data-v="where"></h3><p data-v="where-why"></p><p class="mood" data-v="mood"></p>
           <div class="price"><span>${tt('Preis je Kerze', 'Price per candle')}</span><button data-do="less" aria-label="${tt('Preis senken', 'Lower the price')}">−</button><b data-v="price"></b><button data-do="more" aria-label="${tt('Preis erhöhen', 'Raise the price')}">+</button></div>${shop('ads')}</section>`,
-      2: chain([['power', tt('Strom', 'Power')], ['lamps', tt('Lampen', 'Lamps')], ['money', tt('Geld', 'Money')]]) + `<div class="cards">
-        <section><h3>${tt('Das Land', 'The country')}</h3><p class="mood" data-v="mood"></p>${shop('wind')}${shop('works')}</section>`,
+      2: chain([['power', tt('Strom', 'Power')], ['lamps', tt('Lampen', 'Lamps')], ['money', tt('Geld', 'Money')]]) + `<div class="field"><section class="land">${S.phase === 2 ? chart() : ''}
+          <div class="calls"><button data-do="wish"></button><button data-do="guard"></button></div></section>
+        <div class="side"><section class="spot"></section><section><h3>${tt('Strom', 'Power')}</h3><p class="mood" data-v="mood"></p>${shop('wind')}</section></div></div><div class="cards">`,
       3: chain([['bots', tt('Lichtboten', 'Light bearers')], ['srate', tt('Sterne', 'Stars')]]) + `<div class="cards">
         <section class="offer" hidden></section><section class="work"><h3>${tt('Was sollen die Lichtboten tun?', 'What should the light bearers do?')}</h3><div class="share">${[['grow', tt('Vermehren', 'Multiply')], ['both', tt('Beides', 'Both')], ['shine', tt('Leuchten', 'Shine')]].map(([k, n]) => `<button data-share="${k}">${n}</button>`).join('')}</div><p class="mood" data-v="mood"></p><div class="buy cloudrow" hidden><button data-do="cloud"><b>${tt('Dunkelwolken vertreiben', 'Clear the dark clouds')}</b><small data-v="cloudnote"></small></button></div></section>`,
     }[S.phase];
     box.innerHTML = head + body + ideas + '<details class="atlas" hidden></details></div>';
-    box.classList.toggle('sky', S.phase === 3);
+    box.classList.toggle('sky', S.phase === 3); box.classList.toggle('night', S.phase === 2);
+    land = {}; sel = guess = -1;
+    box.querySelectorAll('[data-place]').forEach(g => { const go = () => { sel = +g.dataset.place; api.sound('notiz'); update(); }; g.onclick = go; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); go(); } }; });
     cv = box.querySelector('canvas');
     el = {};
     box.querySelectorAll('[data-v]').forEach(e => { el[e.dataset.v] = e; });
@@ -239,6 +262,8 @@ const Licht = (() => {
     box.querySelectorAll('[data-bulk]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.bulk, +b.dataset.n), 'ablegen'); });      // genau so viele, wie auf dem Knopf stehen
     box.querySelectorAll('[data-share]').forEach(b => { b.onclick = () => act(() => R.setShare(S, R.SHARES[b.dataset.share])); });
     box.querySelectorAll('[data-kind]').forEach(b => { b.onclick = () => act(() => R.setKind(S, b.dataset.kind), 'schieben'); });
+    on('guard', () => R.guard(S), 'ablegen');
+    if (S.phase === 2) box.querySelector('[data-do=wish]').onclick = () => { if (S.map.wish) { sel = S.map.wish.place; update(); } };
     box.querySelector('.tip').onclick = guide;
     box.querySelector('.meteor').onclick = shoot; on('cloud', () => R.clearCloud(S), 'schieben');
     shown = ''; dots = -1; tip = null; seen = null; news = sky = null; album = asked = '';
@@ -262,11 +287,12 @@ const Licht = (() => {
     b.append(s); setTimeout(() => s.remove(), 700);
     return true;
   }
-  const targetOf = a => a && a.target && box.querySelector(a.target === 'event' ? '[data-news]' : a.target === 'town' || a.target === 'job' ? '.ask' : a.target === 'fork' ? '.fork' : R.KINDS[a.target] ? `[data-kind=${a.target}]` : a.target === 'sign' ? '.offer' : a.target === 'meteor' ? '.meteor' : a.target === 'cloud' ? '[data-do=cloud]' : a.target === 'pull' || a.target === 'wax' || a.target === 'less' || a.target === 'more' ? `[data-do=${a.target}]` : R.SHOP[a.target] ? `[data-buy=${a.target}]` : R.SHARES[a.target] ? `[data-share=${a.target}]` : `[data-k=${a.target}]`);
+  const targetOf = a => a && a.target && box.querySelector(a.target === 'event' ? '[data-news]' : a.target === 'town' || a.target === 'job' ? '.ask' : a.target === 'fork' ? '.fork' : a.target === 'road' ? `[data-place="${goalOf(R.nextRoad(S))}"]` : a.target === 'guard' ? '[data-do=guard]' : R.KINDS[a.target] ? `[data-kind=${a.target}]` : a.target === 'sign' ? '.offer' : a.target === 'meteor' ? '.meteor' : a.target === 'cloud' ? '[data-do=cloud]' : a.target === 'pull' || a.target === 'wax' || a.target === 'less' || a.target === 'more' ? `[data-do=${a.target}]` : R.SHOP[a.target] ? `[data-buy=${a.target}]` : R.SHARES[a.target] ? `[data-share=${a.target}]` : `[data-k=${a.target}]`);
   // Auf den Hinweis tippen führt zum passenden Knopf
   function shoot() { if (R.falling(S)) { const n = Math.round(100 * R.catchGain(S)); act(() => R.catchStar(S), 'fund'); api.toast(tt(`Gefangen! ${n} % mehr Lichtboten.`, `Caught it! ${n}% more light bearers.`)); } }
   function guide() {
     if (tip.id === 'schnuppe') return shoot();           // die wartet nicht
+    if (tip.target === 'road') { sel = goalOf(R.nextRoad(S)); update(); }
     const t = targetOf(tip) || (tip.id === 'tueftler' ? box.querySelector('.ideas') : null);
     if (!t) return;
     t.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -277,16 +303,16 @@ const Licht = (() => {
   function mood() {
     if (S.phase === 1) {
       const make = R.makeRate(S), want = R.demand(S), rates = tt(`Gewünscht ${num(per(want))}, gezogen ${num(per(make))} je Sekunde.`, `Wanted ${num(per(want))}, made ${num(per(make))} per second.`);
-      if (R.has(S, 'verkauf')) return [rates + ' ' + (want < make * .95 && S.stock > make * 5 ? tt('Mehr Werbung würde helfen.', 'More advertising would help.') : tt('Die Verkäuferin macht den Preis.', 'The shopkeeper sets the price.')), want < make * .95 ? 'bad' : 'good'];
+      if (R.has(S, 'verkauf')) return [rates + ' ' + (S.price >= 200 && want > make * 1.1 ? tt('Teurer geht es nicht: Jetzt helfen Maschinen mehr als Werbung.', 'The price cannot go any higher: machines now help more than advertising.') : want < make * .95 && S.stock > make * 5 ? tt('Mehr Werbung würde helfen.', 'More advertising would help.') : tt('Die Verkäuferin macht den Preis.', 'The shopkeeper sets the price.')), want < make * .95 ? 'bad' : 'good'];
       if (want < make && S.stock > make * 6) return [rates + ' ' + tt('Es stapeln sich Kerzen: Preis senken.', 'Candles are piling up: lower the price.'), 'bad'];
       if (want > make * 1.4 && S.stock < 1 + make) return [rates + ' ' + tt('Alles sofort weg: Preis erhöhen.', 'Everything sells at once: raise the price.'), 'bad'];
       return [rates + ' ' + tt('Der Preis passt.', 'The price is right.'), 'good'];
     }
     if (S.phase === 2) {
       if (S.lit >= R.LAND) return [tt('Das ganze Land leuchtet. Jetzt fehlt nur noch die Rakete.', 'The whole country is lit. All you need now is the rocket.'), 'good'];
-      if (!S.works) return [tt('Noch leuchtet hier keine Lampe.', 'There is no lamp here yet.'), ''];
-      if (R.power(S) < R.need(S)) return [tt(`Zu wenig Strom: Die Werke schaffen nur ${Math.floor(100 * R.power(S) / R.need(S))} %.`, `Not enough power: the works only manage ${Math.floor(100 * R.power(S) / R.need(S))}%.`), 'bad'];
-      return [tt(`Genug Strom. So dauert es noch ${time(R.eta(S))}, bis das Land leuchtet.`, `Plenty of power. At this rate the country is lit in ${time(R.eta(S))}.`), 'good'];
+      if (!S.wind) return [tt('Ohne Strom bleibt es dunkel.', 'Without power it stays dark.'), 'bad'];
+      const part = Math.floor(100 * R.supply(S));
+      return part < 100 ? [tt(`Zu wenig Strom: Alles läuft nur mit ${part} %.`, `Not enough power: everything runs at only ${part}%.`), 'bad'] : [tt('Genug Strom für alle Orte am Netz.', 'Enough power for every place on the grid.'), 'good'];
     }
     const left = R.eta(S), what = tt(`${S.share} % der Kraft fürs Vermehren, ${100 - S.share} % für die Sterne.`, `${S.share}% of their strength goes to multiplying, ${100 - S.share}% to the stars.`);
     return [what + ' ' + (left < 5400 ? tt(`So leuchtet das Sternbild in etwa ${time(left)}.`, `At this rate the constellation is lit in about ${time(left)}.`) : tt('So dauert es noch sehr lange.', 'At this rate it will take a very long time.')), R.cloudy(S) ? 'bad' : ''];
@@ -322,9 +348,76 @@ const Licht = (() => {
     }
     if (S.news) {
       const n = S.news; S.news = null;
+      if ('storm' in n) {
+        api.sound(n.storm ? 'boom' : 'notiz');
+        api.toast(n.storm ? tt(`Der Sturm hat ${n.storm === 1 ? 'eine Leitung' : n.storm + ' Leitungen'} abgerissen!`, `The storm tore down ${n.storm === 1 ? 'a line' : n.storm + ' lines'}!`) : n.safe ? tt('Der Sturm ist vorbei. Alle Leitungen haben gehalten.', 'The storm has passed. All the lines held.') : tt('Der Sturm ist vorbei. Glück gehabt!', 'The storm has passed. That was lucky!'));
+        return;
+      }
+      if ('wish' in n) {
+        const who = PLACES[S.map.places[n.wish].name];
+        api.sound(n.done ? 'ziel' : 'falsch');
+        api.toast(n.done ? tt(`${who} dankt dir: ${THANKS[n.what](n.n)}.`, `${who} says thank you: ${THANKS[n.what](n.n)}.`) : tt(`${who} hat zu lange gewartet. Anschließen kannst du den Ort trotzdem.`, `${who} waited too long. You can still connect it.`));
+        return;
+      }
       api.sound(n.done ? 'ziel' : 'falsch');
       api.toast(n.done ? tt(`Auftrag erfüllt! ${JOBS[n.who][0]} bedankt sich: ${PAY[n.what](n.n)}.`, `Order filled! ${JOBS[n.who][0]} says thank you: ${PAY[n.what](n.n)}.`) : tt('Die Frist ist um. Bezahlt wird, was du geliefert hast.', 'Time is up. You are paid for what you delivered.'));
     }
+  }
+  // ---------------------------------------------------------------- Landkarte
+  const goalOf = k => { if (k < 0) return S.map.home; const on = R.linked(S), r = S.map.roads[k]; return on.has(r[0]) && !on.has(r[1]) ? r[1] : r[0]; };
+  // Einmal zeichnen; danach ändert chartUpdate nur Klassen und Helligkeit
+  function chart() {
+    const { w, h } = R.MAP, M = S.map;
+    let o = `<defs><radialGradient id="k-glow"><stop offset="0" stop-color="#ffdf8a" stop-opacity=".95"/><stop offset=".35" stop-color="#ffc55c" stop-opacity=".5"/><stop offset="1" stop-color="#ffb03a" stop-opacity="0"/></radialGradient></defs><rect width="${w}" height="${h + 8}" fill="#131a3d"/>`;
+    for (let i = 0; i < 16; i++) o += `<path d="M${(rnd(i, 21) * w).toFixed(0)} ${(rnd(i, 22) * h + 8).toFixed(0)}q14-${(9 + rnd(i, 23) * 10).toFixed(0)} 28 0" fill="none" stroke="#25306a" stroke-width="2" stroke-linecap="round"/>`;
+    o += '<g class="glows">' + M.places.map(p => `<circle cx="${p.x}" cy="${p.y}" r="${20 + 7 * p.size}" fill="url(#k-glow)" opacity="0"/>`).join('') + '</g>';
+    o += '<g class="lines">' + M.roads.map(r => { const [a, b] = [M.places[r[0]], M.places[r[1]]]; return `<path d="M${a.x} ${a.y}L${b.x} ${b.y}"/>`; }).join('') + '</g>';
+    o += `<g class="gale" visibility="hidden"><rect y="0" width="${R.STORM.wide}" height="${h + 8}"/>${[0, 1, 2].map(k => `<path d="M${8 + k * 26} ${22 + k * 70}h${R.STORM.wide * .42}q9-1 7-9t-10-2"/>`).join('')}</g>`;
+    o += M.places.map((p, i) => {
+      const s = p.size, house = (x, z) => `<path d="M${x - z} ${-z * .1}L${x} ${-z}L${x + z} ${-z * .1}V${z * .9}H${x - z}z"/>`;
+      const body = p.spot ? `<g class="icon" transform="translate(-12 -13) scale(1)"><path d="${SPOTS[p.spot][2]}"/></g>` : `<g class="town">${s > 3 ? house(-9, 5) + house(9, 5) + house(0, 8) : s > 1 ? house(-5, 5) + house(5, 6) : house(0, 6)}</g>`;
+      return `<g data-place="${i}" role="button" tabindex="0" transform="translate(${p.x} ${p.y})"><circle class="hit" r="23"/><circle class="ring" r="17"/>${body}<text x="${p.x < 36 ? 36 - p.x : p.x > w - 36 ? w - 36 - p.x : 0}" y="${p.y > h - 24 ? -17 : 23}">${esc(PLACES[p.name])}</text><g class="mark" transform="translate(13 -15)"><circle r="7.5"/><text y="4">!</text></g></g>`;
+    }).join('');
+    return `<svg class="chart" viewBox="0 0 ${w} ${h + 8}" aria-label="${tt('Landkarte', 'Map of the country')}">${o}</svg>`;
+  }
+  function chartUpdate() {
+    const M = S.map, svg = box.querySelector('.chart'), on = R.linked(S), put = (key, el2, name, v) => { if (land[key] !== v) { land[key] = v; el2.setAttribute(name, v); } }, speed = R.LEVELS[S.level].speed;
+    const next = R.nextRoad(S);
+    // Ohne eigene Auswahl zeigt die Tafel den Vorschlag; der bleibt stehen, bis er erledigt ist – sonst tippte man daneben
+    if (guess < 0 || on.has(guess) || (next >= 0 && M.roads[next][2] === 2)) guess = next < 0 ? -1 : goalOf(next);
+    const at = sel >= 0 ? sel : guess >= 0 ? guess : M.home;
+    const glows = svg.querySelector('.glows').children, paths = svg.querySelector('.lines').children;
+    M.places.forEach((p, i) => {
+      const g = svg.querySelector(`[data-place="${i}"]`), cut = p.lit > .02 && !on.has(i), wish = M.wish && M.wish.place === i;
+      put('g' + i, glows[i], 'opacity', p.lit.toFixed(2));
+      put('p' + i, g, 'class', [p.lit > .5 ? 'lit' : '', on.has(i) ? 'on' : '', i === at ? 'sel' : '', cut ? 'cut' : '', wish ? 'wish' : ''].filter(Boolean).join(' ') + (g.classList.contains('want') ? ' want' : ''));
+      const state = !on.has(i) ? cut ? tt('abgeschnitten', 'cut off') : tt('dunkel', 'dark') : p.lit > .99 ? tt('hell', 'lit') : tt('wird hell', 'lighting up');
+      put('a' + i, g, 'aria-label', `${PLACES[p.name]}, ${p.spot ? SPOTS[p.spot][0] : SIZES[p.size]}, ${state}`);
+    });
+    M.roads.forEach((r, k) => { put('r' + k, paths[k], 'class', r[2] === 1 ? 'built' + (R.inStorm(S, r) && !M.safe ? ' risk' : '') : r[2] === 2 ? 'broken' : R.canWire(S, k) ? 'open' : 'far'); });
+    const gale = svg.querySelector('.gale'); put('gale', gale, 'visibility', M.zone >= 0 ? 'visible' : 'hidden'); if (M.zone >= 0) put('zone', gale, 'transform', `translate(${M.zone - R.STORM.wide / 2} 0)`);
+    // Bitte und Sturm: feste Plätze unter der Karte, damit nichts springt
+    const say = (name, html, off, cls = '') => { const b = box.querySelector(`[data-do=${name}]`); if (land['h' + name] !== html) { land['h' + name] = html; b.innerHTML = html; } b.disabled = off; b.className = cls; return b; };
+    const w = M.wish, left = w ? Math.max(0, Math.ceil((w.until - S.clock) / speed)) : 0;
+    say('wish', w ? `<b>${tt(`${PLACES[M.places[w.place].name]} ${w.two ? 'möchte eine zweite Leitung' : 'bittet um Licht'}`, `${PLACES[M.places[w.place].name]} ${w.two ? 'wants a second line' : 'asks for light'}`)}</b><small>${tt(`noch ${left} s · Dank: ${THANKS[w.pay](R.thanks(S, w))}`, `${left} s left · reward: ${THANKS[w.pay](R.thanks(S, w))}`)}</small>` : `<small>${tt('Gerade bittet niemand um Licht.', 'Nobody is asking for light right now.')}</small>`, !w, w ? 'go' : '');
+    const zone = M.zone >= 0, risk = zone ? R.atRisk(S).length : 0, soon = zone ? Math.max(0, Math.ceil((M.storm - S.clock) / speed)) : 0;
+    say('guard', R.has(S, 'netz') ? `<small>${tt('Erdkabel: Stürme sind dir egal.', 'Underground cables: storms no longer matter.')}</small>` : !zone ? `<small>${tt('Ruhiges Wetter.', 'Calm weather.')}</small>` : M.safe ? `<b>${tt('Gesichert', 'Secured')}</b><small>${tt(`Sturm in ${soon} s`, `Storm in ${soon} s`)}</small>`
+      : `<b>${tt(`Sturm in ${soon} s!`, `Storm in ${soon} s!`)}</b><small>${risk ? tt(`${risk} ${risk === 1 ? 'Leitung' : 'Leitungen'} sichern: ${coins(R.guardCost(S))}`, `Secure ${risk} ${risk === 1 ? 'line' : 'lines'}: ${coins(R.guardCost(S))}`) : tt('Hier liegt keine Leitung.', 'No lines there.')}</small>`, !zone || !R.canGuard(S) || S.money < R.guardCost(S), zone && !M.safe && risk ? 'go bad' : '');
+    spot(at, on);
+  }
+  // Tafel zum gewählten Ort: was er kann und welche Leitungen man dort legen oder flicken kann
+  function spot(i, on) {
+    const M = S.map, p = M.places[i], el2 = box.querySelector('.spot'), other = r => (r[0] === i ? r[1] : r[0]);
+    const list = M.roads.map((r, k) => k).filter(k => M.roads[k].slice(0, 2).includes(i) && R.canWire(S, k)).sort((a, b) => (M.roads[b][2] - M.roads[a][2]) || R.roadCost(S, a) - R.roadCost(S, b));
+    const key = [i, list.map(k => k + '.' + M.roads[k][2] + on.has(other(M.roads[k]))).join(), on.has(i), p.lit > .99, p.lit > .02].join('|');
+    if (land.spot !== key) {
+      land.spot = key;
+      const state = i === M.home ? tt('Hier hat alles angefangen.', 'This is where it all began.') : !on.has(i) ? p.lit > .02 ? tt('Abgeschnitten! Hier wird es wieder dunkel.', 'Cut off! It is going dark here again.') : tt('Noch dunkel.', 'Still dark.') : p.lit > .99 ? tt('Hell erleuchtet.', 'Brightly lit.') : tt('Wird gerade hell.', 'Lighting up.');
+      const text = k => { const r = M.roads[k], to = PLACES[M.places[other(r)].name]; return r[2] === 2 ? tt(`Leitung nach ${to} flicken`, `Mend the line to ${to}`) : on.has(i) && on.has(other(r)) ? tt(`Zweiter Weg nach ${to}`, `Second route to ${to}`) : on.has(i) ? tt(`Leitung nach ${to}`, `Line to ${to}`) : tt(`Leitung von ${to}`, `Line from ${to}`); };
+      el2.innerHTML = `<h3>${esc(PLACES[p.name])} <small>${p.spot ? SPOTS[p.spot][0] : SIZES[p.size]}</small></h3><p>${p.spot ? SPOTS[p.spot][1] + '. ' : ''}${state}</p><div class="list">${list.map(k => `<button data-road="${k}"><b>${text(k)}</b>${on.has(i) && on.has(other(M.roads[k])) && !M.roads[k][2] ? `<small>${tt('schützt, falls ein Sturm die andere abreißt', 'a safeguard in case a storm tears down the other')}</small>` : ''}<span></span></button>`).join('') || (on.has(i) ? '' : `<p>${tt('Noch zu weit weg. Schließ erst einen Nachbarort an.', 'Still too far away. Connect a neighbour first.')}</p>`)}</div>`;
+      el2.querySelectorAll('[data-road]').forEach(b => { b.onclick = () => act(() => { const fresh = !on.has(i) || !on.has(other(M.roads[+b.dataset.road])), ok = R.wire(S, +b.dataset.road); if (ok && fresh) sel = guess = -1; return ok; }, 'ablegen'); });
+    }
+    el2.querySelectorAll('[data-road]').forEach(b => { const c = R.roadCost(S, +b.dataset.road), t = c ? coins(c) : tt('geschenkt', 'free'); b.disabled = S.money < c; b.style.setProperty('--p', Math.min(100, Math.floor(100 * S.money / Math.max(1, c))) + '%'); if (b.lastChild.textContent !== t) b.lastChild.textContent = t; });
   }
   // Begebenheit, Sternbilder zur Wahl und Atlas: nur neu bauen, wenn sich etwas geändert hat
   function cards() {
@@ -359,10 +452,11 @@ const Licht = (() => {
     const set = (k, v) => { if (el[k] && el[k].textContent !== v) el[k].textContent = v; };
     if (S.phase === 3) collect();
     cards();
+    if (S.phase === 2) chartUpdate();
     const secs = tt('/s', '/s'), pct = (n, d) => n.toLocaleString(LANG, { maximumFractionDigits: d });
     const now = S.signs[S.full], part = S.phase < 3 ? 0 : S.full > 3 ? 1 : Math.min(1, (S.stars - R.base(S)) / (R.goal(S) - R.base(S)));
     set('main', S.phase === 3 ? tt(`${S.full} von 4 Sternbildern`, `${S.full} of 4 constellations`) : tt(`${num(S.total, 0)} Lichter`, `${num(S.total, 0)} lights`));
-    set('sub', S.phase === 1 ? tt('Ziel: 100.000 Lichter für den elektrischen Strom', 'Goal: 100,000 lights to discover electricity')
+    set('sub', S.phase === 1 ? tt('Ziel: 100.0 Lichter für den elektrischen Strom', 'Goal: 100,000 lights to discover electricity')
       : S.phase === 2 ? tt(`Ziel: Das ganze Land leuchtet (${pct(100 * S.lit / R.LAND, 1)} %)`, `Goal: the whole country is lit (${pct(100 * S.lit / R.LAND, 1)}%)`)
         : now ? tt(`${SKY[now][0]} leuchtet zu ${pct(100 * part, 0)} %`, `${SKY[now][0]} is ${pct(100 * part, 0)}% lit`) : S.full < 4 ? tt('Die Lichtboten warten auf dich', 'The light bearers are waiting for you') : tt('Der ganze Himmel leuchtet', 'The whole sky is shining'));
     if (el.goal) el.goal.value = S.phase === 1 ? Math.min(1, S.total / 1e5) : S.phase === 2 ? S.lit / R.LAND : part;
@@ -375,9 +469,9 @@ const Licht = (() => {
     const make = S.wax >= 1 ? per(R.makeRate(S)) : 0, sold = S.phase === 1 ? per(R.sellRate(S)) : 0;
     set('wax', num(S.wax, 0)); set('wax-r', make ? `− ${num(make)}${secs}` : S.wax < 1 ? tt('leer', 'empty') : ' ');
     set('stock', num(S.stock, 0)); set('stock-r', make || sold ? `+ ${num(make)} − ${num(Math.min(sold, S.stock >= 1 ? sold : make))}${secs}` : ' ');
-    set('money', euro(S.money)); set('money-r', S.phase === 1 ? (sold ? `+ ${euro(sold * S.price / 100 * S.value)}${secs}` : ' ') : R.lampRate(S) && S.lit < R.LAND ? `+ ${euro(per(R.lampRate(S)) * .06)}${secs}` : ' ');
-    set('power', `${num(R.power(S), 0)}`); set('power-r', tt(`${num(R.need(S), 0)} gebraucht`, `${num(R.need(S), 0)} needed`));
-    set('lamps', num(S.lit, 0)); set('lamps-r', `+ ${num(S.lit < R.LAND ? per(R.lampRate(S)) : 0)}${secs}`);
+    set('money', euro(S.money)); set('money-r', S.phase === 1 ? (sold ? `+ ${euro(sold * S.price / 100 * S.value)}${secs}` : ' ') : S.phase === 2 ? `+ ${coins(per(R.fare(S)))}${secs}` : ' ');
+    if (S.phase === 2) { set('power', `${num(R.power(S), 0)}`); set('power-r', tt(`${num(R.need(S), 0)} gebraucht`, `${num(R.need(S), 0)} needed`)); }
+    if (S.phase === 2) set('lamps', num(S.lit, 0, 1)); if (S.phase === 2) set('lamps-r', `+ ${num(S.lit < R.LAND ? per(R.lampRate(S)) : 0)}${secs}`);
     set('bots', num(S.bots, 0)); set('bots-r', `+ ${pct(100 * per(R.growRate(S)), 1)} %${secs}`);
     set('srate', num(S.stars, 0)); set('srate-r', `+ ${num(per(R.starRate(S)))}${secs}`);
     set('waxname', R.gift(S) ? tt('Wachs von der Imkerin', 'Wax from the beekeeper') : tt('500 Wachs kaufen', 'Buy 500 wax'));
@@ -417,7 +511,7 @@ const Licht = (() => {
     if (w) fill(w, R.gift(S) ? 1 : S.money, R.gift(S) ? 1 : R.waxCost(S));
     box.querySelectorAll('[data-share]').forEach(b => { b.setAttribute('aria-pressed', R.SHARES[b.dataset.share] === S.share); });
     // Erfindungen neu bauen nur, wenn sich die Auswahl ändert
-    const list = box.querySelector('.list'), open = R.minds(S) ? R.open(S) : [], key = open.join() + '|' + R.minds(S) + S.phase;
+    const list = box.querySelector('.ideas .list'), open = R.minds(S) ? R.open(S) : [], key = open.join() + '|' + R.minds(S) + S.phase;
     if (key !== shown) {
       shown = key;
       const one = k => `<button data-k="${k}"><b>${NAMES[k][0]}</b><small>${NAMES[k][1]}</small><span>${tt(`${num(R.ideaCost(S, k))} Ideen`, `${num(R.ideaCost(S, k))} ideas`)}</span></button>`, pair = open.filter(k => R.IDEAS[k].or);
@@ -503,7 +597,11 @@ const Licht = (() => {
       <li><b>Scheidewege:</b> Dreimal stehen zwei Erfindungen zur Wahl. Du bekommst nur eine davon.</li>
       <li><b>Aufträge:</b> Kunden wollen eine Sorte bis zu einer Frist. Das Wachs bringen sie mit, und solange geht alles an sie. Eilige zahlen besser. Schaffst du es nicht, wird bezahlt, was geliefert ist.</li></ul>
       <h3>2 · Land</h3>
-      <ul><li>Lampenwerke brauchen Strom aus Windrädern. Reicht er nicht, laufen sie langsamer.</li></ul>
+      <ul><li>Auf der <b>Karte</b> legst du Leitungen von Ort zu Ort. Tipp einen Ort an, dann siehst du, was er kann und was der Anschluss kostet.</li>
+      <li>Angeschlossene Orte werden hell und bringen Geld, brauchen aber <b>Strom</b> aus Windrädern. Reicht er nicht, geht alles langsamer.</li>
+      <li>Sechs <b>besondere Orte</b> helfen dir, sobald sie hell sind, zum Beispiel macht der Leuchtturm neue Leitungen billiger.</li>
+      <li><b>Stürme</b> kündigen sich an und reißen Leitungen in ihrer Bahn ab. Sichere sie vorher, leg zweite Wege oder flick hinterher. Abgeschnittene Orte werden wieder dunkel.</li>
+      <li>Orte <b>bitten um Licht</b>. Schaffst du es rechtzeitig, bedanken sie sich.</li></ul>
       <h3>3 · Himmel</h3>
       <ul><li>Vier <b>Sternbilder</b> füllen den Himmel. Vor jedem wählst du eines von zweien. Es hilft dir, sobald es leuchtet.</li>
       <li>Lichtboten vermehren sich oder leuchten. Erst wachsen lassen, dann leuchten. Tipp <b>Sternschnuppen</b> an, sie bringen neue Boten. <b>Dunkelwolken</b> schlucken Licht: vertreiben oder abwarten.</li></ul>
@@ -521,7 +619,11 @@ const Licht = (() => {
       <li><b>Crossroads:</b> three times you choose between two inventions. You only get one of them.</li>
       <li><b>Orders:</b> customers want one kind by a deadline. They bring the wax, and meanwhile everything goes to them. Urgent ones pay better. If you run out of time, you are paid for what you delivered.</li></ul>
       <h3>2 · Country</h3>
-      <ul><li>Lamp works need power from wind turbines. If there isn't enough, they run more slowly.</li></ul>
+      <ul><li>On the <b>map</b> you lay lines from place to place. Tap a place to see what it can do and what it costs to connect.</li>
+      <li>Connected places light up and earn money, but they need <b>power</b> from wind turbines. If there isn't enough, everything slows down.</li>
+      <li>Six <b>special places</b> help you once they are lit. The lighthouse, for example, makes new lines cheaper.</li>
+      <li><b>Storms</b> announce themselves and tear down lines in their path. Secure them first, lay second routes or mend them afterwards. Places that are cut off go dark again.</li>
+      <li>Places <b>ask for light</b>. Make it in time and they will thank you.</li></ul>
       <h3>3 · Sky</h3>
       <ul><li>Four <b>constellations</b> fill the sky. Before each one you choose between two. It helps you as soon as it is lit.</li>
       <li>Light bearers either multiply or shine. Let them grow first, then let them shine. Tap <b>shooting stars</b> for new bearers. <b>Dark clouds</b> swallow light: clear them or wait.</li></ul>

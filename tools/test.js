@@ -668,7 +668,7 @@ function shine(level) {
       if (S.towns.length) L.settle(S, S.towns[1]);
       if (S.jobs.length) L.accept(S, 0);
       L.setKind(S, L.bestKind(S));
-    } else if (S.phase === 2) L.buy(S, L.power(S) < L.need(S) + 8 ? 'wind' : 'works');
+    } else if (S.phase === 2) { L.guard(S); const k = L.nextRoad(S); if (L.power(S) < L.need(S) + 30) L.buy(S, 'wind'); else if (k >= 0) L.wire(S, k); }
     else { if (S.offer.length) L.pickSign(S, S.offer[1]); L.setShare(S, L.eta(S, 10) < 25 ? 10 : 90); }
     if (S.event) L.decide(S, sec % 2);
     for (const k of L.open(S)) L.invent(S, k);
@@ -683,7 +683,7 @@ test('Lichtermeer: lässt sich zu Ende spielen, in passender Zeit', () => {
   ok(b.min > 25 && b.min < 48, `lang: ${b.min.toFixed(1)} Minuten`);
 });
 // Wer nur tut, was der Ratgeber sagt, muss ans Ziel kommen
-const { follow, workshop } = require('./licht-messen.js');
+const { follow, workshop, land } = require('./licht-messen.js');
 function guided(level, seed = 1, atlas = []) {
   const S = L.create(level, makeRand(seed), atlas);
   let sec = 0, gifts = 0;
@@ -730,6 +730,48 @@ test('Lichtermeer: Partien aus Version 0.7 laufen weiter', () => {
   for (const k of ['kind', 'value', 'town', 'towns', 'jobs', 'job', 'nextJob', 'kept', 'news']) delete S[k];
   const T = L.sanitize(clone(S)); ok(T && T.kind === 'einfach' && L.open(T).includes('band'), 'geladen'); L.tick(T, 1); eq(T.towns.length, 2, 'Stadt wird nachgeholt'); ok(L.sanitize(clone(T)), 'gültig');
 });
+// Land mit frisch vermessener Karte
+const realm = (seed = 1, extra = {}) => { const S = Object.assign(L.create('normal', makeRand(seed)), { status: 'laeuft', total: 1e5, ideas: 600, money: 1500, done: ['docht', 'form', 'band'] }); L.invent(S, 'strom'); return Object.assign(S, extra); };
+test('Lichtermeer: jede Landkarte ist brauchbar', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const { map } = realm(seed), P = map.places, far = Math.min(...P.flatMap((a, i) => P.slice(i + 1).map(b => Math.hypot(a.x - b.x, a.y - b.y))));
+    eq([P.length, new Set(P.map(p => p.name)).size, P.filter(p => p.spot).length, P[map.home].lit], [15, 15, 6, 1], 'Orte');
+    ok(far > 36 && P.every(p => p.x > 14 && p.x < 346 && p.y > 10 && p.y < 250), `genug Abstand zum Antippen: ${far.toFixed(0)}`);
+    eq(L.linked({ map }, () => true).size, 15, 'alles erreichbar');
+  }
+});
+test('Lichtermeer: Leitungen, Strom, Stürme und Bitten', () => {
+  const S = realm(2, { wind: 40, money: 1e5 }), M = S.map; M.storm = M.nextWish = 9e8;
+  const k = L.nextRoad(S), to = M.roads[k].slice(0, 2).find(i => i !== M.home), far = M.roads.findIndex(r => !r.slice(0, 2).includes(M.home));
+  ok(!L.wire(S, far), 'nur von hellen Orten aus'); const c = L.roadCost(S, k), m = S.money; ok(L.wire(S, k) && Math.abs(m - S.money - c) < 1e-6 && !L.wire(S, k), 'gebaut');
+  L.tick(S, 200); eq(M.places[to].lit, 1, 'wird hell'); const rich = L.fare(S); eq(L.sanitize(clone(S)), S, 'gültig');
+  S.wind = 1; ok(L.supply(S) < 1 && L.fare(S) < rich, 'zu wenig Strom bremst'); S.wind = 40;
+  const storm = (T, x) => { T.map.zone = Math.round((T.map.places[T.map.roads[k][0]].x + T.map.places[T.map.roads[k][1]].x) / 2); T.map.storm = T.clock + x; };
+  let torn = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const A = clone(S), B = clone(S), C = clone(S); for (const T of [A, B, C]) { T.rng = seed * 99; storm(T, 1); }
+    ok(L.canGuard(B) && L.guard(B) && !L.guard(B), 'gesichert'); C.done.push('faden', 'netz'); for (const T of [A, B, C]) L.tick(T, 3);
+    eq([B.map.roads[k][2], C.map.roads[k][2]], [1, 1], 'hält'); if (A.map.roads[k][2] === 2) { torn++; const lit = A.map.places[to].lit; L.tick(A, 10); ok(A.map.places[to].lit < lit && L.nextRoad(A) === k && L.roadCost(A, k) < c && L.wire(A, k), 'dunkler, dann geflickt'); }
+    ok(L.sanitize(clone(A)), 'gültig');
+  }
+  ok(torn > 8 && torn < 20, 'Stürme reißen oft, aber nicht immer: ' + torn);
+  M.nextWish = 0; L.tick(S, 1); const w = M.wish; ok(w && !L.linked(S).has(w.place), 'ein Ort bittet'); eq(L.sanitize(clone(S)), S, 'gültig');
+  const late = clone(S); late.map.wish.until = 0; let news = null; L.tick(late, .25); news = late.news; eq([late.map.wish, news.done], [null, false], 'zu spät');
+  const r = M.roads.findIndex((q, n) => q.includes(w.place) && L.canWire(S, n)), was = S[w.pay]; L.wire(S, r); const left = S[w.pay]; L.tick(S, .25); ok(S.news.done && S[w.pay] > left && S.kept > 0, 'Dank');
+  for (const bad of [{ ...M, places: [] }, { ...M, roads: [[0, 0, 0]] }, { ...M, zone: 1e4 }, { ...M, wish: { place: 99 } }, { ...M, home: -1 }, 7]) eq(L.sanitize({ ...clone(S), map: bad }), null, 'ungültig'); eq(L.sanitize({ ...clone(S), map: null }), null, 'Land ohne Karte');
+});
+test('Lichtermeer: auf der Karte zählen Entscheidungen', () => {
+  const mean = opt => sum([1, 2, 3, 4, 5, 6].map(k => land(L, makeRand, 'kurz', k, opt).min)) / 6, base = mean({});
+  ok(mean({ road: 'zufall' }) > base * 1.15 && mean({ secure: false, repair: false }) > base * 1.2, 'planlos oder sorglos dauert länger');
+  const ways = ['fluegel', 'netz'].flatMap(a => ['led', 'trupp'].map(b => mean({ way: [a, b] }))); ok(Math.max(...ways) < Math.min(...ways) * 1.35, 'alle Wege brauchbar: ' + ways.map(m => m.toFixed(1)).join(' '));
+});
+test('Lichtermeer: das Land aus Version 0.7 bekommt eine Karte', () => {
+  for (const share of [0, .3, .9, 1]) {
+    const S = Object.assign(L.create('normal', makeRand(5)), { status: 'laeuft', phase: 2, total: 1e7, lit: L.LAND * share, wind: 60, works: 90, money: 9e5, done: ['docht', 'form', 'band', 'strom', 'schule', 'faden', 'led', 'netz'] });
+    for (const k of ['kind', 'value', 'town', 'towns', 'jobs', 'job', 'nextJob', 'kept', 'news', 'map']) delete S[k];
+    const T = L.sanitize(clone(S)); ok(T && T.map, 'geladen'); L.tick(T, 1); ok(T.lit >= L.LAND * share * .97 && L.sanitize(clone(T)), `${share}: ${(T.lit / L.LAND).toFixed(2)}`);
+  }
+});
 test('Lichtermeer: allein mit den Hinweisen kommt man ans Ziel', () => {
   for (const [level, most] of [['kurz', 15], ['normal', 40]]) for (const seed of [1, 2]) {
     const { S, min, gifts } = guided(level, seed), rich = guided(level, seed, Object.keys(L.SIGNS));
@@ -762,11 +804,11 @@ test('Lichtermeer: Sternbilder, Sternschnuppen und Wolken', () => {
 });
 test('Lichtermeer: Begebenheiten schaden nicht, ältere Partien laufen weiter', () => {
   for (const id of Object.keys(L.EVENTS)) for (const n of [0, 1]) for (let seed = 0; seed < 4; seed++) {
-    const S = Object.assign(L.create('kurz', makeRand(seed)), { status: 'laeuft', phase: L.EVENTS[id].phase, total: 5000, machine: 20, wax: 900, stock: 80, money: 50, ideas: 10, wind: 30, works: 20, event: id });
-    if (S.phase === 2) S.done = ['docht', 'form', 'band', 'strom'];
+    const S = Object.assign(L.create('kurz', makeRand(seed)), { status: 'laeuft', phase: L.EVENTS[id].phase, total: 5000, machine: 20, wax: 900, stock: 80, money: 50, ideas: 10, wind: 30, event: id });
+    if (S.phase === 2) Object.assign(S, { done: ['docht', 'form', 'band', 'strom'], map: L.survey(S) });
     const was = clone(S), r = L.decide(S, n);
     ok(r && !S.event && S.past === id && S.nextEvent > S.clock, id);
-    ok(['wax', 'money', 'ideas', 'machine', 'works', 'total'].every(k => S[k] >= was[k]) && S.wind >= was.wind * .9 && S.stock >= was.stock / 2, id + ' ' + n + ' kostet fast nichts');
+    ok(['wax', 'money', 'ideas', 'machine', 'total'].every(k => S[k] >= was[k]) && S.wind >= was.wind * .9 && S.stock >= was.stock / 2, id + ' ' + n + ' kostet fast nichts');
     ok(L.sanitize(clone(S)), id + ' gültig');
   }
   const S = L.create('kurz'), fresh = ['rng', 'atlas', 'luck', 'event', 'past', 'nextEvent', 'signs', 'full', 'offer', 'meteor', 'nextMeteor', 'cloud', 'nextCloud'];
@@ -791,7 +833,7 @@ test('Lichtermeer: niemand bleibt stecken, Zeitsprünge stimmen', () => {
   const start = () => Object.assign(L.create('normal'), { status: 'laeuft', machine: 5, wax: 5000, price: 20 }), A = start(), B = start();
   L.tick(A, 600); for (let k = 0; k < 3000; k++) L.tick(B, .2);
   ok(Math.abs(A.total - B.total) < 5 && Math.abs(A.money / B.money - 1) < .02, 'ein großer Sprung wie viele kleine');
-  ok(!L.invent(A, 'strom') && !L.buy(A, 'works') && !L.setPrice(A, 0), 'nichts vor der Zeit');
+  ok(!L.invent(A, 'strom') && !L.buy(A, 'wind') && !L.setPrice(A, 0), 'nichts vor der Zeit');
   for (const bad of [null, {}, { ...A, money: -1 }, { ...A, money: null }, { ...A, phase: 3 }, { ...A, done: ['toString'] }, { ...A, machine: 1.5 }, { ...A, done: ['band', 'band'] }]) eq(L.sanitize(bad), null, 'ungültig');
 });
 

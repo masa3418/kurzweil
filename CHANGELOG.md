@@ -17,9 +17,12 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - **Lichtermeer, neue Werkstatt:** Im ersten Abschnitt gibt es jetzt echte Entscheidungen. Du wählst eine Stadt, ziehst einfache Kerzen (viel Licht) oder feine
   (viel Geld), entscheidest dich an drei Scheidewegen für eine von zwei Erfindungen und nimmst Aufträge mit Frist an. Welcher Weg der beste ist, hängt an der Stadt.
   Angefangene Partien laufen weiter.
+- **Lichtermeer, Landkarte:** Im zweiten Abschnitt legst du Leitungen von Ort zu Ort und siehst das Land hell werden, statt nur Lampenwerke zu kaufen. Sechs besondere
+  Orte helfen dir, Stürme reißen Leitungen ab, wenn du sie nicht sicherst, und Orte bitten um Licht. Jede Partie hat eine neue Karte, dazu zwei Scheidewege.
 
 *English:* Sea of Lights: the workshop stage now holds real decisions. Pick a town, switch between plain candles (light) and fine ones (money), choose one of two inventions
-at three crossroads and take on orders with a deadline.
+at three crossroads and take on orders with a deadline. In the second stage you light up a new map every game: lay lines from place to place, reach
+special places, brace for storms and answer calls for light.
 
 *English:* Treasure Digger has grown. From the medium world on, chests hold keepsakes to choose from, every day brings something different, and tremors can
 block your way home. The new Expedition has no fixed end: go home with all your loot, or go one layer deeper and risk half of it? After a win you can go straight on
