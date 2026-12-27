@@ -167,7 +167,8 @@ function openGame(g) {
   $('bNew').onclick = () => confirmLeave(() => newGame(S.level));
   showView();
   const saved = loadGame(g), last = Store.get('stufe-' + g.id);
-  if (saved && (saved.status === 'neu' || saved.status === 'laeuft')) begin(g, saved);
+  // Worträtsel merken sich ihre Sprache: Ein unberührtes in der anderen Sprache wird ersetzt, ein angefangenes bleibt (mit Hinweis, siehe begin)
+  if (saved && (saved.status === 'laeuft' || (saved.status === 'neu' && (saved.lang || LANG) === LANG))) begin(g, saved);
   else newGame(g.levels.some(([l]) => l === last) ? last : g.levels[0][0]);
 }
 function newGame(level) { Store.set('stufe-' + game.id, level); begin(game, game.create(level)); }
@@ -177,6 +178,7 @@ function begin(g, state) {
   S = state;
   hideResult(); $('toast').hidden = true;
   $('fLevel').value = S.level;
+  $('other').hidden = (S.lang || LANG) === LANG;
   g.start($('stage'), api, S);
   showTime(); save();
 }
@@ -352,6 +354,7 @@ addEventListener('hashchange', route);
 $('brand').onclick = () => { location.hash = ''; };
 $('bHelp').onclick = showHelp;
 $('bSet').onclick = showSettings;
+$('bOther').onclick = () => confirmLeave(() => newGame(S.level));
 $('bLang').textContent = EN ? 'Deutsch' : 'English';
 $('bLang').lang = EN ? 'de' : 'en';
 $('bLang').onclick = () => { save(); Store.set('lang', EN ? 'de' : 'en'); location.reload(); };

@@ -1967,7 +1967,7 @@ ADMIRAL|High officer in the navy
 ADVENTURE|Exciting experience
 AFRICA|Continent with the Sahara
 AGE|Number of years you have lived
-AGO|Long, long before now
+AGO|Long, long … in a faraway land
 AID|Help
 AIM|What an archer does first
 AIR|What we breathe
@@ -2515,7 +2515,7 @@ HAY|Dried grass for animals
 HAYSTACK|Bad place to look for a needle
 HAZELNUT|Nut in many chocolate spreads
 HEAD|It wears the hat
-HEADACHE|Pain that an aspirin helps against
+HEADACHE|Aspirin helps against this pain
 HEADPHONES|You listen to music alone with them
 HEART|It beats in your chest
 HEAT|What an oven gives
@@ -2690,7 +2690,7 @@ MARMALADE|Orange spread loved by Paddington
 MARS|The red planet
 MARSHMALLOW|Soft sweet you toast over a fire
 MASK|It hides your face
-MASTER|Lord of a dog
+MASTER|A dog obeys him
 MAT|It lies in front of the door
 MATCH|It lights a candle
 MATTRESS|Soft part of the bed
@@ -2748,7 +2748,7 @@ MUSCLE|Exercise makes it stronger
 MUSEUM|Old things are on show here
 MUSHROOM|It has a cap and grows in the wood
 MUSIC|Art made of sounds
-MUSTARD|Yellow and hot, for a sausage
+MUSTARD|Hot yellow sauce for a sausage
 NAIL|It is hit with a hammer
 NAME|It is written on your passport
 NAP|Short sleep
@@ -3038,7 +3038,7 @@ SILVER|Metal for second place
 SINGER|He or she performs with a microphone
 SISTER|Female relative
 SIX|Highest number on a dice
-SKATEBOARD|Four small wheels for jumping
+SKATEBOARD|Teenagers do tricks on its four wheels
 SKELETON|All the bones together
 SKI|You need two of them in the snow
 SKIRT|A kilt is one

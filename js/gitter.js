@@ -51,7 +51,7 @@ const Gitter = (() => {
     const { w, h } = S.net, s = tall ? Math.min((W - 4) / w, (H * .58) / h, 44) : Math.min((W - 380) / w, (H - 4) / h, 50);
     box.style.setProperty('--s', Math.max(18, Math.floor(s)) + 'px');
     box.style.setProperty('--h', H + 'px');
-    grid.style.gridTemplateColumns = `repeat(${w}, var(--s))`;
+    grid.style.gridTemplateColumns = `repeat(${w}, calc(var(--s) - 2px))`;    // dazu 2px Abstand, ein Feld belegt also genau --s
   }
 
   function render(focus) {
@@ -138,7 +138,7 @@ const Gitter = (() => {
     help: tt(`
       <p>Unter oder neben dem Gitter stehen alle Wörter, nach Länge sortiert. Setze jedes an seinen Platz, sodass an jeder Kreuzung beide Wörter denselben Buchstaben haben.</p>
       <ul><li>Ein Wort steht schon da. Fang bei seinen Kreuzungen an.</li>
-      <li>Ein guter Einstieg sind Längen, die nur ein- oder zweimal vorkommen.</li>
+      <li>Ein guter Einstieg sind Längen, die nur zwei- oder dreimal vorkommen.</li>
       <li>Jedes Rätsel hat genau eine Lösung.</li></ul>
       <h3>Bedienung</h3>
       <ul><li>Erst den Platz antippen, dann das Wort, oder umgekehrt. Kreuzen sich zwei Plätze, wechselt ein zweites Antippen.</li>
@@ -146,13 +146,13 @@ const Gitter = (() => {
       <li><b>Tastatur:</b> Pfeiltasten und <kbd>Enter</kbd>, <kbd>Entf</kbd> entfernt, <kbd>T</kbd> Tipp</li></ul>`, `
       <p>All the words are listed below or beside the grid, sorted by length. Put each one in its place so that both words share the same letter wherever they cross.</p>
       <ul><li>One word is already there. Start with the words that cross it.</li>
-      <li>Lengths that appear only once or twice are a good way in.</li>
+      <li>Lengths that appear only two or three times are a good way in.</li>
       <li>Every puzzle has exactly one solution.</li></ul>
       <h3>Controls</h3>
       <ul><li>Tap a place and then a word, or the other way round. Where two places cross, tap again to switch.</li>
       <li>“Remove” takes a word out again. If you put it somewhere else, it moves.</li>
       <li><b>Keyboard:</b> arrow keys and <kbd>Enter</kbd>, <kbd>Del</kbd> to remove, <kbd>H</kbd> for a hint</li></ul>`),
-    preview: () => wordPreview(tt(['.M.....', '.OBST..', '.N..A..', '.DACH..', '.......'], ['.M.....', '.OVEN..', '.O..E..', '.NEST..', '.......']).map((r, y) => (y === 4 ? '.......' : r + '.')), (c, x) => (x === 1 ? 'var(--hint)' : 'var(--panel)')).replace('</svg>', ['#f0e3df', '#f0e3df', '#f0e3df'].map((f, k) => `<rect x="${64 + k * 66}" y="138" width="60" height="22" rx="11" fill="${f}"/><rect x="${74 + k * 66}" y="146" width="40" height="6" rx="3" fill="#a3362a"/>`).join('') + '</svg>'),
+    preview: () => wordPreview(tt(['.M.....', '.OBST..', '.N..A..', '.DING..', '.......'], ['.M.....', '.OVEN..', '.O..E..', '.NEST..', '.......']).map((r, y) => (y === 4 ? '.......' : r + '.')), (c, x) => (x === 1 ? 'var(--hint)' : 'var(--panel)')).replace('</svg>', ['#f0e3df', '#f0e3df', '#f0e3df'].map((f, k) => `<rect x="${64 + k * 66}" y="138" width="60" height="22" rx="11" fill="${f}"/><rect x="${74 + k * 66}" y="146" width="40" height="6" rx="3" fill="#a3362a"/>`).join('') + '</svg>'),
     picbg: 'var(--brick)',
     create: level => R.create(level, Math.random, LANG),
     sanitize: R.sanitize, forSave: s => s, start, resize, key,

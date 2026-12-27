@@ -67,7 +67,7 @@ const Licht = (() => {
     glashuette: [tt('Glashütte', 'Glassworks'), tt('Orte werden 60 % schneller hell', 'Places light up 60% faster'), 'M12 3a5.5 5.5 0 0 1 3 10v3H9v-3a5.5 5.5 0 0 1 3-10zM9.5 19h5M10.5 21.5h3'],
     wetterwarte: [tt('Wetterwarte', 'Weather station'), tt('Stürme reißen viel seltener Leitungen ab', 'Storms break far fewer lines'), 'M12 21V8M7 21h10M5 8h14M5 6.5v3M19 6.5v3M12 8V4l4 1.5z'],
   };
-  const coins = n => num(Math.ceil(n), 0) + ' €';      // auf der Karte geht es um große Beträge, da stören Cent
+  const coins = n => tt(num(Math.ceil(n), 0) + ' €', '€' + num(Math.ceil(n), 0));      // auf der Karte geht es um große Beträge, da stören Cent
   const SIZES = { 1: tt('Dorf', 'Village'), 2: tt('Städtchen', 'Small town'), 4: tt('Stadt', 'Town') };
   const THANKS = { money: n => coins(n), ideas: n => `${num(n, 0)} ${tt('Ideen', 'ideas')}`, wind: () => tt('ein Windrad', 'a wind turbine') };
   // Sterne eines Sternbilds: Name und Wirkung
@@ -120,7 +120,7 @@ const Licht = (() => {
     hammer: [tt('Der Hammer', 'The Hammer'), tt('Ziehmaschinen + 10 %', 'Candle machines + 10%'), R.FIGURES.hammer[0], R.FIGURES.hammer[1]],
     muehle: [tt('Die Mühle', 'The Mill'), tt('Windräder + 15 %', 'Wind turbines + 15%'), R.FIGURES.muehle[0], R.FIGURES.muehle[1]],
     laterne: [tt('Die Laterne', 'The Lantern'), tt('Orte werden 10 % schneller hell', 'Places light up 10% faster'), R.FIGURES.laterne[0], R.FIGURES.laterne[1]],
-    schwan: [tt('Der Schwan', 'The Swan'), tt('Lichtboten wachsen 6 % schneller', 'Light bearers grow 6% faster'), R.FIGURES.schwan[0], R.FIGURES.schwan[1]],
+    schwan: [tt('Der Schwan', 'The Swan'), tt('Lichtboten vermehren sich 6 % schneller', 'Light bearers multiply 6% faster'), R.FIGURES.schwan[0], R.FIGURES.schwan[1]],
     turm: [tt('Der Leuchtturm', 'The Lighthouse'), tt('Sterne kosten 23 % weniger', 'Stars cost 23% less'), R.FIGURES.turm[0], R.FIGURES.turm[1]],
     buch: [tt('Das Buch', 'The Book'), tt('Erfindungen 10 % billiger', 'Inventions 10% cheaper'), R.FIGURES.buch[0], R.FIGURES.buch[1]],
     kompass: [tt('Der Kompass', 'The Compass'), tt('Sternschnuppen bringen 50 % mehr', 'Shooting stars are worth 50% more'), R.FIGURES.kompass[0], R.FIGURES.kompass[1]],
@@ -178,7 +178,7 @@ const Licht = (() => {
     return u ? f(n / u[0], short) + u[1] : f(digits ? Math.floor(n * 10) / 10 : Math.floor(n), digits);
   }
   const time = sec => (sec < 90 ? tt(`${Math.max(1, Math.round(sec))} Sekunden`, `${Math.max(1, Math.round(sec))} seconds`) : sec < 5400 ? tt(`${Math.round(sec / 60)} Minuten`, `${Math.round(sec / 60)} minutes`) : tt('sehr lange', 'a very long time'));
-  const euro = n => (n >= 1000 ? num(n, 0) : n.toLocaleString(LANG, { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + ' €';
+  const euro = n => { const v = n >= 1000 ? num(n, 0) : n.toLocaleString(LANG, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return tt(v + ' €', '€' + v); };
 
   function start(stage, a, state) {
     stop();

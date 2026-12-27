@@ -48,7 +48,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Eingaben werden zu einem `plan`, den `loop` abarbeitet; Treffer, Warnungen und frisch gelockertes Geröll brechen ihn ab. Neue Felder der Partie auch in `fresh` und
   `sanitize` eintragen, mit Vorgabe für ältere Partien. `climb` am Spiel bietet nach einem Sieg die nächste Stufe an (bisher nur hier).
 - **Worträtsel:** Kreuzworträtsel und Wörtergitter teilen sich `woerter.js` (Listen je Sprache, nur A–Z, keine Umlaute, auch kein SS für ß) und `wortnetz.js`.
-  Die Partie merkt sich ihre Sprache (`lang`); gespeicherte Rätsel brauchen ihre Wörter weiter in der Liste – entfernte Wörter machen
+  Die Partie merkt sich ihre Sprache (`lang`); ein unberührtes Rätsel in der anderen Sprache ersetzt `openGame`, zu einem angefangenen zeigt `#other` einen Hinweis; gespeicherte Rätsel brauchen ihre Wörter weiter in der Liste – entfernte Wörter machen
   angefangene Partien ungültig. Unerwünschte Wörter deshalb nicht löschen, sondern in `WOERTER_ALT` eintragen. In der deutschen Liste nur Wörter,
   die im Deutschen wirklich üblich sind (Wunsch des Nutzers). Das Wörtergitter verwirft Netze ohne eindeutige Lösung (`arrangements`).
   Welches Wort wo steht, dort immer über `placed` fragen: Es kennt auch Wörter, die sich aus den kreuzenden ergeben; `S.place` sind nur die selbst eingesetzten.
