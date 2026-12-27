@@ -86,6 +86,21 @@ const BilderRegeln = (() => {
     return val;
   }
 
+  // Einführung: ein Herz mit 5 × 5 Feldern. Je Schritt die Linien, um die es geht (0–4 Zeilen, 5–9 Spalten), und was auf ihnen jetzt sicher ist.
+  // Der Test prüft, dass jeder Schritt wirklich allein aus diesen Linien folgt und am Ende das ganze Bild dasteht.
+  const LESSON = { n: 5, rows: ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'], steps: [[1], [2], [5, 9], [0], [3], [6, 8], [4]] };
+  function lesson() {
+    const { n, rows, steps } = LESSON, colors = rows.flatMap(r => [...r].map(c => (c === '.' ? '' : c))), all = lines(n), clue = all.map(l => runs(l.map(i => (colors[i] ? 1 : 0)))), val = new Array(n * n).fill(0);
+    return { n, colors, clue, all, steps: steps.map(on => {
+      const sure = {};
+      on.forEach(k => deduce(clue[k], all[k].map(i => val[i])).forEach((v, j) => { if (v && !val[all[k][j]]) sure[all[k][j]] = v; }));
+      Object.entries(sure).forEach(([i, v]) => { val[i] = v; });
+      return { on, sure };
+    }) };
+  }
+  // Kann die Linie mit dem, was schon dasteht, überhaupt noch aufgehen?
+  const possible = (S, k, all = clue(S)) => deduce(all[k], lines(size(S))[k].map(i => S.val[i])) !== null;
+
   const playing = S => S.status === 'neu' || S.status === 'laeuft';
   // seen: schon fertige Bilder dieser Stufe – erst wenn alle dran waren, kommen sie wieder
   function create(level, rand, seen = []) {
@@ -130,5 +145,5 @@ const BilderRegeln = (() => {
   }
   const forSave = S => ({ ...S, undo: [] });
 
-  return { LEVELS, PICS, size, colors, lines, runs, clues, clue, goal, deduce, solve, create, done, paint, undo, hint, sanitize, forSave };
+  return { LEVELS, PICS, size, colors, lines, runs, clues, clue, lesson, possible, goal, deduce, solve, create, done, paint, undo, hint, sanitize, forSave };
 })();

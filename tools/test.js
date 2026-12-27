@@ -931,6 +931,15 @@ test('Bilderrätsel: Schluss aus einer Linie', () => {
   eq(B.deduce([8], new Array(10).fill(0)), [0, 0, 1, 1, 1, 1, 1, 1, 0, 0], 'Mitte sicher'); eq(B.deduce([], [0, 0]), [2, 2], 'leer');
   eq(B.deduce([1, 1], [0, 1, 0, 0]), [2, 1, 2, 1], 'Nachbarn'); eq(B.deduce([3], [1, 2, 0, 0]), null, 'unmöglich'); eq(B.runs([1, 1, 0, 2, 1]), [2, 1], 'Gruppen');
 });
+test('Bilderrätsel: die Einführung folgt Schritt für Schritt aus den Zahlen', () => {
+  const L = B.lesson(), val = new Array(25).fill(0); eq(L.steps.length, 7, 'Schritte');
+  for (const { on, sure } of L.steps) { ok(Object.keys(sure).length, 'jeder Schritt bringt etwas'); for (const [i, v] of Object.entries(sure)) { ok(!val[i], 'nichts doppelt'); val[i] = v; } on.forEach(k => ok(L.all[k].every(i => val[i]), 'Linie fertig')); }
+  eq(val.map(v => v === 1), L.colors.map(c => !!c), 'am Ende steht das Bild');
+});
+test('Bilderrätsel: unmögliche Linien werden erkannt', () => {
+  const S = Object.assign(B.create('klein', makeRand(1)), { pic: 'tasse', flip: 1 }); ok(B.clue(S).every((_, k) => B.possible(S, k)), 'am Anfang geht alles'); B.paint(S, [2, 5], 1); ok(B.possible(S, 0) && B.done(S, 0), '1 1 mit Lücke');
+  B.paint(S, [4], 1); ok(!B.possible(S, 0) && B.possible(S, 1), 'zwei nebeneinander sind keine 1 1');
+});
 test('Bilderrätsel: malen, zurück, Tipp, Album und Speicherprüfung', () => {
   const S = B.create('klein', makeRand(4)), want = B.goal(S), wrong = want.indexOf(0);
   ok(B.paint(S, [wrong], 1) && !B.paint(S, [wrong], 1), 'gemalt'); eq(B.hint(S), { wrong }, 'Fehler zuerst'); eq(B.sanitize(clone(S)), { ...S, undo: [] }, 'gültig');
