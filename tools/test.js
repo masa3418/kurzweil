@@ -448,7 +448,7 @@ function pit(level, depth = 6, extra = {}) {
   S.cells = S.cells.map((v, i) => (i < S.w || (i % S.w === c && i <= depth * S.w + c) ? Z.FREI : Z.ERDE));
   for (const i of [n - 1, n - 2, n - 3]) S.cells[i] = Z.TRUHE;
   if (Z.LEVELS[level].vault) S.cells[n - S.w] = Z.KAMMER;
-  return Object.assign(S, { power: 40, out: 1 }, extra);
+  return Object.assign(S, { power: 40, out: 1, still: 1 }, extra);       // still: ohne Zufall
 }
 const spot = (S, x, y) => y * S.w + Z.tent(S) + x;
 test('Schatzgräber: Geröll wackelt, fällt nach zwei Zügen, Balken hält es auf', () => {
@@ -508,11 +508,70 @@ test('Schatzgräber: Rucksack, Tage und Schatzkammer', () => {
   eq([A.status, A.chests, Z.sanitize(clone(A)) !== null], ['laeuft', 3, true], 'Schlüssel komplett');
   Z.act(A, 'rechts'); eq([A.status, A.points], ['gewonnen', 400], 'geöffnet');
 });
+test('Schatzgräber: Fundstücke liegen in Truhen und wirken', () => {
+  const S = pit('mittel', 3, { still: 0, quake: 0 }); S.at = spot(S, 0, 3); S.cells[S.cells.length - 1] = Z.ERDE; S.cells[spot(S, 1, 3)] = Z.TRUHE;
+  Z.act(S, 'rechts');
+  ok(S.offer.length === 2 && !S.offer.includes('vogel') && Z.waiting(S) && !Z.act(S, 'hoch') && !Z.choose(S, 'x') && Z.sanitize(clone(S)), 'zwei zur Wahl, das Spiel wartet');
+  const id = S.offer[1]; ok(Z.choose(S, id) && Z.has(S, id) && !Z.waiting(S), 'eines behalten');
+  const w = (id, extra) => pit('gross', 4, { relics: [id], ...extra });
+  const A = w('stiefel'); A.at = spot(A, 0, 4); eq(Z.wayHome(A), 2, 'Rückweg halb so teuer'); for (let k = 0; k < 3; k++) Z.act(A, 'hoch'); eq(A.power, 38, 'jeder zweite Schritt umsonst');
+  const B = w('schaufel'); B.at = spot(B, 0, 4); Z.act(B, 'rechts'); eq([B.power, B.cells[spot(B, 1, 4)]], [40, Z.FREI], 'Erde kostet nichts');
+  const C = w('hammer'); C.at = spot(C, 0, 4); C.cells[spot(C, 1, 4)] = Z.FELS; eq([Z.hitsFor(C, spot(C, 1, 4)), Z.hitsFor(C, spot(C, 0, 5))], [5, 1], 'ein Schlag weniger, mindestens einer');
+  const D = w('vogel'); D.at = spot(D, 0, 4); D.cells[spot(D, 1, 4)] = Z.GAS; Z.act(D, 'rechts'); eq([Z.act(D, 'rechts').what, D.power], ['frei', 38], 'kein Knall');
+  const E = w('oelzeug'); E.at = spot(E, 0, 3); E.cells[spot(E, 0, 4)] = Z.WASSER; E.cells[spot(E, 1, 3)] = Z.LAVA; Z.act(E, 'rechts'); eq(E.power, 30, 'Lava nur halb');
+  const F = w('flasche', { power: 1 }); F.at = spot(F, 0, 3); Z.act(F, 'hoch'); eq([F.status, F.power, F.spent], ['laeuft', Z.SIP, ['flasche']], 'letzter Schluck'); F.power = 1; Z.act(F, 'runter'); eq(F.status, 'verloren', 'nur einmal');
+  const G = w('winde'); G.at = spot(G, 0, 4); G.bag = [Z.GOLD]; ok(Z.canUse(G, 'winch') && Z.use(G, 'winch').load === 15 && G.at === Z.tent(G) && G.day === 2 && !Z.canUse(G, 'winch'), 'Seilwinde');
+  const H = w('helm'), rock = spot(H, 1, 2); H.at = spot(H, 1, 3); H.cells[H.at] = Z.FREI; H.cells[rock] = Z.GEROELL; H.loose = [[rock, 1]]; H.cells[spot(H, 2, 3)] = Z.FELS; Z.act(H, 'rechts'); Z.act(H, 'rechts'); eq([H.power, H.spent], [38, ['helm']], 'Helm hält');
+  eq([Z.room(w('beutel')), Z.sight(w('laterne'))], [10, 3], 'Beutel und Laterne');
+  const V2 = w('rute'); V2.at = spot(V2, 0, 3); V2.seen = V2.seen.map(() => 0); V2.cells[spot(V2, 5, 3)] = Z.GOLD; Z.act(V2, 'runter'); ok(V2.seen[spot(V2, 5, 3)] && !V2.seen[spot(V2, 4, 3)], 'Rute zeigt nur Erz');
+});
+test('Schatzgräber: Tage, Kisten und Erdstöße', () => {
+  const seen = new Set(), found = new Set();
+  let trades = 0;
+  for (let seed = 1; seed <= 90; seed++) {
+    const S = pit('gross', 8, { still: 0, rng: seed * 7919, bag: [Z.JUWEL, Z.KOHLE], money: 200, points: 200 }); S.seen = S.seen.map(() => 1); S.at = spot(S, 0, 1);
+    const r = Z.act(S, 'hoch'); seen.add(S.today); eq([r.dawn, S.day, S.power], [true, 2, Z.maxPower(S)], 'neuer Tag');
+    ok(Z.sanitize(clone(S)) && Z.digHome(S) >= 0, 'gültig ' + S.today);
+    if (S.today === 'regen') ok(S.cells.includes(Z.WASSER), 'Regen'); if (S.today === 'beben') ok(S.cells.includes(Z.GEROELL), 'Beben'); if (S.today === 'markt') eq(Z.price(S, 'pick'), 15, 'halber Preis');
+    if (S.trade) { trades++; const id = S.trade, m = S.money; ok(!Z.act(S, 'runter') && Z.deal(S, true) && Z.has(S, id) && S.money === m - Z.tradePrice(S), 'Handel'); }
+    const T = pit('gross', 4, { still: 0, rng: seed * 104729, bag: [Z.JUWEL, Z.KOHLE], power: 30 }); T.at = spot(T, 0, 2); T.cells[spot(T, 1, 2)] = Z.KISTE;
+    const c = Z.act(T, 'rechts').crate; found.add(c.what);
+    if (c.what === 'fledermaus') eq([c.n, T.bag], [Z.JUWEL, [Z.KOHLE]], 'das Beste ist weg'); if (c.what === 'brot') eq(T.power, 49, 'Brotzeit');
+    ok(Z.sanitize(clone(T)), 'gültig ' + c.what);
+  }
+  eq([seen.size, found.size, trades > 5], [Z.DAWN.length, Z.CRATE.length, true], 'alles kommt vor');
+  let caved = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const S = pit('mittel', 12, { still: 0, rng: seed, quake: 1 }); S.at = spot(S, 0, 12); S.seen = S.seen.map(() => 1);
+    const ev = Z.act(S, 'rechts').ev.filter(e => e.what === 'einsturz'); caved += ev.length;
+    for (const e of ev) ok(S.cells[e.at] === Z.GEROELL && Math.abs(Math.floor(e.at / S.w) - 12) > 2, 'nie direkt daneben');
+    ok(Z.wayHome(S) < 0 && Z.digHome(S) > 0 && Z.digHome(S) <= 12 + 2 * 5, 'versperrt, aber mit etwas Kraft freizugraben');
+  }
+  ok(caved >= 20, 'Einstürze');
+  const Q = pit('mittel', 12, { still: 0, quake: 1 }); Q.at = spot(Q, 0, 12); Q.cells = Q.cells.map((c, i) => (c === Z.FREI && i >= 3 * Q.w && i !== Q.at ? Z.BALKEN : c)); Z.act(Q, 'rechts'); ok(Z.wayHome(Q) > 0, 'Balken halten');
+});
+test('Schatzgräber: Expedition führt durch das Tor in die Tiefe', () => {
+  const gate = extra => { const S = pit('expedition', 3, { still: 0, chests: 3, points: 500, money: 100, pick: 2, bag: [Z.GOLD], relics: ['winde'], spent: ['winde'], ...extra }); S.cells = S.cells.map(c => (c === Z.TRUHE || c === Z.KAMMER ? Z.ERDE : c)); S.at = spot(S, 0, 3); S.cells[spot(S, 1, 3)] = Z.KAMMER; Z.act(S, 'rechts'); return S; };
+  const S = gate(); eq([S.status, S.gate, Z.act(S, 'hoch')], ['laeuft', 1, null], 'am Tor'); eq(Z.sanitize(clone(S)), S, 'gültig');
+  const H = gate(); ok(Z.pass(H, false)); eq([H.status, H.points], ['gewonnen', S.points], 'heim mit allen Punkten'); ok(Z.sanitize(clone(H)), 'gültig');
+  const day = S.day; ok(Z.pass(S, true));
+  eq([S.status, S.layer, S.day, S.chests, S.pick, S.relics, S.spent, S.bag, S.gate, S.at], ['laeuft', 2, day + 1, 0, 2, ['winde'], [], [], 0, Z.tent(S)], 'neue Schicht, Ausrüstung bleibt');
+  ok(Z.maxPower(S) < Z.maxPower(H) && Z.worth(S, Z.GOLD) > 15 && Z.limit(S) > Z.limit(H), 'dünnere Luft, mehr Wert, mehr Tage'); eq(Z.sanitize(clone(S)), S, 'gültig');
+  const p = S.points; S.power = 1; Z.act(S, 'links'); eq([S.status, S.points], ['verloren', Math.floor(p / 2)], 'die Hälfte bleibt'); ok(Z.sanitize(clone(S)), 'gültig');
+});
+test('Schatzgräber: Partien aus Version 0.7 laufen weiter', () => {
+  const S = Z.create('abgrund', makeRand(4)), old = clone(S); for (const k of ['rng', 'still', 'layer', 'relics', 'spent', 'offer', 'trade', 'gate', 'today', 'odd', 'quake']) delete old[k];
+  old.cells = old.cells.map(c => (c === Z.KISTE ? Z.ERDE : c)); const T = Z.sanitize(old);
+  ok(T && T.relics.length === 0 && T.layer === 1, 'geladen');
+  const M7 = clone(Z.create('mittel', makeRand(6))), cut = 27 * M7.w; for (const k of ['rng', 'still', 'layer', 'relics', 'spent', 'offer', 'trade', 'gate', 'today', 'odd', 'quake']) delete M7[k];
+  Object.assign(M7, { h: 27, cells: M7.cells.slice(0, cut).map(c => (c === Z.KISTE || c === Z.TRUHE ? Z.ERDE : c)), seen: M7.seen.slice(0, cut), day: 12 }); for (const k of [1, 2, 3]) M7.cells[cut - k] = Z.TRUHE;
+  const O7 = Z.sanitize(M7); ok(O7 && O7.h === 27 && O7.day === 7 && Z.sanitize(clone(O7)), 'mittlere Welt in alter Größe'); Z.act(T, 'runter'); ok(Z.sanitize(clone(T)), 'weitergespielt');
+});
 test('Schatzgräber: ein umsichtiger Spieler schafft die kleine Welt immer, der Abgrund ist schwer', () => {
-  const player = require('./schatz-messen.js'), wins = (level, n) => [...Array(n).keys()].filter(k => { const S = Z.create(level, makeRand(k + 1)); player(Z, S, Vorspieler.schatz.next); return S.status === 'gewonnen'; }).length;
+  const player = require('./schatz-messen.js'), wins = (level, n) => [...Array(n).keys()].filter(k => { const S = Z.create(level, makeRand(k + 1)); player(Z, S, Vorspieler.schatz, makeRand(k + 90)); return S.status === 'gewonnen'; }).length;
   eq(wins('klein', 25), 25, 'klein');
-  const m = wins('mittel', 12), a = wins('abgrund', 12);
-  ok(m >= 7 && a >= 1 && a <= 9 && a < m, `mittel ${m}, abgrund ${a} von 12`);
+  const m = wins('mittel', 16), a = wins('abgrund', 10);
+  ok(m >= 8 && a <= 8 && a / 10 < m / 16, `mittel ${m} von 16, abgrund ${a} von 10`);
 });
 test('Schatzgräber: gespeicherte Partie wird geprüft', () => {
   const O = Z.create('klein', makeRand(3)), old = clone(O); for (const k of ['bag', 'bags', 'lamp', 'beams', 'bombs', 'bomb', 'fuse', 'loose', 'out']) delete old[k];
@@ -710,9 +769,9 @@ test('Statistik: Bestzeit, Punkte und Zähler', () => {
   eq(Stats.won('x', 'a', 60), false, 'langsamer');
   eq(Stats.won('x', 'a', 40), true, 'schneller');
   eq([Stats.points('x', 'a', 10), Stats.points('x', 'a', 5), Stats.points('x', 'a', 10), Stats.points('x', 'a', 11)], [false, false, false, true], 'Punkterekord');
-  eq(Stats.of('x', 'a'), { played: 1, won: 3, best: 40, top: 11 }, 'Stand');
+  eq(Stats.of('x', 'a'), { played: 1, won: 3, best: 40, top: 11, deep: 0 }, 'Stand');
   store.set('kurzweil-statistik', '{"x":{"a":{"won":"<b>"}}}');
-  eq(Stats.of('x', 'a'), { played: 0, won: 0, best: 0, top: 0 }, 'Unsinn wird ignoriert');
+  eq(Stats.of('x', 'a'), { played: 0, won: 0, best: 0, top: 0, deep: 0 }, 'Unsinn wird ignoriert');
   ok([...store.keys()].every(k => k.startsWith('kurzweil-')), 'alle Schlüssel mit Vorsilbe');
 });
 test('Zeitangaben', () => { eq([fmtTime(7), fmtTime(754), fmtTime(3723)], ['0:07', '12:34', '1:02:03'], 'Format'); });
@@ -727,7 +786,7 @@ const HAND = {
   schlange: (S, a, r) => { G.steer(S, a.dir); return G.step(S, r); },
   farbcode: (S, a) => { S.draft = a.guess; return F.check(S); },
   paare: (S, a) => (a.wait ? P.close(S) : P.flip(S, a.flip)),
-  schatz: (S, a) => (a.buy ? Z.buy(S, a.buy) : Z.act(S, a.dir)),
+  schatz: (S, a) => Vorspieler.schatz.play(S, a),
   kreuzwort: (S, a) => { N.cellsOf(S.net, S.net.slots[a.slot]).forEach((i, k) => X.put(S, i, a.word[k])); return !a.slip || (a.slip !== a.word && a.slip.length === a.word.length); },
   gitter: (S, a) => (!a.slip || !W.fits(S, a.slot, a.slip)) && W.put(S, a.slot, a.word) === 'ok',
   licht: (S, a) => {

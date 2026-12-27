@@ -197,14 +197,19 @@ const Vorspieler = (() => {
   // ---------------------------------------------------------------- Schatzgräber: umsichtig, kennt aber nur, was seine Lampe schon gezeigt hat.
   // Er deutet das Funkeln, meidet gesehene Gefahren, kehrt rechtzeitig um und kauft ein. Mit ihm misst auch tools/schatz-messen.js.
   const schatz = {
-    create: (narrow, rand) => SchatzRegeln.create(any(['klein', 'mittel', 'mittel', 'gross'], rand), rand),
-    next(S, M, rand, margin = 8) {
+    create: (narrow, rand) => SchatzRegeln.create(any(['klein', 'mittel', 'gross', 'expedition', 'expedition'], rand), rand),
+    next(S, M, rand, margin = 11) {
       const R = SchatzRegeln, w = S.w, near = (i, r) => R.near(S, i, r);
+      // Fundstücke in dieser Reihenfolge am liebsten; tiefer nur, solange die Tage noch für eine Schicht reichen
+      const LIKE = ['schaufel', 'stiefel', 'hammer', 'flasche', 'winde', 'laterne', 'helm', 'beutel', 'oelzeug', 'vogel', 'rute', 'kompass'];
+      if (S.offer.length) return { choose: LIKE.find(id => S.offer.includes(id)) };
+      if (S.trade) return { deal: S.money >= R.tradePrice(S) + (S.pick < 2 ? 30 : 0) && LIKE.indexOf(S.trade) < 9 };
+      if (S.gate) return { deeper: R.limit(S) - S.day >= 0 && S.layer < (M.brave = M.brave || 2 + Math.floor((rand ? rand() : .5) * 4)) };
       const enter = i => {
         if (!S.seen[i]) return 4;
         const c = S.cells[i];
-        if (c === R.GRUND || c === R.LAVA || c === R.GAS || (c === R.KAMMER && S.chests < R.CHESTS)) return 0;
-        return (R.ENTER[c] || R.hitsFor(S, i) + 1) + (S.seen[i - w] && S.cells[i - w] === R.GEROELL ? 7 : 0);
+        if (c === R.GRUND || (c === R.LAVA && !M.bold) || (c === R.GAS && !R.has(S, 'vogel')) || (c === R.KAMMER && S.chests < R.CHESTS)) return 0;
+        return R.work(S, i) + (S.seen[i - w] && S.cells[i - w] === R.GEROELL ? 7 : 0);
       };
       if (S.at === R.tent(S) && M.shopped !== S.day) {
         const have = { pick: S.pick - 1, food: S.food, map: S.maps, lamp: S.lamp, bag: S.bags };
@@ -231,14 +236,23 @@ const Vorspieler = (() => {
           });
           maybe.forEach((m, i) => { if (S.seen[i] || from[i] < 0) return; const gain = near(i, 1).reduce((n, k) => n + maybe[k], 0); if (gain) offer(i, (from[i] + 6) / gain); });
         }
-        if (best > -500) S.cells.forEach((c, i) => { if (S.seen[i] && c >= R.KOHLE && c <= R.JUWEL && from[i] >= 0 && from[i] <= R.VALUE[c] / 2.5 && (!R.room(S) || S.bag.length < R.room(S))) offer(i, from[i] / 1000 - 400); });
+        if (best > -500) S.cells.forEach((c, i) => { if (S.seen[i] && c === R.KISTE && from[i] >= 0 && from[i] < 12) offer(i, from[i] / 40); });
+          if (best > -500) S.cells.forEach((c, i) => { if (S.seen[i] && c >= R.KOHLE && c <= R.JUWEL && from[i] >= 0 && from[i] <= R.VALUE[c] / 2.5 && (!R.room(S) || S.bag.length < R.room(S))) offer(i, from[i] / 1000 - 400); });
       }
       if (goal < 0) S.cells.forEach((c, i) => { if (!S.seen[i]) offer(i, from[i]); });
       const tired = S.power <= way + margin && S.at !== R.tent(S) && !(S.chests >= R.CHESTS - (R.LEVELS[S.level].vault ? 0 : 1) && goal >= 0 && S.seen[goal] && [R.TRUHE, R.KAMMER].includes(S.cells[goal]) && from[goal] * 1.8 + 6 < S.power);
+      if (tired && R.canUse(S, 'winch') && way > 14) return { use: 'winch' };
       let to = -1;
       if (tired || goal < 0) { const p = R.path(S, R.tent(S)); if (p && p.length) to = p[0]; else goal = R.tent(S); }
       if (to < 0) { const d = R.costs(S, goal, enter); to = R.around(S, S.at).find(n => enter(n) && d[n] >= 0 && d[n] + enter(n) === d[S.at]); }
+      // Kein Weg mehr: notfalls durch die Lava
+      if ((to === undefined || to < 0) && !M.bold) { M.bold = true; const a = schatz.next(S, M, rand, margin); M.bold = false; return a; }
       return to === undefined || to < 0 ? null : { dir: Object.keys(R.DIRS).find(d => R.neighbor(S, S.at, d) === to), home: tired };
+    },
+    // Handgriff nach den Regeln ausführen (ohne Oberfläche: Messung und Tests)
+    play(S, a) {
+      const R = SchatzRegeln;
+      return a.choose ? R.choose(S, a.choose) : 'deal' in a ? R.deal(S, a.deal) : 'deeper' in a ? R.pass(S, a.deeper) : a.use ? R.use(S, a.use) : a.buy ? R.buy(S, a.buy) : R.act(S, a.dir);
     },
   };
 

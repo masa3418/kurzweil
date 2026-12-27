@@ -15,6 +15,7 @@
 //   stats                Spalten der Statistik: 'played', 'won', 'best' (Zeit), 'top' (Punkte in S.points), 'goal' (Ziel erreicht)
 //   uncounted            Stufen ohne Statistik
 //   halt(), idle()       anhalten (Fenster gewechselt, Dialog offen) / steht das Spiel gerade? Dann steht auch die Uhr
+//   climb                nach einem Sieg die nächste Stufe anbieten;  score(S) Punkte, die eine aufgegebene Partie zählt;  depth(S) erreichte Schicht
 //   recolor()            Farben haben gewechselt (nur nötig, wenn das Spiel sie selbst ausliest)
 // und kommt unten in GAMES. Von api bekommt das Spiel: started() beim ersten Zug, save() nach jedem weiteren, won(text),
 // lost(text), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, top() Rekord, restart(S), toast(text), sound(name), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
@@ -63,7 +64,11 @@ const showTime = () => { const el = $('fTime'); if (el) el.textContent = fmtTime
 const statsOf = g => g.stats || ['played', 'won', 'best'];
 const counts = () => !(game.uncounted || []).includes(S.level);
 // Punktzahl einer beendeten oder aufgegebenen Partie festhalten
-const settle = () => statsOf(game).includes('top') && counts() && Stats.points(game.id, S.level, S.points);
+function settle() {
+  if (!counts()) return false;
+  if (game.depth) Stats.depth(game.id, S.level, game.depth(S));
+  return statsOf(game).includes('top') && Stats.points(game.id, S.level, game.score ? game.score(S) : S.points);
+}
 const api = {
   started() { if (counts()) Stats.count(game.id, S.level, 'played'); save(); },
   save,
@@ -184,15 +189,17 @@ function confirmLeave(yes, text = tt('Laufende Partie aufgeben und neu beginnen?
 // ------------------------------------------------------------------ Ergebnis und kurze Hinweise
 function showResult(won, title, text) {
   $('toast').hidden = true;
-  const el = $('result');
+  // Geschafft und es gibt eine schwerere Stufe? Dann gleich dorthin weiter
+  const el = $('result'), up = game.climb && S.status === 'gewonnen' && game.levels[game.levels.findIndex(([l]) => l === S.level) + 1];
   el.className = won ? '' : 'lost';
   el.innerHTML = `<div><strong>${esc(title)}</strong><span class="rt">${esc(text)}</span></div>
-    <div class="rb"><button class="primary" id="rNew">${tt('Neue Partie', 'New game')}</button><button id="rHome">${tt('Übersicht', 'Overview')}</button></div>`;
+    <div class="rb">${up ? `<button class="primary" id="rUp">${tt(`Weiter: ${esc(up[1])}`, `Next: ${esc(up[1])}`)}</button>` : ''}<button class="${up ? '' : 'primary'}" id="rNew">${up ? tt('Noch einmal', 'Play again') : tt('Neue Partie', 'New game')}</button><button id="rHome">${tt('Übersicht', 'Overview')}</button></div>`;
   el.hidden = false;
   // Verdeckt das Fenster einen Teil des Spielfelds (etwa die Siegreihe), rückt das Feld nach oben und wird passend kleiner
   const board = $('stage').firstElementChild, h = el.offsetHeight;
   if (board && board.getBoundingClientRect().bottom > innerHeight - h - 24) $('play').style.paddingBottom = h + 28 + 'px';
   $('rNew').onclick = () => newGame(S.level);
+  if (up) $('rUp').onclick = () => newGame(up[0]);
   $('rHome').onclick = () => { location.hash = ''; };
 }
 const hideResult = () => { $('result').hidden = true; $('play').style.paddingBottom = ''; };
@@ -228,8 +235,8 @@ function ask(text, label, yes, no = () => {}) {
 }
 function showHelp() {
   const COLS = { played: [tt('Gespielt', 'Played'), e => e.played], won: [tt('Gewonnen', 'Won'), e => e.won], goal: [tt('Ziel erreicht', 'Goal reached'), e => e.won],
-    best: [tt('Bestzeit', 'Best time'), e => (e.best ? fmtTime(e.best) : '–')], top: [tt('Rekord', 'Best score'), e => e.top || '–'] };
-  const cols = statsOf(game).map(k => COLS[k]), levels = game.levels.filter(([l]) => !(game.uncounted || []).includes(l));
+    best: [tt('Bestzeit', 'Best time'), e => (e.best ? fmtTime(e.best) : '–')], top: [tt('Rekord', 'Best score'), e => e.top || '–'], deep: [tt('Schicht', 'Layer'), e => e.deep || '–'] };
+  const cols = [...statsOf(game), ...(game.depth ? ['deep'] : [])].map(k => COLS[k]), levels = game.levels.filter(([l]) => !(game.uncounted || []).includes(l));
   const rows = levels.map(([l, n]) => { const e = Stats.of(game.id, l); return `<tr><td>${esc(n)}</td>${cols.map(c => `<td>${c[1](e)}</td>`).join('')}</tr>`; }).join('');
   dialog(`<h2>${esc(game.name)}</h2>${game.help}<h3>${tt('Deine Statistik', 'Your statistics')}</h3>
     <table><tr><th>${tt('Stufe', 'Level')}</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr>${rows}</table>

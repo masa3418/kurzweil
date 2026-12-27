@@ -75,7 +75,7 @@ const Stats = {
     const e = ((this.all()[game] || {})[level]) || {};
     const n = v => (isInt(v, 0, 1e9) ? v : 0);
     // best: Bestzeit in Sekunden, top: höchste Punktzahl (0 = noch nichts)
-    return { played: n(e.played), won: n(e.won), best: n(e.best), top: n(e.top) };
+    return { played: n(e.played), won: n(e.won), best: n(e.best), top: n(e.top), deep: n(e.deep) };
   },
   put(game, level, entry) {
     const s = this.all();
@@ -91,6 +91,8 @@ const Stats = {
     if (points > e.top) { e.top = points; this.put(game, level, e); }
     return record;
   },
+  // Tiefste Schicht (Schatzgräber, Expedition)
+  depth(game, level, n) { const e = this.of(game, level); if (n > e.deep) { e.deep = n; this.put(game, level, e); } },
   // meldet true, wenn es eine neue Bestzeit ist (die erste gewonnene Partie zählt nicht als Rekord)
   won(game, level, sec) {
     const e = this.of(game, level), t = Math.max(1, sec), record = e.best > 0 && t < e.best;
