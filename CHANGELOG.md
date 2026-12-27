@@ -14,6 +14,13 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - Nach einem Sieg im Schatzgräber geht es auf Wunsch gleich in der nächsten Welt weiter.
 - Mittlere und große Welt sind tiefer, Truhen stecken in Fels, und auch in der mittleren kommt nach sieben Tagen der Winter. Angefangene Partien laufen weiter.
 
+- **Lichtermeer, neue Werkstatt:** Im ersten Abschnitt gibt es jetzt echte Entscheidungen. Du wählst eine Stadt, ziehst einfache Kerzen (viel Licht) oder feine
+  (viel Geld), entscheidest dich an drei Scheidewegen für eine von zwei Erfindungen und nimmst Aufträge mit Frist an. Welcher Weg der beste ist, hängt an der Stadt.
+  Angefangene Partien laufen weiter.
+
+*English:* Sea of Lights: the workshop stage now holds real decisions. Pick a town, switch between plain candles (light) and fine ones (money), choose one of two inventions
+at three crossroads and take on orders with a deadline.
+
 *English:* Treasure Digger has grown. From the medium world on, chests hold keepsakes to choose from, every day brings something different, and tremors can
 block your way home. The new Expedition has no fixed end: go home with all your loot, or go one layer deeper and risk half of it? After a win you can go straight on
 to the next world.

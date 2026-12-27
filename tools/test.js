@@ -665,6 +665,9 @@ function shine(level) {
       if (S.wax < Math.max(200, L.makeRate(S) * 10 * speed)) L.buyWax(S);
       if (S.stock > L.makeRate(S) * 6 + 20) L.setPrice(S, S.price - 1); else if (S.stock < L.makeRate(S) * 1.5 + 3) L.setPrice(S, S.price + 1);
       if (S.money > L.waxCost(S) * 2) { if (S.stock > 50) L.buy(S, 'ads'); L.buy(S, 'machine'); }
+      if (S.towns.length) L.settle(S, S.towns[1]);
+      if (S.jobs.length) L.accept(S, 0);
+      L.setKind(S, L.bestKind(S));
     } else if (S.phase === 2) L.buy(S, L.power(S) < L.need(S) + 8 ? 'wind' : 'works');
     else { if (S.offer.length) L.pickSign(S, S.offer[1]); L.setShare(S, L.eta(S, 10) < 25 ? 10 : 90); }
     if (S.event) L.decide(S, sec % 2);
@@ -680,6 +683,7 @@ test('Lichtermeer: lässt sich zu Ende spielen, in passender Zeit', () => {
   ok(b.min > 25 && b.min < 48, `lang: ${b.min.toFixed(1)} Minuten`);
 });
 // Wer nur tut, was der Ratgeber sagt, muss ans Ziel kommen
+const { follow, workshop } = require('./licht-messen.js');
 function guided(level, seed = 1, atlas = []) {
   const S = L.create(level, makeRand(seed), atlas);
   let sec = 0, gifts = 0;
@@ -690,13 +694,42 @@ function guided(level, seed = 1, atlas = []) {
     ok(a.have >= 0 && a.want > 0 && a.have <= a.want, 'Fortschritt ' + a.id);
     if (!t || a.have < a.want) continue;
     if (a.id === 'geschenk') gifts++;
-    const done = t === 'wax' ? L.buyWax(S) : t === 'pull' ? L.pull(S) : t === 'less' ? L.setPrice(S, S.price - 1) : t === 'more' ? L.setPrice(S, S.price + 1)
-      : t === 'event' ? L.decide(S, seed % 2) : t === 'sign' ? L.pickSign(S, S.offer[0]) : t === 'meteor' ? L.catchStar(S) : t === 'cloud' ? L.clearCloud(S)
-      : L.SHOP[t] ? L.buy(S, t) : L.SHARES[t] ? L.setShare(S, L.SHARES[t]) : L.invent(S, t);
+    const done = follow(L, S, a, { event: seed % 2 });
     ok(done, `Hinweis ${a.id} ist auch ausführbar`);
   }
   return { S, min: sec / 60, gifts };
 }
+test('Lichtermeer: in der Werkstatt zählen Entscheidungen', () => {
+  const mean = opt => sum([1, 2, 3, 4].map(k => workshop(L, makeRand, 'kurz', k, opt).min)) / 4, way = ['form', 'band', 'laden'], base = mean({ way });
+  ok(mean({ way, kind: 'einfach' }) > base * 1.25 && mean({ way, kind: 'fein' }) > base * 1.25, 'zwischen den Sorten wechseln lohnt sich');
+  ok(mean({ way, job: 'nie' }) > base * 1.1, 'Aufträge lohnen sich');
+  const first = ['form', 'farbe'].flatMap(a => ['band', 'atelier'].flatMap(b => ['laden', 'stube'].map(c => [a, b, c]))), all = first.map(w => mean({ way: w, town: 'residenz' }));
+  ok(Math.max(...all) > Math.min(...all) * 1.08 && Math.max(...all) < Math.min(...all) * 1.7, 'Wege verschieden gut, keiner hoffnungslos: ' + all.map(m => m.toFixed(1)).join(' '));
+});
+test('Lichtermeer: Stadt, Sorten, Scheidewege und Aufträge', () => {
+  const S = Object.assign(L.create('normal', makeRand(3)), { status: 'laeuft', total: 99, machine: 10, wax: 5000 });
+  L.tick(S, 1); eq([S.towns.length, S.town], [2, ''], 'zwei Städte zur Wahl');
+  ok(!L.settle(S, 'x') && L.settle(S, S.towns[0]) && S.town && !S.towns.length && !L.setKind(S, 'fein'), 'gewählt; feine Kerzen erst mit Dochten');
+  Object.assign(S, { done: ['docht'], ideas: 999, town: 'residenz', nextJob: 0 });
+  const plain = L.makeRate(S); ok(L.setKind(S, 'fein') && L.makeRate(S) < plain / 2 && L.valueOf(S) === 4, 'wenige, aber teure');
+  ok(L.open(S).includes('form') && L.open(S).includes('farbe') && L.invent(S, 'farbe') && !L.open(S).includes('form') && !L.invent(S, 'form'), 'nur eine von beiden');
+  L.tick(S, 1); eq([S.jobs.length, S.jobs.map(j => L.JOBS[j.who][0])], [2, ['einfach', 'fein']], 'je Sorte ein Auftrag'); eq(L.sanitize(clone(S)), S, 'gültig');
+  const T = clone(S), Q = clone(S);
+  ok(L.accept(S, 1) && !S.jobs.length && S.job.got === 0, 'angenommen');
+  const wax = S.wax, money = S.money; S.stock = 0; L.tick(S, 1);
+  ok(S.job.got > 0 && S.wax === wax && S.money === money && S.stock === 0, 'alles geht an den Kunden, das Wachs bringt er mit'); eq(L.sanitize(clone(S)), S, 'gültig');
+  S.job.until = S.clock + 1e4; let news = null; for (let k = 0; k < 400 && S.job; k++) { L.tick(S, 1); news = S.news || news; }
+  ok(!S.job && S.kept === 1 && news.done && news.n > 0, 'erfüllt und belohnt');
+  L.accept(T, 0); const m = T.money; for (let k = 0; k < 400 && T.job; k++) { L.tick(T, 1); news = T.news || news; }
+  eq([T.job, T.kept, news.done], [null, 0, false], 'falsche Sorte: Frist verpasst'); ok(T.money >= m, 'kostet nichts');
+  ok(L.accept(Q, 9) && !Q.job && Q.nextJob > Q.clock, 'beide abgelehnt');
+  for (const bad of [{ ...T, kind: 'x' }, { ...T, town: 'toString' }, { ...T, jobs: [1] }, { ...T, job: { who: 'x' } }, { ...T, value: -1 }]) eq(L.sanitize(bad), null, 'ungültig');
+});
+test('Lichtermeer: Partien aus Version 0.7 laufen weiter', () => {
+  const S = Object.assign(L.create('normal', makeRand(3)), { status: 'laeuft', total: 9000, machine: 20, stock: 40, money: 60, done: ['docht', 'einkauf', 'verkauf', 'duft', 'farbe', 'form'] });
+  for (const k of ['kind', 'value', 'town', 'towns', 'jobs', 'job', 'nextJob', 'kept', 'news']) delete S[k];
+  const T = L.sanitize(clone(S)); ok(T && T.kind === 'einfach' && L.open(T).includes('band'), 'geladen'); L.tick(T, 1); eq(T.towns.length, 2, 'Stadt wird nachgeholt'); ok(L.sanitize(clone(T)), 'gültig');
+});
 test('Lichtermeer: allein mit den Hinweisen kommt man ans Ziel', () => {
   for (const [level, most] of [['kurz', 15], ['normal', 40]]) for (const seed of [1, 2]) {
     const { S, min, gifts } = guided(level, seed), rich = guided(level, seed, Object.keys(L.SIGNS));
@@ -759,7 +792,7 @@ test('Lichtermeer: niemand bleibt stecken, Zeitsprünge stimmen', () => {
   L.tick(A, 600); for (let k = 0; k < 3000; k++) L.tick(B, .2);
   ok(Math.abs(A.total - B.total) < 5 && Math.abs(A.money / B.money - 1) < .02, 'ein großer Sprung wie viele kleine');
   ok(!L.invent(A, 'strom') && !L.buy(A, 'works') && !L.setPrice(A, 0), 'nichts vor der Zeit');
-  for (const bad of [null, {}, { ...A, money: -1 }, { ...A, money: null }, { ...A, phase: 3 }, { ...A, done: ['toString'] }, { ...A, machine: 1.5 }, { ...A, done: ['band'] }]) eq(L.sanitize(bad), null, 'ungültig');
+  for (const bad of [null, {}, { ...A, money: -1 }, { ...A, money: null }, { ...A, phase: 3 }, { ...A, done: ['toString'] }, { ...A, machine: 1.5 }, { ...A, done: ['band', 'band'] }]) eq(L.sanitize(bad), null, 'ungültig');
 });
 
 // ------------------------------------------------------------------ Rahmen
@@ -790,9 +823,7 @@ const HAND = {
   kreuzwort: (S, a) => { N.cellsOf(S.net, S.net.slots[a.slot]).forEach((i, k) => X.put(S, i, a.word[k])); return !a.slip || (a.slip !== a.word && a.slip.length === a.word.length); },
   gitter: (S, a) => (!a.slip || !W.fits(S, a.slot, a.slip)) && W.put(S, a.slot, a.word) === 'ok',
   licht: (S, a) => {
-    const t = a.target;
-    try { return !t || (t === 'pull' ? L.pull(S) || S.wax < 1 : t === 'wax' ? L.buyWax(S) : t === 'less' || t === 'more' ? L.setPrice(S, S.price + (t === 'less' ? -1 : 1)) : t === 'event' ? L.decide(S, 0) : t === 'sign' ? L.pickSign(S, S.offer[0])
-      : t === 'meteor' ? L.catchStar(S) : t === 'cloud' ? L.clearCloud(S) : L.SHOP[t] ? L.buy(S, t) : L.SHARES[t] ? L.setShare(S, L.SHARES[t]) : L.invent(S, t)); } finally { L.tick(S, 1); }
+    try { return !a.target || follow(L, S, a) || (a.target === 'pull' && S.wax < 1); } finally { L.tick(S, 1); }
   },
 };
 function show(id, seed) {

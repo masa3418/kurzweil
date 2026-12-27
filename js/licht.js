@@ -6,14 +6,16 @@
 const Licht = (() => {
   const R = LichtRegeln, AWAY_MAX = 1800;     // höchstens so viele Sekunden Abwesenheit zählen
   const NAMES = {
-    docht: [tt('Bessere Dochte', 'Better wicks'), tt('Maschinen ziehen 50 % mehr', 'Machines make 50% more')],
+    docht: [tt('Feine Dochte', 'Fine wicks'), tt('Du kannst auch feine Kerzen ziehen, und es kommen Aufträge', 'You can make fine candles too, and orders start coming in')],
     einkauf: [tt('Einkäuferin', 'Buyer'), tt('Wachs wird von selbst nachgekauft', 'Buys wax on her own')],
     verkauf: [tt('Verkäuferin', 'Shopkeeper'), tt('Der Preis passt sich von selbst an', 'Sets the best price on her own')],
     duft: [tt('Duftkerzen', 'Scented candles'), tt('Nachfrage + 60 %', 'Demand + 60%')],
-    form: [tt('Doppelformen', 'Twin moulds'), tt('Maschinen ziehen doppelt so viel', 'Machines make twice as much')],
-    farbe: [tt('Bunte Kerzen', 'Coloured candles'), tt('Nachfrage × 2', 'Demand × 2')],
-    band: [tt('Fließband', 'Assembly line'), tt('Maschinen ziehen dreimal so viel', 'Machines make three times as much')],
-    laden: [tt('Ladenkette', 'Chain of shops'), tt('Nachfrage × 3', 'Demand × 3')],
+    form: [tt('Doppelformen', 'Twin moulds'), tt('Maschinen ziehen gut doppelt so viel', 'Machines make more than twice as much')],
+    farbe: [tt('Bunte Kerzen', 'Coloured candles'), tt('Nachfrage × 4,5, Maschinen + 70 %, feine Kerzen bringen 40 % mehr', 'Demand × 4.5, machines + 70%, fine candles earn 40% more')],
+    band: [tt('Fließband', 'Assembly line'), tt('Einfache Kerzen × 4,6', 'Plain candles × 4.6')],
+    atelier: [tt('Meisteratelier', "Master's studio"), tt('Feine Kerzen × 7,5', 'Fine candles × 7.5')],
+    laden: [tt('Ladenkette', 'Chain of shops'), tt('Nachfrage × 5: mehr Geld für Maschinen', 'Demand × 5: more money for machines')],
+    stube: [tt('Tüftlerstube', "Tinkerers' den"), tt('Dreimal so viele Ideen in der Werkstatt', 'Three times as many ideas in the workshop')],
     strom: [tt('Elektrischer Strom', 'Electricity'), tt('Ein neues Zeitalter beginnt (ab 100.000 Lichtern)', 'A new age begins (from 100,000 lights)')],
     schule: [tt('Abendschule', 'Evening school'), tt('Ideen × 2', 'Ideas × 2')],
     faden: [tt('Glühfaden', 'Filament'), tt('Lampenwerke × 3', 'Lamp works × 3')],
@@ -35,6 +37,25 @@ const Licht = (() => {
     wind: [tt('Windrad', 'Wind turbine'), () => tt(`+ ${num(R.power({ ...S, wind: 1 }))} Strom`, `+ ${num(R.power({ ...S, wind: 1 }))} power`)],
     works: [tt('Lampenwerk', 'Lamp works'), () => { const one = { ...S, works: 1, wind: 1e6 }; return tt(`+ ${num(per(R.lampRate(one)))} Lampen je Sekunde, braucht ${num(R.need(one))} Strom`, `+ ${num(per(R.lampRate(one)))} lamps per second, needs ${num(R.need(one))} power`); }],
   };
+  // Städte, Kerzensorten und Auftraggeber
+  const TOWNS = {
+    hafen: [tt('Hafenstadt', 'Harbour town'), tt('Viele Leute, kleines Geld: Einfache Kerzen gehen weg wie warme Semmeln.', 'Lots of people, little money: plain candles sell like hot cakes.')],
+    residenz: [tt('Residenzstadt', 'Royal town'), tt('Reiche Leute mit Geschmack: Feine Kerzen bringen 60 % mehr.', 'Rich people with taste: fine candles earn 60% more.')],
+    gelehrte: [tt('Gelehrtenstadt', "Scholars' town"), tt('Kluge Köpfe an jeder Ecke: 60 % mehr Ideen.', 'Bright minds on every corner: 60% more ideas.')],
+    messe: [tt('Messestadt', 'Trade-fair town'), tt('Kunden aus aller Welt: Aufträge werden 70 % besser belohnt.', 'Customers from all over: orders pay 70% better.')],
+    imker: [tt('Imkerdorf', "Beekeepers' village"), tt('Wachs kostet nicht einmal die Hälfte, Maschinen schaffen 20 % mehr.', 'Wax costs less than half, machines make 20% more.')],
+  };
+  const KINDS = { einfach: [tt('Einfache Kerzen', 'Plain candles'), tt('viel Licht', 'lots of light')], fein: [tt('Feine Kerzen', 'Fine candles'), tt('wenig, aber teuer', 'few, but expensive')] };
+  const JOBS = {
+    theater: [tt('Das Theater', 'The theatre'), tt('für die Premiere', 'for opening night')], schloss: [tt('Das Schloss', 'The palace'), tt('für den Ball', 'for the ball')],
+    akademie: [tt('Die Akademie', 'The academy'), tt('für den Lesesaal', 'for the reading room')], uhrmacher: [tt('Die Uhrmacherin', 'The clockmaker'), tt('für ihre Werkbank', 'for her workbench')],
+    hafen: [tt('Die Hafenmeisterin', 'The harbour master'), tt('für die Mole', 'for the pier')], wirtshaus: [tt('Das Wirtshaus', 'The inn'), tt('für das Sommerfest', 'for the summer party')],
+    kloster: [tt('Das Kloster', 'The monastery'), tt('für die lange Nacht', 'for the long night')], werft: [tt('Die Werft', 'The shipyard'), tt('für die Nachtschicht', 'for the night shift')],
+  };
+  const PAY = {
+    money: n => euro(n), ideas: n => `${num(n, 0)} ${tt('Ideen', 'ideas')}`, sell: n => tt(`dauerhaft + ${Math.round(100 * n)} % Nachfrage`, `+ ${Math.round(100 * n)}% demand for good`),
+    machines: n => `${n} ${n === 1 ? tt('Ziehmaschine', 'candle machine') : tt('Ziehmaschinen', 'candle machines')}`,
+  };
   // Der Ratgeber: Was als Nächstes sinnvoll ist, in Worten
   const TIPS = {
     ziehen: [tt('Zieh ein paar Kerzen', 'Make a few candles'), tt('Sie verkaufen sich von selbst und bringen Geld.', 'They sell by themselves and earn you money.')],
@@ -51,6 +72,12 @@ const Licht = (() => {
     werk1: [tt('Bau ein Lampenwerk', 'Build a lamp works'), tt('Es stellt Lampen auf, bis das ganze Land leuchtet.', 'It puts up lamps until the whole country is lit.')],
     windrad: [tt('Bau Windräder', 'Build wind turbines'), tt('Der Strom reicht nicht, die Lampenwerke laufen zu langsam.', 'There is not enough power, so the lamp works run slowly.')],
     werk: [tt('Bau Lampenwerke', 'Build lamp works'), tt('Strom ist genug da.', 'There is plenty of power.')],
+    stadt: [tt('Wähl deine Stadt', 'Choose your town'), tt('Sie bestimmt, womit du am besten vorankommst.', 'It decides what will work best for you.')],
+    scheideweg: [tt('Ein Scheideweg: Du bekommst nur eine von beiden', 'A crossroads: you can only have one of the two'), tt('Denk daran, was zu deiner Stadt und deinen Kerzen passt.', 'Think about what suits your town and your candles.')],
+    auftrag: [tt('Zwei Kunden warten auf Antwort', 'Two customers are waiting for an answer'), tt('Achte auf Sorte, Menge und Frist. Du kannst auch beide ablehnen.', 'Mind the kind, the number and the deadline. You may also turn both down.')],
+    sorteauftrag: [tt('Zieh die Sorte für den Auftrag', 'Make the kind your order needs'), tt('Nur sie zählt für deinen Kunden. Das Wachs dafür bringt er mit.', 'Only that kind counts for your customer, who brings the wax for it.')],
+    sortefein: [tt('Zieh feine Kerzen', 'Make fine candles'), tt('Sie bringen jetzt mehr Geld, und damit kaufst du Maschinen.', 'They earn more right now, and money buys machines.')],
+    sorteeinfach: [tt('Zieh einfache Kerzen', 'Make plain candles'), tt('Jetzt zählt das Licht mehr als das Geld.', 'Light matters more than money now.')],
     begebenheit: [tt('Entscheide dich', 'Make your choice'), tt('Es gibt etwas Neues. Beides hilft dir, nur auf andere Weise.', 'Something has come up. Both options help, just in different ways.')],
     sternbild: [tt('Wähl das nächste Sternbild', 'Choose the next constellation'), tt('Es hilft dir in dieser Partie und bleibt für immer in deinem Sternenatlas.', 'It helps you in this game and stays in your star atlas forever.')],
     schnuppe: [tt('Eine Sternschnuppe! Schnell antippen!', 'A shooting star! Tap it quickly!'), tt('Sie bringt dir neue Lichtboten.', 'It brings you new light bearers.')],
@@ -107,7 +134,7 @@ const Licht = (() => {
     return [tt(`Bald möglich: ${name}`, `Coming up: ${name}`), tt(`Deine Tüftler sammeln die Ideen dafür von allein: ${have} von ${want}.`, `Your tinkerers collect the ideas for it by themselves: ${have} of ${want}.`) + (up ? tt(' Mehr Lichter locken weitere an.', ' More lights attract more of them.') : '')];
   }
   const per = n => n * R.LEVELS[S.level].speed;        // je echte Sekunde: In der kurzen Fassung läuft alles schneller
-  let S, api, box, cv, el = {}, timer = 0, last = 0, shown = '', dots = -1, tip = null, tipAt = 0, seen = null, known = -1, news = null, sky = null, album = '', lit = 0;
+  let S, api, box, cv, el = {}, timer = 0, last = 0, shown = '', dots = -1, tip = null, tipAt = 0, seen = null, known = -1, news = null, sky = null, album = '', lit = 0, asked = '';
 
   // Zahlen: bis eine Million ausgeschrieben, darüber gekürzt
   function num(n, digits = n < 10 ? 1 : 0, short = 2) {
@@ -182,7 +209,7 @@ const Licht = (() => {
   const chain = list => `<div class="chain">${list.map(([id, name]) => `<div><span>${name}</span><b data-v="${id}"></b><small data-v="${id}-r"></small></div>`).join('<i aria-hidden="true">→</i>')}</div>`;
   function build() {
     const head = `<div class="hero"><canvas aria-hidden="true"></canvas><div><strong data-v="main"></strong><small data-v="sub"></small></div><progress max="1" data-v="goal" aria-label="${tt('Fortschritt in diesem Abschnitt', 'Progress in this stage')}"></progress><i class="clouds" hidden></i><button class="meteor" hidden aria-label="${tt('Sternschnuppe fangen', 'Catch the shooting star')}"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M4 10 34 34" /><path d="M14 6 38 32"/><path class="s" d="m42 26 3.6 8.2 8.9.9-6.7 5.9 2 8.7L42 45.1l-7.8 4.6 2-8.7-6.7-5.9 8.9-.9z"/></svg></button></div>
-      <button class="tip"><em>${tt('Nächster Schritt', 'Next step')}</em><b data-v="tip"></b><small data-v="tip-why"></small><progress max="1" data-v="tip-p" aria-hidden="true"></progress></button><section class="event" hidden></section>`;
+      <button class="tip"><em>${tt('Nächster Schritt', 'Next step')}</em><b data-v="tip"></b><small data-v="tip-why"></small><progress max="1" data-v="tip-p" aria-hidden="true"></progress></button><section class="event ask" hidden></section><section class="job" hidden></section><section class="event" data-news hidden></section>`;
     // Woher Erfindungen kommen: Licht lockt Tüftler an, Tüftler denken sich Ideen aus, Ideen bezahlen Erfindungen
     const ideas = `<section class="ideas" data-show="ideas"><h3>${tt('Tüftler und Erfindungen', 'Tinkerers and inventions')}</h3>
       <p>${tt('Dein Licht lockt <b>Tüftler</b> an. Sie denken sich <b>Ideen</b> aus, und damit bezahlst du <b>Erfindungen</b>, die alles schneller machen.', 'Your light attracts <b>tinkerers</b>. They come up with <b>ideas</b>, and you spend those on <b>inventions</b> that speed everything up.')}</p>
@@ -191,8 +218,9 @@ const Licht = (() => {
     const body = {
       1: chain([['wax', tt('Wachs', 'Wax')], ['stock', tt('Kerzen', 'Candles')], ['money', tt('Geld', 'Money')]]) + `<div class="cards">
         <section><h3>${tt('Werkstatt', 'Workshop')}</h3><button class="primary" data-do="pull">${tt('Kerze ziehen', 'Make a candle')}</button>
+          <div class="kinds" data-show="kind">${['einfach', 'fein'].map(k => `<button data-kind="${k}"><b>${KINDS[k][0]}</b><small>${KINDS[k][1]}</small><span data-v="k-${k}"></span><span data-v="m-${k}"></span></button>`).join('')}</div>
           ${shop('machine')}<div class="buy" data-show="wax"><button data-do="wax"><b data-v="waxname"></b><small data-v="waxnote"></small><span data-v="waxcost"></span></button></div></section>
-        <section data-show="price"><h3>${tt('Verkauf', 'Sales')}</h3><p class="mood" data-v="mood"></p>
+        <section data-show="price"><h3 data-v="where"></h3><p data-v="where-why"></p><p class="mood" data-v="mood"></p>
           <div class="price"><span>${tt('Preis je Kerze', 'Price per candle')}</span><button data-do="less" aria-label="${tt('Preis senken', 'Lower the price')}">−</button><b data-v="price"></b><button data-do="more" aria-label="${tt('Preis erhöhen', 'Raise the price')}">+</button></div>${shop('ads')}</section>`,
       2: chain([['power', tt('Strom', 'Power')], ['lamps', tt('Lampen', 'Lamps')], ['money', tt('Geld', 'Money')]]) + `<div class="cards">
         <section><h3>${tt('Das Land', 'The country')}</h3><p class="mood" data-v="mood"></p>${shop('wind')}${shop('works')}</section>`,
@@ -210,9 +238,10 @@ const Licht = (() => {
     box.querySelectorAll('[data-buy]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.buy), 'ablegen'); });
     box.querySelectorAll('[data-bulk]').forEach(b => { b.onclick = () => act(() => R.buy(S, b.dataset.bulk, +b.dataset.n), 'ablegen'); });      // genau so viele, wie auf dem Knopf stehen
     box.querySelectorAll('[data-share]').forEach(b => { b.onclick = () => act(() => R.setShare(S, R.SHARES[b.dataset.share])); });
+    box.querySelectorAll('[data-kind]').forEach(b => { b.onclick = () => act(() => R.setKind(S, b.dataset.kind), 'schieben'); });
     box.querySelector('.tip').onclick = guide;
     box.querySelector('.meteor').onclick = shoot; on('cloud', () => R.clearCloud(S), 'schieben');
-    shown = ''; dots = -1; tip = null; seen = null; news = sky = null; album = '';
+    shown = ''; dots = -1; tip = null; seen = null; news = sky = null; album = asked = '';
     resize();
   }
   // Preisknöpfe: gedrückt halten ändert weiter
@@ -233,7 +262,7 @@ const Licht = (() => {
     b.append(s); setTimeout(() => s.remove(), 700);
     return true;
   }
-  const targetOf = a => a && a.target && box.querySelector(a.target === 'event' ? '.event' : a.target === 'sign' ? '.offer' : a.target === 'meteor' ? '.meteor' : a.target === 'cloud' ? '[data-do=cloud]' : a.target === 'pull' || a.target === 'wax' || a.target === 'less' || a.target === 'more' ? `[data-do=${a.target}]` : R.SHOP[a.target] ? `[data-buy=${a.target}]` : R.SHARES[a.target] ? `[data-share=${a.target}]` : `[data-k=${a.target}]`);
+  const targetOf = a => a && a.target && box.querySelector(a.target === 'event' ? '[data-news]' : a.target === 'town' || a.target === 'job' ? '.ask' : a.target === 'fork' ? '.fork' : R.KINDS[a.target] ? `[data-kind=${a.target}]` : a.target === 'sign' ? '.offer' : a.target === 'meteor' ? '.meteor' : a.target === 'cloud' ? '[data-do=cloud]' : a.target === 'pull' || a.target === 'wax' || a.target === 'less' || a.target === 'more' ? `[data-do=${a.target}]` : R.SHOP[a.target] ? `[data-buy=${a.target}]` : R.SHARES[a.target] ? `[data-share=${a.target}]` : `[data-k=${a.target}]`);
   // Auf den Hinweis tippen führt zum passenden Knopf
   function shoot() { if (R.falling(S)) { const n = Math.round(100 * R.catchGain(S)); act(() => R.catchStar(S), 'fund'); api.toast(tt(`Gefangen! ${n} % mehr Lichtboten.`, `Caught it! ${n}% more light bearers.`)); } }
   function guide() {
@@ -262,9 +291,45 @@ const Licht = (() => {
     const left = R.eta(S), what = tt(`${S.share} % der Kraft fürs Vermehren, ${100 - S.share} % für die Sterne.`, `${S.share}% of their strength goes to multiplying, ${100 - S.share}% to the stars.`);
     return [what + ' ' + (left < 5400 ? tt(`So leuchtet das Sternbild in etwa ${time(left)}.`, `At this rate the constellation is lit in about ${time(left)}.`) : tt('So dauert es noch sehr lange.', 'At this rate it will take a very long time.')), R.cloudy(S) ? 'bad' : ''];
   }
+  // Werkstatt: Stadt wählen, Auftrag annehmen; darunter der laufende Auftrag mit Fortschritt und Frist
+  function choices() {
+    const ask = box.querySelector('.ask'), now = S.towns.join() + '|' + S.jobs.map(j => j.who + j.need).join() + S.phase;
+    if (now !== asked) {
+      asked = now; ask.hidden = !S.towns.length && !S.jobs.length;
+      if (S.towns.length) {
+        ask.innerHTML = `<h3>${tt('Wo eröffnest du deinen Laden?', 'Where will you open your shop?')}</h3><p>${tt('Die Stadt bleibt bis zum Ende der Werkstatt. Sie macht manches leichter.', 'The town stays until the end of the workshop stage. It makes some things easier.')}</p><div class="two">${S.towns.map(k => `<button data-town="${k}"><b>${TOWNS[k][0]}</b><small>${TOWNS[k][1]}</small></button>`).join('')}</div>`;
+        ask.querySelectorAll('button').forEach(b => { b.onclick = () => act(() => R.settle(S, b.dataset.town), 'ablegen'); });
+      } else if (S.jobs.length) {
+        const card = (j, n) => {
+          const kind = R.JOBS[j.who][0], sec = j.time / R.LEVELS[S.level].speed, tight = j.pay > 1;
+          return `<button data-job="${n}"><b>${JOBS[j.who][0]}</b><small>${tt(`${num(j.need, 0)} ${kind === 'fein' ? 'feine' : 'einfache'} Kerzen ${JOBS[j.who][1]}, in ${Math.round(sec)} Sekunden`, `${num(j.need, 0)} ${kind === 'fein' ? 'fine' : 'plain'} candles ${JOBS[j.who][1]}, in ${Math.round(sec)} seconds`)}</small><em>${tight ? tt('Eilig! ', 'Urgent! ') : ''}${PAY[R.JOBS[j.who][1]](R.reward(S, j.who, j.pay))}</em></button>`;
+        };
+        ask.innerHTML = `<h3>${tt('Zwei Aufträge. Welchen nimmst du an?', 'Two orders. Which one will you take?')}</h3><div class="two">${S.jobs.map(card).join('')}</div><button data-job="9">${tt('Keinen von beiden', 'Neither')}</button>`;
+        ask.querySelectorAll('button').forEach(b => { b.onclick = () => act(() => R.accept(S, +b.dataset.job), 'ablegen'); });
+      }
+      if (!ask.hidden) { ask.classList.remove('fresh'); void ask.offsetWidth; ask.classList.add('fresh'); }
+    }
+    const j = S.job, el2 = box.querySelector('.job');
+    el2.hidden = !j;
+    if (j) {
+      const kind = R.JOBS[j.who][0], left = Math.max(0, (j.until - S.clock) / R.LEVELS[S.level].speed), html = `<b>${JOBS[j.who][0]}</b><span>${num(j.got, 0)} / ${num(j.need, 0)} ${kind === 'fein' ? tt('feine Kerzen', 'fine candles') : tt('einfache Kerzen', 'plain candles')}</span><span class="${left < 10 ? 'late' : ''}">${tt(`noch ${Math.ceil(left)} s`, `${Math.ceil(left)} s left`)}</span>`;
+      if (!el2.firstChild) el2.innerHTML = '<div></div><progress max="1" aria-hidden="true"></progress><small></small>';
+      if (el2.firstChild.innerHTML !== html) el2.firstChild.innerHTML = html;
+      el2.children[1].value = j.got / j.need;
+      const note = kind === S.kind ? tt('Alles, was du ziehst, geht jetzt an den Kunden.', 'Everything you make now goes to the customer.') : tt('Du ziehst gerade die andere Sorte.', 'You are making the other kind right now.');
+      if (el2.children[2].textContent !== note) el2.children[2].textContent = note;
+      el2.classList.toggle('off', kind !== S.kind);
+    }
+    if (S.news) {
+      const n = S.news; S.news = null;
+      api.sound(n.done ? 'ziel' : 'falsch');
+      api.toast(n.done ? tt(`Auftrag erfüllt! ${JOBS[n.who][0]} bedankt sich: ${PAY[n.what](n.n)}.`, `Order filled! ${JOBS[n.who][0]} says thank you: ${PAY[n.what](n.n)}.`) : tt('Die Frist ist um. Bezahlt wird, was du geliefert hast.', 'Time is up. You are paid for what you delivered.'));
+    }
+  }
   // Begebenheit, Sternbilder zur Wahl und Atlas: nur neu bauen, wenn sich etwas geändert hat
   function cards() {
-    const ev = box.querySelector('.event'), of = box.querySelector('.offer'), at = box.querySelector('.atlas');
+    const ev = box.querySelector('[data-news]'), of = box.querySelector('.offer'), at = box.querySelector('.atlas');
+    choices();
     if (S.event !== news) {
       news = S.event; ev.hidden = !news;
       if (news) {
@@ -310,7 +375,7 @@ const Licht = (() => {
     const make = S.wax >= 1 ? per(R.makeRate(S)) : 0, sold = S.phase === 1 ? per(R.sellRate(S)) : 0;
     set('wax', num(S.wax, 0)); set('wax-r', make ? `− ${num(make)}${secs}` : S.wax < 1 ? tt('leer', 'empty') : ' ');
     set('stock', num(S.stock, 0)); set('stock-r', make || sold ? `+ ${num(make)} − ${num(Math.min(sold, S.stock >= 1 ? sold : make))}${secs}` : ' ');
-    set('money', euro(S.money)); set('money-r', S.phase === 1 ? (sold ? `+ ${euro(sold * S.price / 100)}${secs}` : ' ') : R.lampRate(S) && S.lit < R.LAND ? `+ ${euro(per(R.lampRate(S)) * .06)}${secs}` : ' ');
+    set('money', euro(S.money)); set('money-r', S.phase === 1 ? (sold ? `+ ${euro(sold * S.price / 100 * S.value)}${secs}` : ' ') : R.lampRate(S) && S.lit < R.LAND ? `+ ${euro(per(R.lampRate(S)) * .06)}${secs}` : ' ');
     set('power', `${num(R.power(S), 0)}`); set('power-r', tt(`${num(R.need(S), 0)} gebraucht`, `${num(R.need(S), 0)} needed`));
     set('lamps', num(S.lit, 0)); set('lamps-r', `+ ${num(S.lit < R.LAND ? per(R.lampRate(S)) : 0)}${secs}`);
     set('bots', num(S.bots, 0)); set('bots-r', `+ ${pct(100 * per(R.growRate(S)), 1)} %${secs}`);
@@ -318,7 +383,10 @@ const Licht = (() => {
     set('waxname', R.gift(S) ? tt('Wachs von der Imkerin', 'Wax from the beekeeper') : tt('500 Wachs kaufen', 'Buy 500 wax'));
     set('waxnote', R.gift(S) ? tt('Sie schenkt dir 100 zum Neuanfang', 'She gives you 100 for a fresh start') : R.has(S, 'einkauf') ? tt('Macht die Einkäuferin von selbst', 'The buyer takes care of this') : tt('Reicht für 500 Kerzen, der Preis schwankt', 'Enough for 500 candles, the price varies'));
     set('waxcost', R.gift(S) ? tt('geschenkt', 'free') : euro(R.waxCost(S)));
-    set('price', euro(S.price / 100));
+    set('price', euro(S.price / 100 * R.valueOf(S)));
+    if (S.phase === 1 && R.has(S, 'docht')) for (const k of Object.keys(KINDS)) { const y = R.yields(S, k), m = per(y.money); set('k-' + k, tt(`${num(per(y.light))} Lichter/s`, `${num(per(y.light))} lights/s`)); set('m-' + k, `${m < 0 ? '−' : '+'} ${euro(Math.abs(m))}/s`); }
+    set('where', S.phase === 1 ? tt('Verkauf', 'Sales') + (S.town ? ' · ' + TOWNS[S.town][0] : '') : ''); set('where-why', S.town ? TOWNS[S.town][1] : '');
+    box.querySelectorAll('[data-kind]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.kind === S.kind); });
     const [text, how] = mood();
     set('mood', text); if (el.mood) el.mood.className = 'mood ' + how;
     // Tüftler: wie viele da sind, wann der nächste kommt, wie schnell sie Ideen sammeln
@@ -344,7 +412,7 @@ const Licht = (() => {
       if (b.textContent !== text) { b.textContent = text; b.setAttribute('aria-label', `${BUY[what][0]}: ${text}`); }
     });
     const dis = (name, off) => { const b = box.querySelector(`[data-do=${name}]`); if (b) b.disabled = off; return b; };
-    dis('pull', S.wax < 1); dis('less', S.price <= 1 || R.has(S, 'verkauf')); dis('more', S.price >= 200 || R.has(S, 'verkauf'));
+    dis('pull', S.wax < 1 && !R.wanted(S)); dis('less', S.price <= 1 || R.has(S, 'verkauf')); dis('more', S.price >= 200 || R.has(S, 'verkauf'));
     const w = dis('wax', !R.gift(S) && S.money < R.waxCost(S));
     if (w) fill(w, R.gift(S) ? 1 : S.money, R.gift(S) ? 1 : R.waxCost(S));
     box.querySelectorAll('[data-share]').forEach(b => { b.setAttribute('aria-pressed', R.SHARES[b.dataset.share] === S.share); });
@@ -352,7 +420,8 @@ const Licht = (() => {
     const list = box.querySelector('.list'), open = R.minds(S) ? R.open(S) : [], key = open.join() + '|' + R.minds(S) + S.phase;
     if (key !== shown) {
       shown = key;
-      list.innerHTML = open.length ? open.map(k => `<button data-k="${k}"><b>${NAMES[k][0]}</b><small>${NAMES[k][1]}</small><span>${tt(`${num(R.ideaCost(S, k))} Ideen`, `${num(R.ideaCost(S, k))} ideas`)}</span></button>`).join('')
+      const one = k => `<button data-k="${k}"><b>${NAMES[k][0]}</b><small>${NAMES[k][1]}</small><span>${tt(`${num(R.ideaCost(S, k))} Ideen`, `${num(R.ideaCost(S, k))} ideas`)}</span></button>`, pair = open.filter(k => R.IDEAS[k].or);
+      list.innerHTML = open.length ? (pair.length > 1 ? `<div class="fork"><h4>${tt('Scheideweg: nur eine von beiden', 'Crossroads: only one of the two')}</h4>${pair.map(one).join(`<i>${tt('oder', 'or')}</i>`)}</div>` : '') + open.filter(k => pair.length < 2 || !pair.includes(k)).map(one).join('')
         : R.minds(S) ? `<p>${tt('Alles erfunden, was hier zu erfinden ist.', 'Everything there is to invent here has been invented.')}</p>` : '';
       list.querySelectorAll('button').forEach(b => { b.onclick = () => act(() => R.invent(S, b.dataset.k), 'fund'); });
     }
@@ -428,7 +497,11 @@ const Licht = (() => {
       <h3>1 · Werkstatt</h3>
       <ul><li>Aus <b>Wachs</b> werden <b>Kerzen</b>, aus Kerzen wird <b>Geld</b>. Maschinen ziehen Kerzen von selbst, solange Wachs da ist.</li>
       <li>Der <b>Preis</b> entscheidet, wie viele Leute kaufen: Stapeln sich Kerzen, senk ihn. Ist alles sofort weg, erhöh ihn.</li>
-      <li>Dein Licht lockt <b>Tüftler</b> an, den ersten bei 400 Lichtern, insgesamt acht. Jeder denkt sich von allein <b>Ideen</b> aus. Mit Ideen bezahlst du <b>Erfindungen</b>, die alles schneller machen. Einkäuferin und Verkäuferin nehmen dir Arbeit ab.</li></ul>
+      <li>Dein Licht lockt <b>Tüftler</b> an, den ersten bei 400 Lichtern, insgesamt acht. Jeder denkt sich von allein <b>Ideen</b> aus. Mit Ideen bezahlst du <b>Erfindungen</b>, die alles schneller machen. Einkäuferin und Verkäuferin nehmen dir Arbeit ab.</li>
+      <li><b>Stadt:</b> Am Anfang wählst du eine von zweien. Sie bestimmt mit, was sich lohnt.</li>
+      <li><b>Zwei Sorten:</b> Einfache Kerzen bringen viel Licht, feine viel Geld. Auf den Knöpfen steht, was jede gerade abwirft (Wachs schon abgezogen). Wechsle, sooft du magst.</li>
+      <li><b>Scheidewege:</b> Dreimal stehen zwei Erfindungen zur Wahl. Du bekommst nur eine davon.</li>
+      <li><b>Aufträge:</b> Kunden wollen eine Sorte bis zu einer Frist. Das Wachs bringen sie mit, und solange geht alles an sie. Eilige zahlen besser. Schaffst du es nicht, wird bezahlt, was geliefert ist.</li></ul>
       <h3>2 · Land</h3>
       <ul><li>Lampenwerke brauchen Strom aus Windrädern. Reicht er nicht, laufen sie langsamer.</li></ul>
       <h3>3 · Himmel</h3>
@@ -442,7 +515,11 @@ const Licht = (() => {
       <h3>1 · Workshop</h3>
       <ul><li><b>Wax</b> becomes <b>candles</b>, and candles become <b>money</b>. Machines make candles on their own as long as there is wax.</li>
       <li>The <b>price</b> decides how many people buy: if candles pile up, lower it. If everything sells at once, raise it.</li>
-      <li>Your light attracts <b>tinkerers</b>, the first one at 400 lights, eight in all. Each comes up with <b>ideas</b> on their own. You spend ideas on <b>inventions</b> that speed everything up. The buyer and the shopkeeper take work off your hands.</li></ul>
+      <li>Your light attracts <b>tinkerers</b>, the first one at 400 lights, eight in all. Each comes up with <b>ideas</b> on their own. You spend ideas on <b>inventions</b> that speed everything up. The buyer and the shopkeeper take work off your hands.</li>
+      <li><b>Town:</b> early on you choose one of two. It helps decide what pays off.</li>
+      <li><b>Two kinds:</b> plain candles bring lots of light, fine ones lots of money. The buttons show what each yields right now (wax already deducted). Switch as often as you like.</li>
+      <li><b>Crossroads:</b> three times you choose between two inventions. You only get one of them.</li>
+      <li><b>Orders:</b> customers want one kind by a deadline. They bring the wax, and meanwhile everything goes to them. Urgent ones pay better. If you run out of time, you are paid for what you delivered.</li></ul>
       <h3>2 · Country</h3>
       <ul><li>Lamp works need power from wind turbines. If there isn't enough, they run more slowly.</li></ul>
       <h3>3 · Sky</h3>

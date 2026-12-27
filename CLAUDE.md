@@ -56,6 +56,9 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Stil `lang` (`STYLES`): meist 6 bis 8 Buchstaben, kürzere weniger, ab 9 nur als Ausnahme-Paar (`rare`). Dort darf keine Wortlänge nur einmal vorkommen, auch nicht ohne das vorgegebene Wort (Wunsch des Nutzers).
 - **Lichtermeer** muss sich selbst erklären (Wunsch des Nutzers): `advice` nennt immer den nächsten Schritt, `shown` blendet Neues erst ein, wenn es
   gebraucht wird. Wer nur den Hinweisen folgt, gewinnt (Test) – bei neuen Käufen oder Erfindungen beide mitpflegen, Texte in `TIPS`.
+  **Werkstatt** (Abschnitt 1) soll echte Entscheidungen haben (Wunsch des Nutzers): Städte (`TOWNS`), zwei Sorten (`kind`: Licht gegen Geld), Scheidewege (`or` in
+  `IDEAS`) und Aufträge (`JOBS`). Beim Abstimmen `node tools/licht-messen.js 6 normal`: Je Stadt soll ein anderer Weg gewinnen, jede der sechs Erfindungen
+  irgendwo richtig sein, keiner hoffnungslos; feste Sorte oder keine Aufträge sollen deutlich länger dauern, das Geschenk der Imkerin nie nötig sein.
   Zufall (Begebenheiten, Sternbilder zur Wahl, Schnuppen, Wolken) kommt nur aus `S.rng`. Begebenheiten dürfen keine Partie ruinieren (Test).
   Der Sternenatlas liegt unter `kurzweil-sternenatlas`; `S.atlas` ist der Stand beim Start der Partie. Neue Sternbilder brauchen Werte in
   `SIGNS` und Name, Vorteil und Zeichnung in `SKY`. Ein voller Atlas soll eine Partie nur um etwa 15 bis 30 % verkürzen.
