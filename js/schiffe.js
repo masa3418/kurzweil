@@ -43,7 +43,7 @@ const Schiffe = (() => {
       box.children[1].append(el);
       return { who, el, sea, cells, ships: [] };
     });
-    box.querySelector('[data-do=mix]').onclick = () => { S.sides[0].ships = R.fleet(Math.random); api.sound('schieben'); api.save(); render(); };
+    box.querySelector('[data-do=mix]').onclick = () => { S.sides[0].ships = R.fleet(Math.random); api.sound('gleiten'); api.save(); render(); };
     box.querySelector('[data-do=go]').onclick = go;
     const own = seas[1].sea;
     own.onpointerdown = down; own.onpointermove = moveShip; own.onpointerup = up;
@@ -133,7 +133,7 @@ const Schiffe = (() => {
       const spots = [...Array(N * N).keys()].sort((a, b) => dist(a, c[0]) - dist(b, c[0]));
       ok = spots.slice(0, 40).some(i => R.move(S, d.n, i, !d.turned));
     }
-    api.sound(ok ? 'schieben' : 'falsch');
+    api.sound(ok ? 'gleiten' : 'falsch');
     if (ok) api.save(); else if (d.on) api.toast(tt('Schiffe dürfen sich nicht berühren, auch nicht über Eck.', 'Ships must not touch, not even at the corners.'));
     render();
   }
@@ -143,7 +143,7 @@ const Schiffe = (() => {
   function go() {
     if (!R.begin(S)) return;
     text = S.turn ? tt('Der Computer beginnt.', 'The computer starts.') : tt('Du beginnst. Wohin soll der erste Schuss?', 'You start. Where will your first shot go?');
-    api.started(); api.sound('ablegen');
+    api.started(); api.sound('glocke');
     render(); resize(); computer();
   }
   function fire(i) {

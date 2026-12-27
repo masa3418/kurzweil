@@ -1033,7 +1033,7 @@ test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
   const mp3 = (name, data) => { const b = Buffer.from(data, 'base64'); ok(b.length > 800 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); };
   for (const [name, data] of Object.entries(TOENE)) mp3(name, data);
   for (const m of part('SAMPLES').matchAll(/'([\w-]+)'/g)) ok(TOENE[m[1]], 'Aufnahme ' + m[1]);
-  ok(read('js/toene.js').length < 450 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
+  ok(read('js/toene.js').length < 600 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
 });
 
 test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {

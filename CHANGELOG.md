@@ -9,8 +9,9 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - **Neues Spiel „Fünf Würfel“:** Pasch, Straße oder Fünfling, gegen den Computer in drei Stufen oder zu zweit.
 - **Neues Spiel „Überholspur“:** Rennspiel im Stil der Neunziger. Der Wagen fährt von selbst, du lenkst, überholst und weichst aus.
 - **Drei neue Lieder** im Alten Radio, zu jedem neuen Spiel eines, dazu eigene Klänge: fallende Würfel, Stifte, Motor, Reifen und Blechschäden.
+- **Echte Geräusche auch in den älteren Spielen**, wo bisher nur ein künstlicher Klick war: Bleistift und Radiergummi, Holzklötze, Schiffsglocke, Kerzenwachs, Sturm, Sterne und mehr.
 
-*English:* three new games: Picture Puzzle (fill squares by numbers until a picture appears), Five Dice (against the computer or for two) and Passing Lane (steer, overtake and dodge), each with its own song and recorded sounds.
+*English:* three new games: Picture Puzzle (fill squares by numbers until a picture appears), Five Dice (against the computer or for two) and Passing Lane (steer, overtake and dodge), each with its own song and recorded sounds. The older games have gained recorded sounds too.
 
 - **Schatzgräber, Fundstücke:** Ab der mittleren Welt liegen in jeder Truhe zwei Fundstücke zur Wahl, etwa Federstiefel, Seilwinde oder Wünschelrute. Sie helfen
   bis zum Ende der Partie. Zwölf gibt es, manchmal bietet auch ein Händler am Zelt eines an.

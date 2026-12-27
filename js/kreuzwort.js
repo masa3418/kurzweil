@@ -129,13 +129,13 @@ const Kreuzwort = (() => {
     const fresh = S.status === 'neu', ok = R.put(S, sel, c);
     if (!ok && !S.helped[sel]) return;
     advance();
-    if (ok) changed(fresh, 'klick'); else render(true);
+    if (ok) changed(fresh, 'strich'); else render(true);
   }
   function back() {
     if (over()) return;
     const w = cellsAt(cur), k = w.indexOf(sel);
     if (!S.val[sel] || S.helped[sel]) { if (!k) return; sel = w[k - 1]; }
-    if (R.put(S, sel, '')) changed(false, 'notiz'); else render(true);
+    if (R.put(S, sel, '')) changed(false, 'radieren'); else render(true);
   }
   function check() {
     const bad = R.wrong(S);
@@ -148,7 +148,7 @@ const Kreuzwort = (() => {
     const fresh = S.status === 'neu';
     if (S.val[sel] === sol[sel]) sel = cellsAt(cur).find(i => S.val[i] !== sol[i]) ?? sel;
     if (!R.help(S, sel)) { api.toast(tt('Dieses Wort ist schon richtig.', 'This word is already right.')); return; }
-    advance(); changed(fresh, 'ablegen');
+    advance(); changed(fresh, 'strich');
   }
   function key(e) {
     if (e.ctrlKey || e.metaKey) return false;
