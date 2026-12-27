@@ -95,7 +95,7 @@
     #bar button { padding: 6px 8px; } #bar select { padding: 6px 2px; max-width: 88px; }
     #play[data-game=schatz] #bar { gap: 3px; } #play[data-game=schatz] #bar select { max-width: 74px; }
     /* Im Spiel zählt der Platz: Sprache wechselt man in der Übersicht */
-    body:has(#play:not([hidden])) #bLang, body:has(#play:not([hidden])) #brandText, body:has(#play:not([hidden])) .sep { display: none; }
+    body:has(:is(#play, #kino):not([hidden])) :is(#bLang, #brandText, .sep) { display: none; }
   }
   #stage { flex: 1; min-height: 0; overflow: auto; position: relative; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); display: flex; }
 
@@ -116,13 +116,45 @@
   #audio .ar button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; border-radius: 50%; }
   #audio input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--accent); } #audio input.off { opacity: .45; }
   #audio { max-height: calc(100dvh - 74px); overflow: auto; }
-  #aLists { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; } #aLists[hidden] { display: none; } #aLists button { min-height: 42px; padding: 4px 8px; font-size: 15px; } #aLists button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #aLists, #kLists { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #aLists { margin-top: 10px; } :is(#aLists, #kLists) button { min-height: 42px; padding: 4px 8px; font-size: 15px; } :is(#aLists, #kLists) button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   #aMore { display: flex; margin-top: 6px; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 6px 12px; text-align: left; line-height: 1.25; } #aMore .ic { transition: transform .15s; } #aMore[aria-expanded=true] .ic { transform: rotate(180deg); }
-  #aPieces { list-style: none; margin: 6px 0 0; padding: 0; } #aPieces li { display: flex; align-items: center; border-top: 1px solid var(--line); }
-  #aPieces button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 4px 4px 4px 2px; border: 0; background: none; text-align: left; font-size: 15px; } #aPieces button .ic { width: 17px; height: 17px; color: var(--muted); } #aPieces span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #aPieces .now button { font-weight: 700; color: var(--accent); } #aPieces .now .ic { color: inherit; } #aPieces input { width: 22px; height: 22px; margin: 0 4px 0 8px; flex: none; accent-color: var(--accent); cursor: pointer; }
+  .pieces { list-style: none; margin: 6px 0 0; padding: 0; } .pieces li { display: flex; align-items: center; border-top: 1px solid var(--line); }
+  .pieces button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 4px 4px 4px 2px; border: 0; background: none; text-align: left; font-size: 15px; } .pieces button .ic { width: 17px; height: 17px; color: var(--muted); } .pieces span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pieces .now button { font-weight: 700; color: var(--accent); } .pieces .now .ic { color: inherit; } .pieces input { width: 22px; height: 22px; margin: 0 4px 0 8px; flex: none; accent-color: var(--accent); cursor: pointer; }
   #audio p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); } #audio a { color: inherit; }
   #bAudio[aria-expanded=true] { border-color: var(--accent); } #bAudio.live { color: var(--accent); }
+  #aKino { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; }
+
+  /* ---------------------------------------------------------------- Musikkino */
+  #bKino { display: flex; align-items: center; gap: 15px; width: 100%; margin: 0 0 18px; padding: 12px 18px; border-radius: 16px; text-align: left; box-shadow: var(--shadow); }
+  #bKino > svg { width: 56px; height: 56px; flex: none; } #bKino strong { font-size: 19px; font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; } #bKino small { display: block; font-size: 15px; line-height: 1.4; color: var(--muted); }
+  #kino { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; padding: 14px; overflow: hidden; }
+  #kMain { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+  #kTv { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; border-radius: 18px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 0 0 7px var(--panel), 0 0 0 8px var(--line), 0 0 60px -12px var(--accent); margin: 8px; }
+  #kTv .screen { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  #kStage { position: absolute; left: 50%; top: 50%; display: flex; overflow: hidden; padding: 10px; user-select: none; -webkit-user-select: none; }
+  #kStage :is(.kw:not(.tall) .keys, .setup, .sl .note, .sv.plan .msg) { display: none; }
+  #kCard { position: absolute; inset: 0; display: grid; place-items: center; background: #0c1216; color: #f3e6c8; font: 700 clamp(28px, 6vw, 64px)/1.1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; text-align: center; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #kCard.on { opacity: 1; transition: none; }
+  /* Untertitel in einem eigenen Streifen, damit sie nichts verdecken; Schlusstitel groß in der Mitte */
+  #kSay { flex: none; margin: 0; height: 2.3em; display: grid; place-items: center; padding: 0 14px; background: #0c1216; color: transparent; font-size: clamp(15px, 1.7vw, 22px); line-height: 1.3; text-align: center; white-space: pre-line; text-wrap: balance; transition: color .35s; }
+  #kSay.on { color: #f3e6c8; }
+  #kSay.big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 28px); height: auto; padding: 18px 30px; border-radius: 12px; background: rgba(12,18,22,.93); font-size: clamp(18px, 2.4vw, 32px); font-weight: 650; }
+  #kBig { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 92px; height: 92px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); } #kBig .ic { width: 42px; height: 42px; }
+  #kBar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 4px 8px 2px; }
+  #kBar .kt { display: flex; align-items: center; gap: 12px; } #kBar .kt div { flex: 1; min-width: 0; } #kTitle { display: block; font-size: 20px; line-height: 1.25; } #kTitle, #kBar small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #kBar small { display: block; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; } #kGame { font-weight: 700; color: var(--accent); margin-right: 6px; }
+  #kBar .ks { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; } #kBar input { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); }
+  #kBar .kb { display: flex; align-items: center; gap: 8px; } #kBar .kb button { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 50%; flex: none; } #kBar #kPlay { width: 58px; height: 58px; } #kPlay .ic { width: 26px; height: 26px; } .back { transform: scaleX(-1); }
+  #kBar .kv input { width: 0; } #kBar .kv { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; max-width: 220px; margin-left: auto; color: var(--muted); }
+  #kList { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 10px; } #kList p { margin: 10px 0 0; font-size: 14px; color: var(--muted); } #kList a { color: inherit; }
+  #kMain:fullscreen { padding: 0; gap: 0; background: #000; } #kMain:fullscreen #kTv { margin: 0; border-radius: 0; box-shadow: none; }
+  #kMain:fullscreen #kBar { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 22px; background: color-mix(in srgb, var(--panel) 92%, transparent); transition: opacity .4s; } #kMain:fullscreen #kGo { display: none; }
+  #kMain:fullscreen.still { cursor: none; } #kMain:fullscreen.still #kBar { opacity: 0; pointer-events: none; } #kMain:fullscreen:not(.still) #kSay { opacity: 0; }
+  @media (max-width: 860px) {
+    #kino { display: block; overflow: auto; padding: 8px; } #kMain { gap: 6px; } #kTv { flex: none; height: min(54dvh, 104vw); } #kMain:fullscreen #kTv { flex: 1; height: auto; }
+    #kList { margin-top: 12px; } #kBar .kb { gap: 6px; }
+  }
+  @media (max-width: 480px) { #kSay { height: 3em; } #kBar .kb { justify-content: space-between; } #kBar .kv { order: 9; flex: 0 1 84px; } }
 
   /* ---------------------------------------------------------------- Dialoge */
   dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); padding: 22px; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 20px 60px rgba(0,0,0,.4); }
@@ -155,7 +187,7 @@
   .n1 { color: var(--n1); } .n2 { color: var(--n2); } .n3 { color: var(--n3); } .n4 { color: var(--n4); } .n5 { color: var(--n5); } .n6 { color: var(--n6); } .n7 { color: var(--n7); } .n8 { color: var(--n8); }
 
   /* ---------------------------------------------------------------- Solitär */
-  #play[data-game=solitaer] #stage { background: radial-gradient(120% 90% at 50% 0, var(--felt), var(--felt2)); margin-top: 6px; overflow-x: hidden; }
+  #play[data-game=solitaer] #stage, #kStage[data-game=solitaer] { background: radial-gradient(120% 90% at 50% 0, var(--felt), var(--felt2)); margin-top: 6px; overflow-x: hidden; }
   .so { position: relative; margin: 0 auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; flex: none; }
   .so .slot, .so .card { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .09); }
   .so .slot { border: 2px solid rgba(255,255,255,.28); color: rgba(255,255,255,.34); display: grid; place-items: center; background: rgba(0,0,0,.08); padding: 0; }
@@ -264,7 +296,7 @@
 
   /* ---------------------------------------------------------------- Paare finden */
   .pa { margin: auto; display: grid; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-  #play[data-game=paare] #stage { flex-direction: column; }
+  #play[data-game=paare] #stage, #kStage[data-game=paare] { flex-direction: column; }
   .pa.t1, .pa.t2 { outline: 3px solid var(--p1); outline-offset: 5px; border-radius: 12px; transition: outline-color .3s; } .pa.t2 { outline-color: var(--p2); }
   .pa-bar { display: flex; gap: 8px; width: 100%; max-width: 520px; margin: 0 auto 14px; flex: none; }
   .pa-bar > div { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--muted); line-height: 1.2; transition: background .3s, color .3s; }
@@ -387,6 +419,8 @@
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+  <symbol id="i-mix" viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.7 0 2.9-1.2 3.9-2.8M13.3 9.6C14.4 8 15.6 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5zM18 5.5v13"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 4 3 20h18zM12 11l-4 9M12 11l4 9"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
@@ -418,6 +452,8 @@
 <main id="home"><div class="in">
   <h2 data-en="Little games for in between">Kleine Spiele für zwischendurch</h2>
   <p class="lead" data-en="Pick one and start. Your game is saved automatically, so you can stop at any time and pick up where you left off.">Such dir eins aus und leg los. Deine Partie wird laufend gespeichert – du kannst jederzeit aufhören und später weiterspielen.</p>
+  <button id="bKino"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="9" width="56" height="38" rx="7" fill="#4a6474"/><rect x="9" y="14" width="46" height="28" rx="3" fill="#f7c22e"/><path d="M27 35V21l13-3v13" fill="none" stroke="#19252c" stroke-width="3.2" stroke-linejoin="round"/><circle cx="23.5" cy="35" r="4" fill="#19252c"/><circle cx="36.5" cy="31.5" r="4" fill="#19252c"/><path d="M22 55h20" stroke="#4a6474" stroke-width="5" stroke-linecap="round"/></svg>
+    <span><strong data-en="Music Cinema">Musikkino</strong><small data-en="Only here for the music? Sit back while the games play themselves.">Nur Musik hören? Lehn dich zurück, die Spiele spielen sich dazu von selbst.</small></span></button>
   <div id="tiles"></div>
   <h3 id="more" data-en="More games by the same author">Mehr Spiele vom selben Autor</h3>
   <div id="links">
@@ -436,6 +472,30 @@
   <div id="stage"></div>
 </main>
 
+<!-- Musikkino: Leinwand, Bedienfeld und Liste (kino.js) -->
+<main id="kino" hidden>
+  <div id="kMain">
+    <div id="kTv"><div class="screen"><div id="kStage" inert aria-hidden="true"></div></div><p id="kSay" aria-hidden="true"></p><div id="kCard" aria-hidden="true"></div>
+      <button id="kBig" aria-label="Abspielen" data-en-aria-label="Play" hidden><svg class="ic"><use href="#i-play"/></svg></button></div>
+    <div id="kBar">
+      <div class="kt"><div><b id="kTitle" aria-live="polite"></b><small><span id="kGame"></span> <span id="kFacts"></span></small></div><button id="kGo" data-en="Play this game">Selbst spielen</button></div>
+      <div class="ks"><span id="kPos">0:00</span><input type="range" id="kSeek" min="0" value="0" aria-label="Stelle im Stück" data-en-aria-label="Position in the piece"><span id="kLen">0:00</span></div>
+      <div class="kb"><button id="kMix" aria-label="Zufällige Reihenfolge" data-en-aria-label="Shuffle"><svg class="ic"><use href="#i-mix"/></svg></button>
+        <button id="kPrev" aria-label="Voriges Stück" data-en-aria-label="Previous piece"><svg class="ic back"><use href="#i-next"/></svg></button>
+        <button id="kPlay" class="primary"><svg class="ic"><use href="#i-play"/></svg></button>
+        <button id="kNext" aria-label="Nächstes Stück" data-en-aria-label="Next piece"><svg class="ic"><use href="#i-next"/></svg></button>
+        <button id="kFull" aria-label="Vollbild" data-en-aria-label="Full screen"><svg class="ic"><use href="#i-full"/></svg></button>
+        <label class="kv"><svg class="ic"><use href="#i-sound"/></svg><input type="range" id="kVol" min="0" max="100" step="5" aria-label="Lautstärke der Musik" data-en-aria-label="Music volume"></label></div>
+    </div>
+  </div>
+  <section id="kList">
+    <div id="kLists" role="group" aria-label="Musikliste" data-en-aria-label="Music list" hidden><button data-list="radio" data-en="Old Radio">Altes Radio</button><button data-list="welt" data-en="World Tour">Weltreise</button></div>
+    <p id="kCount"></p>
+    <ul id="kPieces" class="pieces"></ul>
+    <p id="kHint" hidden></p>
+  </section>
+</main>
+
 <!-- Musik und Töne: klappt unter dem Knopf in der Kopfzeile auf -->
 <div id="audio" role="group" aria-label="Musik und Töne" data-en-aria-label="Music and sounds" hidden>
   <div class="ar"><button id="aPlay"><svg class="ic"><use href="#i-play"/></svg></button><div class="an"><b data-en="Music">Musik</b><small id="aTitle" aria-live="polite"></small></div><button id="aNext" aria-label="Nächstes Stück" data-en-aria-label="Next piece" hidden><svg class="ic"><use href="#i-next"/></svg></button></div>
@@ -443,8 +503,9 @@
   <div class="ar line"><button id="aSound"><svg class="ic"><use href="#i-sound"/></svg></button><div class="an"><b data-en="Sounds">Töne</b><small id="aState"></small></div></div>
   <input type="range" id="aVolume" min="0" max="100" step="5" aria-label="Lautstärke der Töne" data-en-aria-label="Sound volume">
   <div id="aLists" role="group" aria-label="Musikliste" data-en-aria-label="Music list" hidden><button data-list="radio" data-en="Old Radio">Altes Radio</button><button data-list="welt" data-en="World Tour">Weltreise</button></div>
+  <button id="aKino"><svg class="ic"><use href="#i-play"/></svg><span data-en="Open the Music Cinema">Musikkino öffnen</span></button>
   <button id="aMore" aria-controls="aList" hidden><span><b data-en="Pieces">Stücke</b><small id="aCount"></small></span><svg class="ic"><use href="#i-down"/></svg></button>
-  <div id="aList" hidden><p data-en="Tap a title to play it. Ticked pieces are part of the shuffle.">Titel antippen spielt das Stück. Stücke mit Häkchen kommen in der Zufallsfolge vor.</p><ul id="aPieces"></ul></div>
+  <div id="aList" hidden><p data-en="Tap a title to play it. Ticked pieces are part of the shuffle.">Titel antippen spielt das Stück. Stücke mit Häkchen kommen in der Zufallsfolge vor.</p><ul id="aPieces" class="pieces"></ul></div>
   <p id="aHint" hidden></p>
 </div>
 
@@ -481,6 +542,8 @@
 <script src="js/kreuzwort.js"></script>
 <script src="js/gitter.js"></script>
 <script src="js/licht.js"></script>
+<script src="js/vorspieler.js"></script>
+<script src="js/kino.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

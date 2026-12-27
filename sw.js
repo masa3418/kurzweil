@@ -15,7 +15,7 @@ const CORE = ['./', 'index.html', 'favicon.svg', 'manifest.webmanifest',
   'js/woerter.js', 'js/wortnetz.js', 'js/kreuzwort-regeln.js', 'js/gitter-regeln.js', 'js/licht-regeln.js',
   'js/minen.js', 'js/solitaer.js', 'js/sudoku.js', 'js/doppelt.js', 'js/schiffe.js', 'js/schlange.js',
   'js/farbcode.js', 'js/paare.js', 'js/schatz.js',
-  'js/kreuzwort.js', 'js/gitter.js', 'js/licht.js', 'js/app.js'];
+  'js/kreuzwort.js', 'js/gitter.js', 'js/licht.js', 'js/vorspieler.js', 'js/kino.js', 'js/app.js'];
 
 // Wird nur auf Wunsch geladen: nicht vorab holen, aber behalten, wenn es einmal da ist
 const OPTIONAL = ['js/musik.js'];

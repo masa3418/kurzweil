@@ -9,11 +9,11 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const store = new Map([['kurzweil-lang', '"de"']]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: k => { store.delete(k); } };
 for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'schiffe-regeln', 'schlange-regeln', 'farbcode-regeln', 'paare-regeln', 'schatz-regeln',
-  'woerter', 'wortnetz', 'kreuzwort-regeln', 'gitter-regeln', 'licht-regeln']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
+  'woerter', 'wortnetz', 'kreuzwort-regeln', 'gitter-regeln', 'licht-regeln', 'vorspieler']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
 // const auf oberster Ebene eines Skripts landet nicht in globalThis – deshalb hier abholen
 const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, SchiffeRegeln: V, SchlangeRegeln: G, FarbcodeRegeln: F, PaareRegeln: P, SchatzRegeln: Z,
-  WOERTER, Wortnetz: N, KreuzwortRegeln: X, GitterRegeln: W, LichtRegeln: L } =
-  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, SchiffeRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln, WOERTER, Wortnetz, KreuzwortRegeln, GitterRegeln, LichtRegeln })');
+  WOERTER, Wortnetz: N, KreuzwortRegeln: X, GitterRegeln: W, LichtRegeln: L, Vorspieler } =
+  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, SchiffeRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln, WOERTER, Wortnetz, KreuzwortRegeln, GitterRegeln, LichtRegeln, Vorspieler })');
 
 const only = (process.argv[2] || '').toLowerCase();
 let passed = 0, failed = 0;
@@ -509,7 +509,7 @@ test('Schatzgräber: Rucksack, Tage und Schatzkammer', () => {
   Z.act(A, 'rechts'); eq([A.status, A.points], ['gewonnen', 400], 'geöffnet');
 });
 test('Schatzgräber: ein umsichtiger Spieler schafft die kleine Welt immer, der Abgrund ist schwer', () => {
-  const player = require('./schatz-messen.js'), wins = (level, n) => [...Array(n).keys()].filter(k => { const S = Z.create(level, makeRand(k + 1)); player(Z, S); return S.status === 'gewonnen'; }).length;
+  const player = require('./schatz-messen.js'), wins = (level, n) => [...Array(n).keys()].filter(k => { const S = Z.create(level, makeRand(k + 1)); player(Z, S, Vorspieler.schatz.next); return S.status === 'gewonnen'; }).length;
   eq(wins('klein', 25), 25, 'klein');
   const m = wins('mittel', 12), a = wins('abgrund', 12);
   ok(m >= 7 && a >= 1 && a <= 9 && a < m, `mittel ${m}, abgrund ${a} von 12`);
@@ -716,6 +716,47 @@ test('Statistik: Bestzeit, Punkte und Zähler', () => {
   ok([...store.keys()].every(k => k.startsWith('kurzweil-')), 'alle Schlüssel mit Vorsilbe');
 });
 test('Zeitangaben', () => { eq([fmtTime(7), fmtTime(754), fmtTime(3723)], ['0:07', '12:34', '1:02:03'], 'Format'); });
+// ------------------------------------------------------------------ Musikkino
+// Jeder Handgriff des Vorspielers muss erlaubt sein, und jede Partie muss ein Ende finden
+const HAND = {
+  minen: (S, a, r) => (a.flag !== undefined ? M.toggleFlag(S, a.flag) : M.open(S, a.open, r)),
+  solitaer: (S, a) => (a.finish ? K.finishStep(S) : a.draw ? K.draw(S) : K.move(S, a.from, a.to)),
+  sudoku: (S, a) => U.place(S, a.i, a.d),
+  doppelt: (S, a, r) => D.move(S, a.dir, r),
+  schiffe: (S, a, r) => (a.mix ? true : a.go ? V.begin(S) : a.wait ? V.shoot(S, 1, V.aim(V.view(S.sides[0]), V.left(S.sides[0]), S.level, r)) : V.shoot(S, 0, a.fire)),
+  schlange: (S, a, r) => { G.steer(S, a.dir); return G.step(S, r); },
+  farbcode: (S, a) => { S.draft = a.guess; return F.check(S); },
+  paare: (S, a) => (a.wait ? P.close(S) : P.flip(S, a.flip)),
+  schatz: (S, a) => (a.buy ? Z.buy(S, a.buy) : Z.act(S, a.dir)),
+  kreuzwort: (S, a) => { N.cellsOf(S.net, S.net.slots[a.slot]).forEach((i, k) => X.put(S, i, a.word[k])); return !a.slip || (a.slip !== a.word && a.slip.length === a.word.length); },
+  gitter: (S, a) => (!a.slip || !W.fits(S, a.slot, a.slip)) && W.put(S, a.slot, a.word) === 'ok',
+  licht: (S, a) => {
+    const t = a.target;
+    try { return !t || (t === 'pull' ? L.pull(S) || S.wax < 1 : t === 'wax' ? L.buyWax(S) : t === 'less' || t === 'more' ? L.setPrice(S, S.price + (t === 'less' ? -1 : 1)) : t === 'event' ? L.decide(S, 0) : t === 'sign' ? L.pickSign(S, S.offer[0])
+      : t === 'meteor' ? L.catchStar(S) : t === 'cloud' ? L.clearCloud(S) : L.SHOP[t] ? L.buy(S, t) : L.SHARES[t] ? L.setShare(S, L.SHARES[t]) : L.invent(S, t)); } finally { L.tick(S, 1); }
+  },
+};
+function show(id, seed) {
+  const r = makeRand(seed), S = Vorspieler[id].create(seed % 2 === 1, r), mind = {};
+  let n = 0;
+  for (; n < 6000 && (S.status === 'neu' || S.status === 'laeuft'); n++) { const a = Vorspieler[id].next(S, mind, r); if (!a) break; ok(HAND[id](S, a, r), `${id} ${seed}: Handgriff ${n} erlaubt: ${JSON.stringify(a)}`); }
+  return { S, n };
+}
+test('Musikkino: der Vorspieler spielt alle zwölf Spiele nach den Regeln', () => {
+  eq(Object.keys(Vorspieler).sort(), Object.keys(HAND).sort(), 'alle Spiele');
+  const runs = Object.fromEntries(Object.keys(HAND).map(id => [id, (id === 'doppelt' ? [1] : [1, 2]).map(k => show(id, k))]));
+  for (const id of ['solitaer', 'sudoku', 'farbcode', 'paare', 'kreuzwort', 'gitter', 'licht']) ok(runs[id].every(q => q.S.status === 'gewonnen'), id + ' geht auf');
+  for (const id of ['minen', 'schiffe', 'schlange', 'doppelt']) ok(runs[id].every(q => ['gewonnen', 'verloren'].includes(q.S.status)), id + ' geht zu Ende');
+  ok(runs.schatz.some(q => q.S.status === 'gewonnen'), 'schatz findet etwas');
+  ok(runs.schlange.every(q => q.S.points >= 40) && Math.max(...runs.doppelt[0].S.cells) >= 512, 'sehenswert');
+});
+test('Musikkino: Zwischentitel für jedes Spiel, und das Kino fasst Partien und Statistik nicht an', () => {
+  const box = vm.createContext({ tt: (de, en) => { eq([Array.isArray(de), de.length], [Array.isArray(en), en.length], 'beide Sprachen'); return de; } }), code = read('js/kino.js');
+  const lines = vm.runInContext('(' + code.match(/const LINES = (\{[\s\S]*?\n  \});/)[1] + ')', box);
+  eq(Object.keys(lines).sort(), Object.keys(HAND).sort(), 'alle Spiele');
+  for (const [id, l] of Object.entries(lines)) ok(l.los && (l.gewonnen || l.verloren) && Object.values(l).flat().every(t => typeof t === 'string' && t.length > 4 && t.length < 80), id);
+  ok(!/Store\.|Stats\./.test(code), 'speichert nichts');
+});
 test('Dateien: Skripte stehen in index.html und in sw.js (CORE)', () => {
   // musik.js wird erst bei Bedarf nachgeladen (sfx.js)
   const files = fs.readdirSync(path.join(root, 'js')).map(f => 'js/' + f).filter(f => f !== 'js/musik.js').sort();

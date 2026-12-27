@@ -1,0 +1,444 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Musikkino – ein Player für alle, die nur Musik hören möchten. Auf der Leinwand spielt sich dazu das Spiel zum Lied von selbst.
+// Das ist kein Film: Die Partien entstehen jedes Mal neu. Was gezogen wird, entscheidet der Vorspieler (vorspieler.js); hier wird es
+// über die echten Oberflächen der Spiele ausgeführt. Die Spiele bekommen dafür eine eigene api, die nichts speichert und nichts zählt.
+// Die Leinwand hat immer dieselbe Höhe in Punkten (HIGH) und wird im Ganzen vergrößert oder verkleinert, wie ein Bild.
+// ---------------------------------------------------------------------------
+const Kino = (() => {
+  const HIGH = 600, TALL = { licht: 860 }, BREAK_MS = 4200, SAY_MS = 5200;      // TALL: dieses Spiel braucht mehr Höhe
+  // Zwischentitel je Spiel und Anlass; einer wird zufällig gewählt, nie derselbe zweimal nacheinander
+  const LINES = {
+    minen: {
+      los: tt(['Der erste Klick geht immer gut. Der zweite meistens.', 'Ein schöner Rasen. Da liegt bestimmt nichts.'], ['The first click is always safe. The second one usually is.', 'What a lovely lawn. Surely nothing is buried here.']),
+      fahne: tt(['Da liegt eine. Ganz sicher.', 'Fähnchen drauf und Abstand halten.', 'Noch eine. Wer räumt hier eigentlich auf?'], ['There is one. Quite certain.', 'Flag it and keep your distance.', 'Another one. Who tidies up around here?']),
+      flaeche: tt(['Ach, wie schön viel Platz.', 'So räumt man gern auf.'], ['Ah, plenty of room.', 'Now that is my kind of cleaning.']),
+      raten: tt(['Hier hilft nur Glück. Augen zu!', 'Links oder rechts? Bitte nicht wackeln.'], ['Nothing but luck will help here. Eyes shut!', 'Left or right? Please hold still.']),
+      hastig: tt(['Ach was, das wird schon gut gehen …', 'Nur mal kurz schauen, was hier …'], ['Oh, it will probably be fine …', 'Just a quick peek at what is …']),
+      verloren: tt(['Vorsicht, Liebling, habe ich gesagt.', 'Das war jetzt unnötig laut.', 'Gefunden!'], ['I did say watch your step, darling.', 'Well, that was needlessly loud.', 'Found one!']),
+      gewonnen: tt(['Und keinen Kratzer am Schuh.', 'Der Rasen darf wieder betreten werden.'], ['And not a scratch on the shoes.', 'You may walk on the grass again.']),
+    },
+    solitaer: {
+      los: tt(['Einmal mischen, einmal seufzen, los.', 'Ein Abend zu zweit: du und 52 Karten.'], ['Shuffle once, sigh once, begin.', 'An evening for two: you and 52 cards.']),
+      ziehen: tt(['Mal sehen, was der Stapel meint.', 'Die nicht. Die auch nicht.', 'Irgendwo muss sie doch sein.'], ['Let us see what the stock thinks.', 'Not that one. Not that one either.', 'It must be here somewhere.']),
+      ablegen: tt(['Eine Karte weniger, eine Sorge weniger.', 'Ab nach Hause.'], ['One card less, one worry less.', 'Off you go, home.']),
+      koenig: tt(['Der König bekommt eine eigene Spalte. Natürlich.'], ['The king gets a column of his own. Of course.']),
+      fertig: tt(['Ab hier geht es wie von selbst.'], ['From here it all falls into place.']),
+      gewonnen: tt(['Und das ganz ohne Schummeln.', 'Noch eine Runde? Es ist ja erst Mitternacht.'], ['And without any cheating.', 'Another round? It is only midnight.']),
+      verloren: tt(['Manche Abende gehen nicht auf.', 'Die Karten waren schuld.'], ['Some evenings just do not work out.', 'Blame the cards.']),
+    },
+    sudoku: {
+      los: tt(['Neun kleine Zahlen suchen ein Zuhause.'], ['Nine little numbers are looking for a home.']),
+      weiter: tt(['Logisch.', 'Da gehört sie hin.', 'Eine nach der anderen.', 'Das sieht doch jeder. Fast jeder.'], ['Logical.', 'That is where it belongs.', 'One after another.', 'Anyone can see that. Almost anyone.']),
+      falsch: tt(['Moment. Die gab es hier schon.', 'Hm. Nein.', 'Wo ist der Radiergummi?'], ['Wait. We already have one of those.', 'Hm. No.', 'Where is the eraser?']),
+      ende: tt(['Jetzt fällt eine nach der anderen.'], ['Now they are falling one by one.']),
+      gewonnen: tt(['Alle neun sitzen. Keine doppelt.', 'Der Bleistift darf sich ausruhen.'], ['All nine are seated. No doubles.', 'The pencil may rest now.']),
+    },
+    doppelt: {
+      los: tt(['Wir steigen mitten in der Partie ein.'], ['We join the game halfway through.']),
+      gross: tt(['Noch einmal verdoppeln, Liebling!', 'Und schon ist es doppelt so viel.', 'Das wächst uns über den Kopf.'], ['Double it once more, baby!', 'And just like that, twice as much.', 'This is getting out of hand.']),
+      eng: tt(['Jetzt wird es eng.', 'Bitte einmal durchrücken!'], ['It is getting crowded.', 'Move along, please!']),
+      ziel: tt(['2048! Und jetzt einfach weiter.'], ['2048! And now simply carry on.']),
+      verloren: tt(['Voll. Bis auf den letzten Platz.', 'Zu viel verdoppelt, zu wenig aufgeräumt.'], ['Full. Not a seat left.', 'Too much doubling, too little tidying.']),
+    },
+    schiffe: {
+      los: tt(['Links die Verehrerin, rechts der Admiral.', 'Erst schön aufstellen, dann schön versenken.'], ['On the left the admirer, on the right the admiral.', 'First line them up nicely, then sink them nicely.']),
+      wasser: tt(['Platsch. Nur Fische.', 'Da war nichts. Außer Wasser.', 'Knapp daneben ist auch nass.'], ['Splash. Only fish.', 'Nothing there. Except water.', 'A near miss is still wet.']),
+      treffer: tt(['Mitten ins Herz!', 'Das hat gesessen.'], ['Right in the heart!', 'That one landed.']),
+      versenkt: tt(['Blubb.', 'Das Orchester spielt weiter.'], ['Blub.', 'The orchestra plays on.']),
+      au: tt(['Autsch. Das war unseres.', 'Alle Mann an die Eimer!'], ['Ouch. That was ours.', 'All hands to the buckets!']),
+      gewonnen: tt(['Das Meer gehört uns. Und sehr viel Treibholz.'], ['The sea is ours. Along with plenty of driftwood.']),
+      verloren: tt(['Nun ja. Schwimmen ist gesund.'], ['Oh well. Swimming is good for you.']),
+    },
+    schlange: {
+      los: tt(['Sie hat schon ein wenig gefrühstückt.'], ['She has already had a little breakfast.']),
+      happs: tt(['Happs.', 'Jeden Tag ein Stück länger.', 'Noch ein Äpfelchen?', 'Sie wächst mit ihren Aufgaben.'], ['Yum.', 'Longer every day.', 'Another little apple?', 'She is growing into the job.']),
+      lang: tt(['Langsam wird der Platz knapp.', 'Wo vorne ist, weiß sie noch. Wo hinten ist, nicht mehr.'], ['Space is running out.', 'She knows where her head is. The other end is anyone\'s guess.']),
+      verloren: tt(['Das war der eigene Schwanz.', 'Zu viel Appetit, zu wenig Übersicht.'], ['That was her own tail.', 'Too much appetite, too little overview.']),
+      gewonnen: tt(['Mehr Schlange passt hier nicht hinein.'], ['There is no room for any more snake.']),
+    },
+    farbcode: {
+      los: tt(['Vielleicht rot, vielleicht blau.', 'Erst einmal ins Blaue geraten.'], ['Maybe red, maybe blue.', 'First, a shot in the dark.']),
+      viele: tt(['Bleiben noch ein paar Hundert.', 'Aha. Oder auch nicht.'], ['Only a few hundred left.', 'Aha. Or maybe not.']),
+      wenige: tt(['Jetzt wird es warm.', 'So viele können es nicht mehr sein.'], ['Getting warmer.', 'There cannot be many left.']),
+      eine: tt(['Nur noch eine einzige kann es sein!'], ['It can only be this one!']),
+      gewonnen: tt(['Geknackt!', 'Und du hast so geheimnisvoll getan.'], ['Cracked it!', 'And you acted so mysterious.']),
+      verloren: tt(['Dann eben nicht.'], ['Have it your way, then.']),
+    },
+    paare: {
+      los: tt(['Gelb merkt sich alles. Violett … wie war die Frage?'], ['Yellow remembers everything. Purple … what was the question?']),
+      paar: tt(['Dich kenn ich doch!', 'Gleich und Gleich gesellt sich gern.', 'Da seid ihr ja beide.'], ['I know that face!', 'A perfect match.', 'There you both are.']),
+      falsch: tt(['Das Gesicht kommt mir bekannt vor. Aber nein.', 'Eben lag das noch woanders.', 'Verwechslung. Verzeihung.'], ['That face looks familiar. But no.', 'It was somewhere else a moment ago.', 'Mistaken identity. Pardon me.']),
+      gewonnen: tt(['Alle haben sich gefunden.', 'Keiner geht allein nach Hause.'], ['Everyone has found someone.', 'Nobody goes home alone.']),
+    },
+    schatz: {
+      los: tt(['Nur mit Spitzhacke und Zuversicht.', 'Irgendwo hier unten glitzert es.'], ['Armed with a pickaxe and high hopes.', 'Something down here is glittering.']),
+      fund: tt(['Oh, das glänzt!', 'Das kommt in den Rucksack.', 'Dafür gräbt man doch gern.'], ['Ooh, shiny!', 'Straight into the backpack.', 'That was worth the digging.']),
+      truhe: tt(['Eine Truhe!', 'Der Deckel klemmt. Der Inhalt nicht.'], ['A treasure chest!', 'The lid is stuck. The contents are not.']),
+      heim: tt(['Zeit für einen Tee am Zelt.', 'Bergauf ist es immer weiter.'], ['Time for tea at the tent.', 'It is always further uphill.']),
+      kauf: tt(['Neue Ausrüstung! Man gönnt sich ja sonst nichts.'], ['New gear! Treat yourself.']),
+      gewonnen: tt(['Alle Schätze gefunden. Und Erde in den Schuhen.'], ['All the treasure found. And dirt in the shoes.']),
+      verloren: tt(['Er hätte früher umkehren sollen.', 'Der Berg hat gewonnen.'], ['He should have turned back sooner.', 'The mountain wins this one.']),
+    },
+    kreuzwort: {
+      los: tt(['Bleistift gespitzt, Brille gesucht, los.'], ['Pencil sharpened, glasses found, let us begin.']),
+      weiter: tt(['Das wusste sogar die Oma.', 'Passt.', 'Ein Wort gibt das andere.', 'Lag mir auf der Zunge.'], ['Even Grandma knew that one.', 'It fits.', 'One word leads to another.', 'It was on the tip of my tongue.']),
+      schnell: tt(['Das ist leicht!', 'Weiß ich!'], ['Easy!', 'I know this one!']),
+      falsch: tt(['Hm. Passt, stimmt aber nicht.', 'Klang so überzeugend.'], ['Hm. It fits, but it is wrong.', 'It sounded so convincing.']),
+      gewonnen: tt(['Fertig. Und der Kaffee ist kalt.'], ['Done. And the coffee has gone cold.']),
+    },
+    gitter: {
+      los: tt(['Alle Wörter sind da. Nur noch nicht am Platz.'], ['All the words are here. Just not in their seats.']),
+      weiter: tt(['Da gehörst du hin!', 'Bitte Platz nehmen.', 'Wie angegossen.'], ['That is where you belong!', 'Please take a seat.', 'A perfect fit.']),
+      falsch: tt(['Passt nicht. Auch nicht mit Drücken.', 'Besetzt, Verzeihung.'], ['Does not fit. Not even if you push.', 'Sorry, this seat is taken.']),
+      gewonnen: tt(['Alle sitzen. Das Licht kann ausgehen.'], ['Everyone is seated. Dim the lights.']),
+    },
+    licht: {
+      los: tt(['Es beginnt mit einer einzigen Kerze.'], ['It all starts with a single candle.']),
+      kerze: tt(['Noch eine Kerze.', 'Es wird schon ein bisschen heller.'], ['Another candle.', 'It is getting a little brighter.']),
+      kauf: tt(['Das Geschäft leuchtet.', 'Mehr Licht!'], ['Business is glowing.', 'More light!']),
+      idee: tt(['Jemandem ist ein Licht aufgegangen.', 'Was für ein heller Kopf.'], ['Somebody has seen the light.', 'What a bright mind.']),
+      schnuppe: tt(['Schnell, wünsch dir was!'], ['Quick, make a wish!']),
+      gewonnen: tt(['Eine Million kleine Lichter. Mindestens.'], ['A million little lights. At least.']),
+    },
+  };
+
+  const el = id => document.getElementById(id);
+  let live = false, G = null, T = null, M = {}, queue = [], timer = 0, beat = 0, running = false, over = false, steps = 0, frozen = false;
+  let tools = [], facts = [], song = '', order = [], past = [], sayTimer = 0, sayUntil = 0, lastLine = {}, cardTimer = 0, idleTimer = 0, lock = null;
+  let box = { w: 0, h: 0, scale: 1 };
+  const rand = Math.random, all = sel => [...el('kStage').querySelectorAll(sel)], one = sel => el('kStage').querySelector(sel);
+
+  // ---------------------------------------------------------------- Zwischentitel
+  function caption(text, big = false) {
+    const p = el('kSay');
+    p.textContent = text; p.classList.toggle('on', !!text); p.classList.toggle('big', big);
+    clearTimeout(sayTimer); sayUntil = performance.now() + 2600;
+    if (text && !big) sayTimer = setTimeout(() => p.classList.remove('on'), SAY_MS);
+  }
+  // odds: wie oft der Anlass überhaupt einen Titel bekommt; ab 1 auch, wenn gerade noch einer steht
+  function say(what, odds = .3) {
+    const list = LINES[G.id][what];
+    if (!list || (odds < 1 && (rand() > odds || performance.now() < sayUntil))) return;
+    const choice = list.length > 1 ? list.filter(t => t !== lastLine[what]) : list;
+    caption(lastLine[what] = choice[Math.floor(rand() * choice.length)]);
+  }
+
+  // ---------------------------------------------------------------- Was die Spiele statt des Rahmens bekommen: speichert und zählt nichts
+  const api = {
+    show: true, scale: 1, started() {}, save() {}, goal() { say('ziel', 1); }, top: () => 0, restart() {}, sound() {},
+    toast(text) { if (performance.now() > sayUntil) caption(text); },
+    facts(list) { facts = list.filter(([, n]) => n !== tt('Rekord', 'Best')); showFacts(); }, tools(list) { tools = list; },
+    won: text => end('gewonnen', text), lost: text => end('verloren', text), finished: (title, text, good) => end(good ? 'gewonnen' : 'verloren', text),
+  };
+  function end(how, text = '') {
+    if (over) return;
+    over = true; queue = [];
+    const list = LINES[G.id][how] || LINES[G.id].gewonnen, line = list[Math.floor(rand() * list.length)];
+    caption(text ? `${line}\n${text}` : line, true);
+    plan(BREAK_MS);
+  }
+
+  // ---------------------------------------------------------------- Handgriffe: führen aus, was der Vorspieler will; liefern die Pause danach (ms)
+  const later = (fn, ms) => queue.push([fn, ms]);
+  const press = (key, code = '') => G.key({ key, code, shiftKey: false, ctrlKey: false, metaKey: false });
+  const ARROW = { links: 'ArrowLeft', rechts: 'ArrowRight', hoch: 'ArrowUp', runter: 'ArrowDown' };
+  const DO = {
+    minen(a) {
+      const b = all('.mf button')[a.flag ?? a.open], had = T.open.reduce((x, y) => x + y, 0);
+      if (a.flag !== undefined) {
+        b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+        b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        say('fahne', .12);
+        return 240;
+      }
+      if (a.guess) {
+        say(a.rash ? 'hastig' : 'raten', 1);
+        later(() => b.click(), 900);
+        return 1700;
+      }
+      b.click();
+      if (T.open.reduce((x, y) => x + y, 0) - had > 8) say('flaeche', .5);
+      return 330;
+    },
+    solitaer(a) {
+      if (a.finish) { say('fertig', 1); const t = tools.find(k => k.id === 'fertig'); if (t) t.run(); return 900; }
+      const R = SolitaerRegeln, king = !a.draw && a.to.p === 't' && !T.tab[a.to.c].u.length;
+      if (a.draw) { R.draw(T); say('ziehen', .07); } else { R.move(T, a.from, a.to); if (king) say('koenig', .8); else if (a.to.p === 'f') say('ablegen', .12); }
+      G.resize();                          // legt die Karten neu; sie gleiten von selbst
+      if (T.status === 'gewonnen') { end('gewonnen'); return 0; }
+      return a.draw ? 480 : 820;
+    },
+    sudoku(a) {
+      if (a.fix) say('falsch', 1);
+      later(() => { all('.cell')[a.i].click(); }, 420);
+      later(() => { press(String(a.d), 'Digit' + a.d); if (!a.fix && !a.slip) say(T.val.filter(v => !v).length === 9 ? 'ende' : 'weiter', T.val.filter(v => !v).length === 9 ? 1 : .12); }, a.slip ? 1500 : 720);
+      return a.fix ? 1300 : 0;
+    },
+    doppelt(a) {
+      const had = Math.max(...T.cells);
+      press(ARROW[a.dir]);
+      const top = Math.max(...T.cells);
+      if (top > had && top >= 512) say('gross', top === 2048 ? 0 : 1); else if (T.cells.filter(v => !v).length < 2) say('eng', .04);
+      return 185;
+    },
+    schiffe(a) {
+      if (a.mix || a.go) { one(`[data-do=${a.mix ? 'mix' : 'go'}]`).click(); return a.mix ? 800 : 1200; }
+      const own = T.sides[0], hits = () => own.ships.flat().filter(i => own.shots[i]).length;
+      if (a.wait) { const n = hits(); if (n > (M.hurt || 0)) { M.hurt = n; say('au', .35); } return 250; }
+      const left = SchiffeRegeln.left(T.sides[1]).length;
+      all('.foe .sea button')[a.fire].click();
+      const hit = T.sides[1].ships.some(s => s.includes(a.fire)), sunk = SchiffeRegeln.left(T.sides[1]).length < left;
+      if (!over) say(sunk ? 'versenkt' : hit ? 'treffer' : 'wasser', sunk ? 1 : hit ? .6 : .22);
+      return hit ? 1150 : 500;
+    },
+    // Die Schlange läuft von selbst weiter; gelenkt wird immer gleich nach einem Schritt
+    schlange(a) {
+      press(ARROW[a.dir]);
+      if (T.points > (M.ate ?? T.points)) say(T.points > 55 ? 'lang' : 'happs', .16);
+      M.ate = T.points; M.head = T.snake[0];
+      return 15;
+    },
+    farbcode(a) {
+      const pal = all('.pal button');
+      if (T.rows.length) say(a.left === 1 ? 'eine' : a.left < 25 ? 'wenige' : 'viele', a.left === 1 ? 1 : .6);
+      a.guess.forEach((c, k) => {
+        // manchmal zögert die Hand und nimmt erst eine andere Farbe
+        if (rand() < .12) { later(() => pal[(c + 1) % pal.length].click(), 620); later(() => all('.now .peg')[k].click(), 320); }
+        later(() => pal[c].click(), 430);
+      });
+      later(() => one('.side .primary').click(), 1900);
+      return 900;
+    },
+    paare(a) {
+      if (a.wait) return 200;
+      const first = !T.up.length, had = T.found.filter(f => f).length;
+      all('.pa button')[a.flip].click();
+      if (!first && !over) { if (T.found.filter(f => f).length > had) say('paar', .5); else say('falsch', .3); }
+      return first ? 850 : 1000;
+    },
+    schatz(a) {
+      const R = SchatzRegeln;
+      if (a.buy) {
+        const n = ['pick', 'food', 'map', 'bag', 'lamp', 'beam', 'bomb'].filter(w => R.goods(T).includes(w)).indexOf(a.buy);
+        press(String(n + 1)); say('kauf', .7);
+        return 900;
+      }
+      if (T.points > (M.points ?? 0)) say('fund', .3);
+      if (T.chests > (M.chests ?? 0)) say('truhe', 1);
+      if (a.home && !M.home) say('heim', .35);
+      M.points = T.points; M.chests = T.chests; M.home = a.home;
+      press(ARROW[a.dir]);
+      return 100;
+    },
+    kreuzwort(a) {
+      const write = word => {
+        later(() => one(`.clues button[data-n="${a.slot}"]`).click(), 950);
+        [...word].forEach((c, k) => later(() => {
+          if (!k) { const i = Wortnetz.cellsOf(T.net, T.net.slots[a.slot])[0]; if (!all('.xgrid > *')[i].classList.contains('sel')) toStart(); }
+          press(c);
+        }, 130));
+      };
+      // Sind schon Buchstaben da, steht die Marke auf der ersten Lücke: mit den Pfeilen an den Anfang zurück
+      const toStart = () => { const s = T.net.slots[a.slot], back = s.down ? 'ArrowUp' : 'ArrowLeft', at = Wortnetz.cellsOf(T.net, s); for (let k = at.findIndex(i => all('.xgrid > *')[i].classList.contains('sel')); k > 0; k--) press(back); };
+      if (a.slip) { say('schnell', 1); write(a.slip); later(() => say('falsch', 1), 1500); }
+      write(a.word);
+      later(() => say('weiter', .14), 100);
+      return 100;
+    },
+    gitter(a) {
+      const at = Wortnetz.cellsOf(T.net, T.net.slots[a.slot]), alone = at.find(i => T.net.slots.filter(s => Wortnetz.cellsOf(T.net, s).includes(i)).length === 1) ?? at[0];
+      const put = (w, ms) => { later(() => all('.chips button').find(b => b.dataset.w === w).click(), 750); later(() => all('.xgrid > *')[alone].click(), ms); };
+      if (a.slip) { put(a.slip, 200); later(() => say('falsch', 1), 1600); }
+      put(a.word, 700);
+      // Lag das Wort durch einen Zufall woanders, rückt der Tipp des Spiels es zurecht
+      later(() => { if (T.place[a.slot] !== a.word && !over) { const t = tools.find(k => k.id === 'tipp'); all('.xgrid > *')[alone].click(); t.run(); } say('weiter', .15); }, 150);
+      return 200;
+    },
+    // Im Zeitraffer: Jeder Handgriff lässt eine Sekunde mehr vergehen
+    licht(a) {
+      const L = LichtRegeln, t = a.target;
+      if (!t) { L.tick(T, 1); return 200; }
+      const pick = { wax: '[data-do=wax]', pull: '[data-do=pull]', event: '.event button', sign: '.offer button', meteor: '.meteor', cloud: '[data-do=cloud]' }[t] ||
+        (L.SHOP[t] ? `[data-buy=${t}]` : L.SHARES[t] ? `[data-share=${t}]` : `.list [data-k=${t}]`);
+      if (t === 'less' || t === 'more') L.setPrice(T, T.price + (t === 'less' ? -1 : 1));
+      else { const b = one(pick); if (b && !b.disabled) b.click(); }
+      if (!over) L.tick(T, 1);
+      if (t !== 'pull' || rand() < .02) say(t === 'pull' ? 'kerze' : t === 'meteor' ? 'schnuppe' : L.IDEAS[t] ? 'idee' : 'kauf', L.IDEAS[t] ? .5 : .12);
+      return t === 'pull' ? 170 : 420;
+    },
+  };
+  const LIMIT = { schatz: 900, licht: 9000, doppelt: 4000, schlange: 9000 };      // so viele Handgriffe höchstens, falls sich einer verrennt
+
+  // ---------------------------------------------------------------- Ablauf: ein Handgriff nach dem anderen
+  function plan(ms) { clearTimeout(timer); if (running) timer = setTimeout(step, ms); }
+  function step() {
+    if (!running || !G) return;
+    if (over) return round();
+    try {
+      if (queue.length) { const [fn, ms] = queue.shift(); fn(); return over ? undefined : plan(ms); }
+      if (T.status === 'gewonnen' || T.status === 'verloren') return plan(300);
+      if (G.id === 'schlange' && M.head === T.snake[0]) return plan(15);
+      const a = ++steps > (LIMIT[G.id] || 1500) ? null : Vorspieler[G.id].next(T, M, rand);
+      if (!a) return end('verloren');
+      const ms = DO[G.id](a);
+      if (!over) plan(ms);
+    } catch (e) { console.error('Musikkino', G.id, e); round(); }
+  }
+  // Neue Partie desselben Spiels; gehört das Stück zu keinem Spiel, kommt das nächste
+  function round() { const now = Sfx.now; present(now && now.game ? G.id : another()); }
+  function another() {
+    if (!order.length) order = shuffle(GAMES.map(g => g.id), rand);
+    if (G && order[order.length - 1] === G.id) order.unshift(order.pop());
+    return order.pop();
+  }
+  function present(id) {
+    const fresh = !G || G.id !== id;
+    if (G && G.stop) G.stop();
+    G = GAMES.find(g => g.id === id);
+    M = {}; queue = []; tools = []; facts = []; over = false; steps = 0; frozen = false;
+    el('kStage').dataset.game = id;
+    document.documentElement.style.setProperty('--accent', `var(--${id})`);
+    measure();
+    T = Vorspieler[id].create(box.w < box.h * 1.1, rand);
+    G.start(el('kStage'), api, T);
+    caption('');
+    if (fresh) {
+      const c = el('kCard');
+      c.textContent = G.name; c.classList.add('on');
+      clearTimeout(cardTimer); cardTimer = setTimeout(() => c.classList.remove('on'), 1500);
+    }
+    controls();
+    clearTimeout(timer); later(() => say('los', 1), 1100);
+    plan(fresh ? 1500 : 500);
+  }
+
+  // ---------------------------------------------------------------- Leinwand: feste Höhe, dann im Ganzen auf die richtige Größe gebracht
+  function measure() {
+    const area = el('kStage').parentElement, w = area.clientWidth, h = area.clientHeight, high = (G && TALL[G.id]) || HIGH;
+    if (!w || !h) return false;
+    const W = Math.round(Math.max(480, Math.min(high * 2, high * w / h))), scale = Math.min(w / W, h / high), changed = W !== box.w || high !== box.h || Math.abs(scale - box.scale) > .01;
+    box = { w: W, h: high, scale }; api.scale = Math.max(1, scale);
+    el('kStage').style.cssText = `width:${W}px;height:${high}px;transform:translate(-50%, -50%) scale(${scale})`;
+    return changed;
+  }
+
+  // ---------------------------------------------------------------- Bedienfeld
+  const icon = (id, name) => el(id).querySelector('use').setAttribute('href', '#i-' + name);
+  function showFacts() { el('kFacts').textContent = facts.map(([v, n]) => `${n} ${v}`).join(' · '); }
+  function clock() {
+    const n = Sfx.now, seek = el('kSeek');
+    seek.disabled = !n; seek.max = n ? Math.round(n.span) : 1;
+    if (seek.dataset.held !== '1') { seek.value = n ? Math.round(n.at) : 0; el('kPos').textContent = fmtTime(n ? n.at : 0); }
+    el('kLen').textContent = fmtTime(n ? n.span : 0);
+    seek.setAttribute('aria-valuetext', n ? tt(`${fmtTime(n.at)} von ${fmtTime(n.span)}`, `${fmtTime(n.at)} of ${fmtTime(n.span)}`) : '');
+  }
+  function controls() {
+    const n = Sfx.now, on = Sfx.music && !Sfx.waiting;
+    icon('kPlay', on ? 'pause' : 'play');
+    el('kPlay').setAttribute('aria-label', on ? 'Pause' : tt('Abspielen', 'Play'));
+    el('kBig').hidden = on;
+    el('kTitle').textContent = n ? n.name : on ? (Sfx.loading ? tt('Lädt …', 'Loading …') : tt('Musik nicht erreichbar', 'Music not available')) : tt('Bereit, wenn du es bist', 'Ready when you are');
+    el('kGame').textContent = G ? G.name : '';
+    el('kGo').hidden = !G;
+    el('kMix').setAttribute('aria-pressed', Sfx.mixed);
+    el('kVol').value = Sfx.musicVolume;
+    showFacts(); clock();
+  }
+  const full = () => document.fullscreenElement === el('kMain');
+  async function awake(on) {
+    // Bildschirm anlassen, solange die Vorstellung läuft (am Handy schwiege sonst auch die Musik)
+    try {
+      if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); if (!running) awake(false); }
+      else if (!on && lock) { await lock.release(); lock = null; }
+    } catch (e) { lock = null; }
+  }
+  // Nach jeder Änderung am Player: Passt das Spiel noch zum Stück, soll die Vorstellung laufen?
+  function update() {
+    if (!live) return;
+    const n = Sfx.now;
+    if (n && n.id !== song) {
+      song = n.id;
+      if (past[past.length - 1] !== n.id) past.push(n.id);
+      if (past.length > 50) past.shift();
+      const id = n.game || another();
+      if (!G || G.id !== id) present(id);
+    }
+    const go = !document.hidden && Sfx.music && !Sfx.waiting;
+    if (go !== running) {
+      running = go;
+      if (go) {
+        if (!G) present(another());
+        else if (frozen) { T.at = Date.now(); G.start(el('kStage'), api, T); frozen = false; }
+        plan(400);
+      } else {
+        clearTimeout(timer);
+        if (G && G.halt) G.halt();
+        if (G && G.id === 'licht') { G.stop(); frozen = true; }       // sonst liefe die Zeit im Lichtermeer weiter
+      }
+      awake(go);
+    }
+    controls();
+  }
+  // Zurück: erst an den Anfang des Stücks, gleich am Anfang zum vorigen
+  function back() {
+    const n = Sfx.now;
+    if (n && (n.at > 4 || past.length < 2)) return Sfx.seek(0);
+    past.pop();
+    const id = past.pop();
+    if (id) Sfx.pick(id);
+  }
+  function next() { if (!Sfx.music) Sfx.music = true; Sfx.next(); }
+  function toggle() { Sfx.music = Sfx.waiting ? true : !Sfx.music; }
+  // Im Vollbild verschwindet das Bedienfeld, wenn sich eine Weile nichts rührt
+  function stir() { const m = el('kMain'); m.classList.remove('still'); clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (full()) m.classList.add('still'); }, 3000); }
+  function wire() {
+    wire = () => {};
+    el('kPlay').onclick = el('kBig').onclick = toggle;
+    el('kNext').onclick = next; el('kPrev').onclick = back;
+    el('kMix').onclick = () => { Sfx.mixed = !Sfx.mixed; };
+    el('kVol').oninput = e => { Sfx.musicVolume = +e.target.value; };
+    el('kSeek').oninput = e => { e.target.dataset.held = '1'; el('kPos').textContent = fmtTime(+e.target.value); };
+    el('kSeek').onchange = e => { e.target.dataset.held = ''; Sfx.seek(+e.target.value); };
+    el('kGo').onclick = () => { if (G) location.hash = G.id; };
+    el('kFull').hidden = !document.fullscreenEnabled;
+    el('kFull').onclick = () => { if (full()) document.exitFullscreen(); else el('kMain').requestFullscreen().catch(() => {}); };
+    document.addEventListener('fullscreenchange', () => { el('kFull').setAttribute('aria-label', full() ? tt('Vollbild beenden', 'Exit full screen') : tt('Vollbild', 'Full screen')); stir(); });
+    for (const n of ['pointermove', 'pointerdown', 'keydown']) el('kMain').addEventListener(n, stir);
+    let wait = 0;
+    new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(() => { if (live && measure() && G) G.resize(); }, 60); }).observe(el('kStage').parentElement);
+    document.addEventListener('visibilitychange', update);
+  }
+
+  return {
+    get live() { return live; }, update,
+    open(play) {
+      wire();
+      live = true; song = ''; past = [];
+      beat = setInterval(clock, 500);
+      if (play && !Sfx.music) Sfx.music = true;
+      update();
+    },
+    close() {
+      if (!live) return;
+      live = running = false;
+      clearTimeout(timer); clearTimeout(sayTimer); clearInterval(beat);
+      if (G && G.stop) G.stop();
+      G = T = null; box = { w: 0, h: 0, scale: 1 };
+      el('kStage').replaceChildren(); caption('');
+      if (full()) document.exitFullscreen();
+      awake(false);
+    },
+    key(e) {
+      const k = e.key.toLowerCase(), on = e.target.closest && e.target.closest('button, input, a, select');
+      if (e.ctrlKey || e.metaKey) return false;
+      if (k === ' ' && !on) { toggle(); return true; }
+      if (k === 'n') { next(); return true; }
+      if (k === 'p') { back(); return true; }
+      if (k === 'f' && document.fullscreenEnabled) { el('kFull').click(); return true; }
+      return false;
+    },
+    recolor() { if (G && G.recolor) G.recolor(); },
+    LINES,
+  };
+})();

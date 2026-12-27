@@ -61,6 +61,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Musik und T
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
 | `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/schiffe.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
+| `js/kino.js`, `js/vorspieler.js` | Musikkino: Player und Leinwand, dazu der Spieler, der alle Spiele von selbst spielt |
 | `js/app.js` | Rahmen: Übersicht, Leiste, Spielzeit, Speichern, Dialoge, Einstellungen |
 | `manifest.webmanifest`, `sw.js` | Installierbare App für die Online-Fassung |
 | `tools/serve.js` | Lokaler Webserver nur für die Entwicklung (`node tools/serve.js .`) |
@@ -93,6 +94,13 @@ springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stück
 | Abend in Accra | Highlife (Ghana) |
 | Auf der Veranda | Ragtime-Gitarre (USA) |
 | Nachtlicht | Lo-Fi mit Klavier und Gitarre |
+
+### Musikkino
+
+Nur Musik hören? Das **Musikkino** (Knopf in der Übersicht) ist ein Player mit Zufallsfolge, Pause, Spulen und Vollbild. Dazu läuft das Spiel zum Lied und
+spielt sich von selbst: jedes Mal eine neue Partie, mit Übermut, Irrtümern und trockenen Untertiteln. Deine eigenen Partien und Rekorde bleiben davon unberührt.
+*Music Cinema: a player with shuffle, seek and full screen, while the matching game plays itself, freshly improvised every time.*
+Tasten: <kbd>Leertaste</kbd> Pause, <kbd>N</kbd> weiter, <kbd>P</kbd> zurück, <kbd>F</kbd> Vollbild.
 
 ### Altes Radio
 

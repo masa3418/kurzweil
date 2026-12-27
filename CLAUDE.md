@@ -20,7 +20,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Gemeinsamer Speicher:** Auf `masa3418.github.io` teilen sich Kurzweil und Archipel localStorage und Cache. Schlüssel nur über
   `Store` (Vorsilbe `kurzweil-`), Caches ebenso benennen, nie Fremdes löschen.
 - **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `toene.js`, `sfx.js`, Regeln, Spiele, `app.js`.
-  Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Schiffe`, `Schlange`, `Farbcode`, `Paare`,
+  Nach den Spielen kommen `vorspieler.js` und `kino.js`. Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Schiffe`, `Schlange`, `Farbcode`, `Paare`,
   `Schatz`, `Kreuzwort`, `Gitter`, `Licht`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
 - **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
   Ändert sich der Aufbau unverträglich: `v` erhöhen, `sanitize` verwirft dann alte Partien.
@@ -74,6 +74,10 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Claude. Sie laufen einmal durch (`once`), dann kommt das nächste. Eigene Lizenz (`radio/LIZENZ.md`, nicht MIT), der Vermerk „made with suno“ in den MP3s
   muss bleiben (Test). Offline ein eigenes Paket, damit `kurzweil-musik.paket` unverändert bleibt. Umwandeln: `tools/musik.py lied`.
   In neuen Texten und Titeln keine Künstler, fremden Liedzeilen oder fremden Spiele nennen.
+- **Musikkino** (`#kino`, `js/kino.js`, Wunsch des Nutzers): Player, dazu spielt sich das Spiel zum Lied von selbst. Kein Film, sondern die echten Oberflächen
+  mit eigener `api` (`show: true`: speichert und zählt nichts – so lassen, Test). `game` und `S` sind dabei leer. Was gezogen wird, entscheidet
+  `vorspieler.js` (ohne Oberfläche, im Test durchgespielt, auch für `tools/schatz-messen.js`). Ändert sich eine Spieloberfläche, die Handgriffe (`DO`) mitprüfen.
+  Die Leinwand hat feste Höhe und wird im Ganzen skaliert. Mit Absicht Fehler und Humor in den Untertiteln (`LINES`, beide Sprachen).
 - **Stücke tauschen:** Die zwölf Zusatzstücke sind nach Messwerten gewählt, der Nutzer hat sie noch nicht alle angehört. Zu jedem gibt es sechs
   fertige Varianten, die der Nutzer als Archiv aufbewahrt (`kurzweil-varianten-1.zip`, `-2.zip`, Dateien wie `08a-koto.js`). Eingebaut sind 01b, 02c,
   03a, 04b, 05a, 06b, 07f, 08f, 09f, 10b, 11f, 12d. Zum Tauschen die Datei ohne Nummer nach `musik/` legen (`koto.js`), Stil im README anpassen.

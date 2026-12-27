@@ -32,10 +32,12 @@ function applyLang() {
 }
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme() {
-  const t = Store.get('farben', 'auto'), dark = t === 'dunkel' || (t !== 'hell' && darkQuery.matches);
+  // Im Kino ist es dunkel, außer jemand möchte es ausdrücklich hell
+  const t = Store.get('farben', 'auto'), dark = t === 'dunkel' || (t !== 'hell' && (darkQuery.matches || Kino.live));
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelector('meta[name=theme-color]').content = dark ? '#19252c' : '#ffffff';
   if (game && game.recolor) game.recolor();
+  Kino.recolor();
 }
 darkQuery.addEventListener('change', applyTheme);
 
@@ -105,6 +107,7 @@ const api = {
 
 // ------------------------------------------------------------------ Übersicht
 function showHome() {
+  leaveKino();
   if (game) { save(); if (game.stop) game.stop(); }
   game = S = null; Sfx.theme('');
   hideResult(); $('toast').hidden = true;
@@ -123,15 +126,32 @@ function showHome() {
   showView();
 }
 function showView() {
-  $('home').hidden = !!game; $('play').hidden = !game;
-  for (const id of ['titleSep', 'gameTitle', 'bHelp']) $(id).hidden = !game;
-  document.title = game ? game.name + ' – Kurzweil' : 'Kurzweil';
-  if (game) { $('gameTitle').textContent = game.name; document.documentElement.style.setProperty('--accent', `var(--${game.id})`); $('play').dataset.game = game.id; }
-  else document.documentElement.style.removeProperty('--accent');
+  const kino = Kino.live, name = kino ? tt('Musikkino', 'Music Cinema') : game ? game.name : '';
+  $('home').hidden = !!game || kino; $('play').hidden = !game; $('kino').hidden = !kino;
+  for (const id of ['titleSep', 'gameTitle']) $(id).hidden = !name;
+  $('bHelp').hidden = !game; $('bAudio').hidden = kino;
+  $('gameTitle').textContent = name;
+  document.title = name ? name + ' – Kurzweil' : 'Kurzweil';
+  if (game) { document.documentElement.style.setProperty('--accent', `var(--${game.id})`); $('play').dataset.game = game.id; }
+  else if (!kino) document.documentElement.style.removeProperty('--accent');
 }
+
+// ------------------------------------------------------------------ Musikkino (kino.js): nur Musik, und die Spiele spielen sich selbst
+function showKino(play) {
+  if (Kino.live) return;
+  if (game) { save(); if (game.stop) game.stop(); }
+  game = S = null;
+  hideResult(); $('toast').hidden = true; $('stage').replaceChildren();
+  $('kino').hidden = false; $('home').hidden = $('play').hidden = true;      // die Leinwand braucht ihre Größe, bevor es losgeht
+  Kino.open(play);
+  applyTheme(); showView(); updateAudio();
+  packHint($('kHint'));
+}
+function leaveKino() { if (!Kino.live) return; Kino.close(); applyTheme(); }
 
 // ------------------------------------------------------------------ Spiel öffnen
 function openGame(g) {
+  leaveKino();
   if (game) { save(); if (game.stop) game.stop(); }
   game = g; S = null;
   Sfx.theme(g.id);
@@ -242,15 +262,22 @@ function updateAudio() {
   $('aMusic').value = Sfx.musicVolume; $('aVolume').value = Sfx.volume;
   $('aMusic').classList.toggle('off', !Sfx.music); $('aVolume').classList.toggle('off', !Sfx.on);
   const list = Sfx.pieces;
-  $('aLists').hidden = Sfx.lists.length < 2;
-  for (const b of $('aLists').children) b.setAttribute('aria-pressed', b.dataset.list === Sfx.list);
+  for (const box of [$('aLists'), $('kLists')]) {
+    box.hidden = Sfx.lists.length < 2;
+    for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.list === Sfx.list);
+  }
   $('aNext').hidden = !Sfx.music || !list.some(p => p.on && !p.playing);
   $('aMore').hidden = list.length < 2;
   if (list.length < 2) $('aList').hidden = true;
   $('aMore').setAttribute('aria-expanded', !$('aList').hidden);
   $('aCount').textContent = tt(`${list.filter(p => p.on).length} von ${list.length} in der Zufallsfolge`, `${list.filter(p => p.on).length} of ${list.length} in the shuffle`);
-  // Zeilen nur neu bauen, wenn Stücke dazukommen; sonst bleibt der Fokus erhalten
-  const box = $('aPieces'), key = list.map(p => p.id).join();
+  $('kCount').textContent = $('aCount').textContent;
+  fillPieces($('aPieces'), list); fillPieces($('kPieces'), list);
+}
+// Stücke als Zeilen: antippen spielt, das Häkchen nimmt sie in die Folge auf
+function fillPieces(box, list) {
+  // Nur neu bauen, wenn Stücke dazukommen; sonst bleibt der Fokus erhalten
+  const key = list.map(p => p.id).join();
   if (box.dataset.key !== key) {
     box.dataset.key = key;
     box.innerHTML = list.map(p => `<li><button data-id="${esc(p.id)}"><svg class="ic"><use href="#i-play"/></svg><span>${esc(p.name)}</span></button><input type="checkbox" aria-label="${esc(tt(`${p.name} in der Zufallsfolge`, `${p.name} in the shuffle`))}"></li>`).join('');
@@ -270,20 +297,24 @@ function showAudio(open) {
   $('bAudio').setAttribute('aria-expanded', open);
   if (!open) return;
   halt(); updateAudio();
-  // Offline-Fassung: Liegen die Musikpakete daneben? Sonst sagen, dass es mehr gibt
+  packHint($('aHint'));
+}
+// Offline-Fassung: Liegen die Musikpakete daneben? Sonst sagen, dass es mehr gibt
+function packHint(el) {
   if (Sfx.packs.length) Sfx.findPack().then(missing => {
     const names = missing.map(p => `<b>${esc(p)}</b>`).join(tt(' und ', ' and ')), one = missing.length === 1;
-    $('aHint').hidden = !missing.length;
-    $('aHint').innerHTML = tt(`Mehr Musik steckt in ${names}. Leg ${one ? 'die Datei' : 'die Dateien'} in denselben Ordner wie das Spiel.`, `There is more music in ${names}. Put the ${one ? 'file' : 'files'} into the same folder as the game.`) +
+    el.hidden = !missing.length;
+    el.innerHTML = tt(`Mehr Musik steckt in ${names}. Leg ${one ? 'die Datei' : 'die Dateien'} in denselben Ordner wie das Spiel.`, `There is more music in ${names}. Put the ${one ? 'file' : 'files'} into the same folder as the game.`) +
       ` <a href="https://github.com/masa3418/kurzweil/releases" target="_blank" rel="noopener">${tt('Herunterladen ↗', 'Download ↗')}</a>`;
     updateAudio();
   });
 }
-Sfx.onchange = updateAudio;
+Sfx.onchange = () => { updateAudio(); Kino.update(); };
 $('bAudio').onclick = () => showAudio($('audio').hidden);
 $('aPlay').onclick = () => { Sfx.music = !Sfx.music; };
 $('aNext').onclick = () => Sfx.next();
-for (const b of $('aLists').children) b.onclick = () => { Sfx.list = b.dataset.list; updateAudio(); };
+for (const b of [...$('aLists').children, ...$('kLists').children]) b.onclick = () => { Sfx.list = b.dataset.list; updateAudio(); };
+$('aKino').onclick = $('bKino').onclick = () => { location.hash = 'kino'; };
 $('aMore').onclick = () => { $('aList').hidden = !$('aList').hidden; updateAudio(); };
 $('aSound').onclick = () => { Sfx.on = !Sfx.on; Sfx.play('klick'); updateAudio(); };
 $('aMusic').oninput = e => { Sfx.musicVolume = +e.target.value; };
@@ -295,15 +326,18 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('audio'
 
 // ------------------------------------------------------------------ Eingaben, Adresse, Start
 addEventListener('keydown', e => {
+  if (Kino.live) { if (!$('dlg').open && !e.altKey && Kino.key(e)) e.preventDefault(); return; }
   if (!game || $('dlg').open || e.altKey || (e.target.closest && e.target.closest('select, #audio, #bAudio'))) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() !== 'z') return;    // nur Strg+Z gehört uns
   if (game.key(e)) e.preventDefault();
 });
 let sizeTimer = 0;
 new ResizeObserver(() => { clearTimeout(sizeTimer); sizeTimer = setTimeout(() => { if (game) game.resize(); }, 40); }).observe($('stage'));
-function route() {
+function route(e) {
   showAudio(false);
   if ($('dlg').open) $('dlg').close();
+  // Wer das Kino öffnet, möchte Musik; steht es schon beim Laden in der Adresse, wartet es auf die erste Eingabe
+  if (location.hash === '#kino') return showKino(!!e);
   const g = GAMES.find(x => x.id === location.hash.slice(1));
   if (g) { if (g !== game) openGame(g); } else showHome();
 }
