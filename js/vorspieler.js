@@ -1,6 +1,6 @@
 'use strict';
 // ---------------------------------------------------------------------------
-// Vorspieler – spielt die zwölf Spiele von selbst, für das Musikkino (kino.js). Ohne Oberfläche, geprüft in tools/test.js.
+// Vorspieler – spielt die fünfzehn Spiele von selbst, für das Musikkino (kino.js). Ohne Oberfläche, geprüft in tools/test.js.
 // Je Spiel: create(narrow) sucht eine sehenswerte Partie aus, next(S, M) liefert den nächsten Handgriff oder null (nichts geht mehr).
 // M ist das Gedächtnis des Spielers für diese Partie ({} am Anfang). Mit Absicht macht er hin und wieder Fehler – sonst wäre es langweilig.
 // ---------------------------------------------------------------------------
@@ -293,5 +293,41 @@ const Vorspieler = (() => {
     },
   };
 
-  return { minen, solitaer, sudoku, doppelt, schiffe, schlange, farbcode, paare, schatz, kreuzwort, gitter, licht };
+  // ---------------------------------------------------------------- Bilderrätsel: immer die Linie, aus der am meisten folgt, Feld für Feld
+  const bilder = {
+    create: (narrow, rand) => BilderRegeln.create(any(['mittel', 'gross', 'gross'], rand), rand),
+    next(S, M) {
+      if (!M.todo || !M.todo.length) { const h = BilderRegeln.hint(S); if (!h) return null; M.todo = [...h.cells.map(i => ({ i, v: 1 })), ...h.off.map(i => ({ i, v: 2 }))]; }
+      return M.todo.shift();
+    },
+  };
+
+  // ---------------------------------------------------------------- Fünf Würfel: gegen den Computer, die ersten Runden sind schon gespielt
+  const wuerfel = {
+    create(narrow, rand) {
+      const R = WuerfelRegeln, S = R.create(any(['mittel', 'schwer'], rand), rand);
+      for (let done = 0; done < 12;) { const p = R.plan(S); if (p.write !== undefined) { R.write(S, p.write); done++; } else { S.hold = p.hold; R.roll(S, rand); } }
+      return S;
+    },
+    next(S) {
+      if (S.turn === 2) return { wait: true };
+      if (!S.rolls) return { roll: true };
+      const p = WuerfelRegeln.plan(S, 2); if (p.write !== undefined) return { write: p.write };
+      const i = S.hold.findIndex((h, k) => h !== p.hold[k]);
+      return i >= 0 ? { keep: i } : { roll: true };
+    },
+  };
+
+  // ---------------------------------------------------------------- Überholspur: schaut voraus, reagiert mit Verzögerung und träumt ab und zu
+  const rennen = {
+    create: (narrow, rand) => RennenRegeln.create(any(['flott', 'flott', 'rasant'], rand), rand),
+    next(S, M, rand) {
+      M.seen = M.seen || []; M.dream = Math.max(0, (M.dream || 0) - 1);
+      if (S.pos > 1500 && !M.dream && rand() < .0035) M.dream = 22;
+      M.seen.push(M.dream ? M.to || 0 : RennenRegeln.aim(S)); if (M.seen.length > 5) M.to = M.seen.shift();
+      const d = (M.to || 0) - S.x; return { steer: Math.abs(d) < .07 ? 0 : Math.sign(d) };
+    },
+  };
+
+  return { minen, solitaer, sudoku, doppelt, schiffe, schlange, farbcode, paare, schatz, kreuzwort, gitter, licht, bilder, wuerfel, rennen };
 })();

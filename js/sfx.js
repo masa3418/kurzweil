@@ -15,6 +15,11 @@ const Sfx = (() => {
     ziel:     [[523, 0, .14, .12, 'triangle'], [659, .12, .14, .12, 'triangle'], [784, .24, .14, .12, 'triangle'], [1047, .36, .32, .12, 'triangle']],
     notiz:    [[700, 0, .03, .06, 'sine']],
     falsch:   [[190, 0, .14, .12, 'triangle', 140]],
+    wuerfel:  [[310, 0, .03, .13, 'triangle', 200], [260, .07, .03, .12, 'triangle', 170], [340, .13, .03, .12, 'triangle', 210], [240, .22, .035, .11, 'triangle', 160], [290, .33, .04, .13, 'triangle', 150]],
+    ampel:    [[392, 0, .14, .09, 'triangle']],
+    gruen:    [[784, 0, .3, .1, 'triangle']],
+    vorbei:   [[330, 0, .13, .06, 'triangle', 220]],
+    quietsch: [[880, 0, .28, .035, 'sawtooth', 620]],
   };
   // Aufnahmen: [Lautstärke, Namen in TOENE] – mehrere wechseln sich zufällig ab, nie zweimal dieselbe hintereinander
   const SAMPLES = {

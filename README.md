@@ -1,18 +1,18 @@
 # Kurzweil
 
-Kleine Spiele für zwischendurch auf einer einzigen Seite: **Minenfeld**, **Solitär**, **Sudoku**, **Verdoppeln**, **Schiffe versenken**,
-**Schlange**, **Farbcode**, **Paare finden**, **Schatzgräber**, **Kreuzworträtsel**, **Wörtergitter** und **Lichtermeer**.
+Kleine Spiele für zwischendurch auf einer einzigen Seite: **Minenfeld**, **Solitär**, **Sudoku**, **Bilderrätsel**, **Verdoppeln**, **Schiffe versenken**,
+**Fünf Würfel**, **Schlange**, **Überholspur**, **Farbcode**, **Paare finden**, **Schatzgräber**, **Kreuzworträtsel**, **Wörtergitter** und **Lichtermeer**.
 
 Läuft komplett im Browser, ohne Installation, ohne Werbung und ohne externe Bibliotheken – online oder als einzelne Datei
 auch ganz ohne Internet. Die Grafik wird im Programm
 gezeichnet.
 
-*English:* a small collection of classic pastimes – minefield, solitaire, sudoku, a number-merging
-puzzle, sinking ships against the computer, snake, a colour code, pairs, a treasure-digging game,
+*English:* a small collection of classic pastimes – minefield, solitaire, sudoku, picture puzzles, a number-merging
+puzzle, sinking ships and a dice game against the computer, snake, a racing game, a colour code, pairs, a treasure-digging game,
 two word puzzles and an incremental game – on a single page. No installation,
 no ads, no external libraries. The games are available in English: use the language button at the top right of the overview.
 
-![Die Übersicht mit den zwölf Spielen](docs/uebersicht.png)
+![Die Übersicht mit den fünfzehn Spielen](docs/uebersicht.png)
 
 ## Spielen
 
@@ -30,9 +30,12 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Minenfeld** | Leicht 9×9 mit 10 Minen, Mittel 16×16 mit 40, Schwer 30×16 mit 99 | Der erste Klick öffnet immer eine Fläche. Auf dem Handy setzt langes Drücken ein Fähnchen, das breite Feld dreht sich ins Hochformat |
 | **Solitär** (Klondike) | 1 oder 3 Karten ziehen | Karten antippen oder ziehen, unbegrenzt zurücknehmen, Tipps, dieselben Karten noch einmal spielen, fertige Partien von selbst ablegen |
 | **Sudoku** | Leicht, Mittel, Schwer | Jedes Rätsel ist neu, eindeutig und ohne Raten lösbar. Notizen, die sich selbst aufräumen; Tipps mit Begründung |
+| **Bilderrätsel** | 8×8, 10×10, 15×15 | Zahlen am Rand verraten, welche Felder man ausmalt, bis ein Bild erscheint. 36 Bilder, alle ohne Raten lösbar; fertige bekommen Farbe und kommen ins Album |
 | **Verdoppeln** | 4×4 bis 2048, 3×3 bis 256, 5×5 bis 4096 | Gleiche Zahlen zusammenschieben, per Wischen oder Pfeiltasten. Nach dem Ziel geht es weiter, es zählt der Punkterekord |
 | **Schiffe versenken** | Leicht, Mittel, Schwer | Flotte aufstellen und die des Computers aufspüren. Er weiß nur, was seine Schüsse verraten, und ist auch auf „Schwer“ schlagbar |
+| **Fünf Würfel** | Leicht, Mittel, Schwer, zu zweit | Drei Würfe je Zug, dreizehn Felder auf dem Blatt: Pasch, Straße, volles Haus oder Fünfling. Der Computer würfelt genauso zufällig wie du |
 | **Schlange** | Gemütlich, Flott, Rasant | Fressen, wachsen, nirgends anstoßen. Auf „Flott“ und „Rasant“ wird sie beim Fressen schneller. Pausiert von selbst, wenn du das Fenster wechselst |
+| **Überholspur** | Gemütlich, Flott, Rasant | Rennspiel von hinten gesehen: Der Wagen fährt von selbst, du lenkst, überholst und weichst aus, durch Wiesen, Küste, Wüste, Nacht und Schnee |
 | **Farbcode** | 4 Plätze und 6 Farben ohne oder mit doppelten, 5 Plätze und 8 Farben | Die geheime Farbfolge knacken. Jede Farbe trägt ein eigenes Zeichen; Tipps schlagen eine Folge vor, die zu allen Antworten passt |
 | **Paare finden** | 8, 12 oder 18 Paare, zu zweit | Aufdecken, merken, wiederfinden, mit 18 gezeichneten Motiven |
 | **Schatzgräber** | Kleine, mittlere, große Welt, Abgrund, Expedition | Durch eine Würfelwelt graben, Erz einsammeln, Ausrüstung kaufen und drei Truhen finden, bevor die Kraft ausgeht. In den größeren Welten stecken in den Truhen Fundstücke zur Wahl, jeder Tag bringt etwas anderes, und Geröll, Wasser, Gas, Lava, Erdstöße und der Winter machen den Rückweg unsicher. Die Expedition führt Schicht für Schicht tiefer: heimkehren oder weiter? Nach jedem Sieg geht es auf Wunsch in der nächsten Welt weiter |
@@ -59,7 +62,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Musik und T
 | `musik/` | Zwölf weitere Musikstücke; online lädt jedes erst, wenn es an der Reihe ist, für die Offline-Fassung werden sie zum Musikpaket |
 | `radio/` | Zwölf Lieder mit Gesang für die Liste „Altes Radio“, mit [eigener Lizenz](radio/LIZENZ.md) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
-| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/doppelt.js`, `js/schiffe.js`, `js/schlange.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
+| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/bilder.js`, `js/doppelt.js`, `js/schiffe.js`, `js/wuerfel.js`, `js/schlange.js`, `js/rennen.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
 | `js/kino.js`, `js/vorspieler.js` | Musikkino: Player und Leinwand, dazu der Spieler, der alle Spiele von selbst spielt |
 | `js/app.js` | Rahmen: Übersicht, Leiste, Spielzeit, Speichern, Dialoge, Einstellungen |

@@ -21,7 +21,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   `Store` (Vorsilbe `kurzweil-`), Caches ebenso benennen, nie Fremdes löschen.
 - **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `toene.js`, `sfx.js`, Regeln, Spiele, `app.js`.
   Nach den Spielen kommen `vorspieler.js` und `kino.js`. Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Schiffe`, `Schlange`, `Farbcode`, `Paare`,
-  `Schatz`, `Kreuzwort`, `Gitter`, `Licht`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
+  `Schatz`, `Kreuzwort`, `Gitter`, `Licht`, `Bilder`, `Wuerfel`, `Rennen`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
 - **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
   Ändert sich der Aufbau unverträglich: `v` erhöhen, `sanitize` verwirft dann alte Partien.
 - **Statistik:** „gespielt“ zählt beim ersten Zug (`api.started()`), nicht beim Öffnen. Welche Spalten ein Spiel hat, steht in seinem
@@ -37,6 +37,13 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   er entweder unschlagbar oder durchschaubar.
 - **Schlange:** startet nach dem Laden immer in Pause; `halt()` ruft der Rahmen bei Fensterwechsel und Dialogen auf. Farben liest sie aus den
   CSS-Variablen (`recolor`).
+- **Bilderrätsel:** `PICS` sind von Hand gezeichnet, je Zeichen ein Feld in seiner Farbe. Jedes muss sich allein aus einzelnen Linien lösen lassen (`deduce`, Test), dann ist es
+  eindeutig. Das Album liegt unter `kurzweil-bilder-album`; `create` nimmt erst Bilder, die dort fehlen.
+- **Fünf Würfel:** Der Computer entscheidet nur (`plan`), gewürfelt wird für alle mit `roll` – so lassen. „Schwer“ rechnet die Züge durch und verschenkt keine Felder unter `PAR`; die
+  Stufen sollen im Schnitt etwa 180, 212 und 235 Punkte schaffen (Test). Geschützte Namen bekannter Würfelspiele nicht verwenden.
+- **Überholspur:** Die Regeln rechnen in festen Schritten, Zufall kommt nur aus `seed` (Strecke) und `S.rng` (Hindernisse). Es muss immer ein Durchkommen geben: `busy` in `fill` verhindert, dass man
+  einen Wagen genau dort einholt, wo schon etwas steht. Wer vorausschaut, kommt mehrere Kilometer weit, wer nicht lenkt, etwa einen (Test). Landschaften stehen in `SCENES`, eigene Farben.
+- **Lieder** haben diese drei noch nicht (im Test als Ausnahme eingetragen); dort läuft die Zufallsfolge weiter, im Musikkino kommen sie bei Stücken ohne eigenes Spiel dran.
 - **Schatzgräber:** Zufall kommt nur aus dem Erzeugen und aus `S.rng` (Tage `DAWN`, Kisten `CRATE`, Erdstöße, Fundstücke); `S.still` schaltet ihn für Musterlösung und
   Tests ab. Nach jedem Zug bewegt `tick` die Welt (Lunte, Geröll, Wasser, Lava, Erdstoß). Die kleine Welt ist die einfache Fassung ohne Gefahren, Rucksack und
   Fundstücke (`room(S)` = 0) und soll so bleiben. Größere Welten verwirft der Generator, wenn die Musterlösung (`solve`, kennt alle Felder) sie nicht schafft.

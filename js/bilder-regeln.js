@@ -1,0 +1,134 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Bilderrätsel – Regeln und Bilder (ohne Oberfläche, geprüft in tools/test.js)
+// Die Zahlen am Rand nennen die Gruppen ausgemalter Felder je Zeile und Spalte. val je Feld: 0 = offen, 1 = ausgemalt, 2 = bleibt leer (Kreuz).
+// PICS: je Zeichen ein Feld, Punkt = leer, Buchstabe = Farbe des fertigen Bilds. Ein neues Bild muss sich allein durch Betrachten einzelner Zeilen
+// und Spalten lösen lassen (Test) – dann ist es eindeutig und braucht kein Raten.
+// ---------------------------------------------------------------------------
+const BilderRegeln = (() => {
+  const LEVELS = { klein: { n: 8 }, mittel: { n: 10 }, gross: { n: 15 } };
+  const PICS = {
+    klein: {
+      herz: ['.rr..rr.', 'rprrrrrr', 'rprrrrrr', 'rrrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...'],
+      haus: ['...rr.n.', '..rrrrn.', '.rrrrrr.', 'rrrrrrrr', '.yyyyyy.', '.y..yyy.', '.y..ynn.', '.yyyynn.'],
+      fisch: ['...oo...', '..oooo.o', '.oooooyo', 'okoooooo', 'oooooooo', '.oooooyo', '..oooo.o', '...oo...'],
+      pilz: ['..rrrr..', '.rrwrrr.', 'rrrrrwrr', 'rwrrrrrr', 'rrrrrrrr', '..yyyy..', '..yyyy..', '.gyyyyg.'],
+      baum: ['...gg...', '..gggg..', '...gg...', '.gggggg.', '..gggg..', 'gggggggg', '...nn...', '...nn...'],
+      tasse: ['..s..s..', '...s..s.', '..s..s..', 'bbbbbb..', 'bbbbbbbb', 'bbbbbb.b', 'bbbbbbbb', '.bbbb...'],
+      schluessel: ['..yyyy..', '..y..y..', '..yyyy..', '...yy...', '...yy...', '...yyyy.', '...yy...', '...yyyy.'],
+      boot: ['...n....', '...nr...', '...nrr..', '...nrrr.', '...n....', 'bbbbbbbb', '.bbbbbb.', '..bbbb..'],
+      apfel: ['....n.gg', '....ngg.', '.rrrnrr.', 'rrwrrrrr', 'rwrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rr.rr.'],
+      ente: ['..yyy...', '.yykyy..', 'oooyyy..', '..yyy..y', '.yyyyyyy', '.yyyyyyy', '.yyyyyy.', '..oo.oo.'],
+      blume: ['..pp.pp.', '.pppppp.', '..pyyp..', '.pppppp.', '..ppgpp.', '.g..g...', '.gggg.gg', '...ggggg'],
+      kater: ['n......n', 'nn....nn', 'nnnnnnnn', 'n.nnnn.n', 'nnnnnnnn', 'nnnppnnn', '.nnnnnn.', '..nnnn..'],
+    },
+    mittel: {
+      schirm: ['....kk....', '..rryyrr..', '.rrryyrrr.', 'rrrryyrrrr', 'rrrryyrrrr', 'r..r.k.r.r', '.....k....', '.....k....', '..k..k....', '..kkkk....'],
+      anker: ['....ss....', '...s..s...', '....ss....', '..ssssss..', '....ss....', '....ss....', 'ss..ss..ss', 'ss..ss..ss', '.ssssssss.', '...ssss...'],
+      kaktus: ['....gg....', '...gggg...', '...gggg.g.', 'g..gggg.gg', 'gg.gggg.gg', 'gg.ggggggg', 'gggggggg..', '.ggggggg..', '..nnnnnn..', '...nnnn...'],
+      eule: ['.n......n.', '.nnnnnnnn.', 'nn.nnnn.nn', 'n.k.nn.k.n', 'nn.noon.nn', 'nnnnoonnnn', 'nnyyyyyynn', '.nyyyyyyn.', '..nyyyyn..', '..oo..oo..'],
+      kirschen: ['......gggg', '.....ngggg', '....nn.gg.', '...n..n...', '..n...n...', '.rrr..n...', 'rrrrr.rrr.', 'rwrrrrrrrr', 'rrrrrrwrrr', '.rrr..rrr.'],
+      rakete: ['....rr....', '...rrrr...', '...ssss...', '..sscsss..', '..scccss..', '..sscsss..', '..ssssss..', '.rrssssrr.', 'rrrssssrrr', '....yy....'],
+      schneemann: ['...kkkk...', '...kkkk...', '..kkkkkk..', '...w.w....', '...wwoo...', '..rrrrrr..', '.wwwkww.r.', 'wwwwwwwww.', 'wwwwkwwww.', '.wwwwwww..'],
+      krone: ['....rr....', '.r..yy..r.', '.y..yy..y.', '.y.yyyy.y.', '.yyyyyyyy.', '.yyyyyyyy.', '.yyryyryy.', '.yyyyyyyy.', '..........', '.yyyyyyyy.'],
+      frosch: ['.ggg..ggg.', 'gg.g..g.gg', 'gggggggggg', 'gggggggggg', 'g........g', 'gg.rrrr.gg', '.gggggggg.', '..gggggg..', 'gggg..gggg', 'ggg....ggg'],
+      birne: ['...yyyy...', '..yyyyyy..', '.yywyyyyy.', '.ywyyyyyy.', '.yyyyyyyy.', '..yyyyyy..', '...yyyy...', '...ssss...', '...ssss...', '....ss....'],
+      auto: ['..........', '...rrrrr..', '..rcc.ccr.', '..rcc.ccr.', 'rrrrrrrrrr', 'yrrrrrrrrr', 'rrrrrrrrrr', '.kkk..kkk.', '.ksk..ksk.', '.kkk..kkk.'],
+      falter: ['...k..k...', 'vv..kk..vv', 'vvv.kk.vvv', 'vyvvkkvvyv', 'vvvvkkvvvv', '.vvvkkvvv.', '..vvkkvv..', '.vvokkovv.', '.vvv..vvv.', '..v....v..'],
+    },
+    gross: {
+      segler: ['.......n.......', '......wnr......', '.....wwnrr.....', '.....wwnrr.....', '....wwwnrrr....', '...wwwwnrrrr...', '...wwwwnrrrr...', '..wwwwwnrrrrr..', '.wwwwwwnrrrrrr.', '.......n.......', 'nnnnnnnnnnnnnnn', '.nnnnnnnnnnnnn.', '..nnnnnnnnnnn..', 'bb..bbb..bbb..b', '..bb...bb...bb.'],
+      leuchtturm: ['......rrr......', '.....rrrrr.....', 'yy...kyyyk...yy', '..yyykyyykyyy..', 'yy..kkkkkkk..yy', '.....wwwww.....', '.....rrrrr.....', '.....rrrrr.....', '....wwwwwww....', '....wwwwwww....', '....rrrrrrr....', '...rrrrrrrrr...', '...wwwnnnwww...', '.ggwwwnnnwwwgg.', 'ggggggnnngggggg'],
+      katze: ['..n...n........', '..nn.nn.....nn.', '..nnnnn......nn', '..ngngn.......n', '..nnpnn.......n', '...nnn.......nn', '...nnnnnn...nn.', '...wnnnnnnnnn..', '...wwnnnnnnnn..', '...wwnnnnnnnn..', '...nwnnnnnnnn..', '...nn.nnnnnnn..', '...nn..nn.nnn..', '...nn..nn..nn..', '..nnn.nnn.nnn..'],
+      schnecke: ['...............', '......nnnn.....', '....nnnnnnnn...', '...nnooooooonn.', '...noonnnnoonn.', '..nnonooonoonn.', '..nnonononoonn.', 'y.nnonoonnoonn.', 'yynnoonnnooonn.', 'y.ynnoooooonn..', 'yyyynnnnnnnn...', 'yyyyyyyyyyyyy..', '.yyyyyyyyyyyyy.', '..yyyyyyyyyyyyy', '...............'],
+      pinguin: ['.....kkkkk.....', '....kkkkkkk....', '...kkwkkkwkk...', '...kkwkkkwkk...', '...kkkoookkk...', '....kkkokkk....', '...kkwwwwwkk...', '..kkwwwwwwwkk..', '.kkkwwwwwwwkkk.', '.kk.wwwwwww.kk.', '.kk.wwwwwww.kk.', '....wwwwwww....', '....kwwwwwk....', '....kkkkkkk....', '...ooo...ooo...'],
+      lok: ['..sss..........', 'ss..sss........', '.....ss........', '...kk....rrrrrr', '...kk.y..rrrrrr', '..kkk.yy..k..k.', '..rrrrrrrrk..k.', '.rrrrrrrrrk..k.', '.rrrrrrrrrkkkk.', '.rrrrrrrrrrrrr.', '.rrrrrrrrrrrrr.', 'kkkkkkkkkkkkkkk', 'kkk.kkk.kkkkk..', 'ksk.ksk.kksskk.', 'kkk.kkk..kkkk..'],
+      ballon: ['.....rryrr.....', '...rrryyyrrr...', '..rrryyyyyrrr..', '.rrryyyyyyyrrr.', '.rrryyyyyyyrrr.', '.rrryyyyyyyrrr.', '.rrryyyyyyyrrr.', '..rrryyyyyrrr..', '...rrryyyrrr...', '....rryyyrr....', '.....k...k.....', '.....k...k.....', '.....nnnnn.....', '.....nnnnn.....', '......nnn......'],
+      hase: ['...ss...ss.....', '...sps..sps....', '...sps..sps....', '...sps..sps....', '...sss..sss....', '....sssssss....', '...sssssssss...', '...s.sssss.s...', '...ssssppsss...', '....sssssss....', '...sssssssss...', '..sssswwwssss..', '..ssswwwwwsssww', '..ssswwwwwsssww', '..ssss...ssss..'],
+      muehle: ['ww...........ww', 'www.........www', '.www..rrr..www.', '..wwwrrrrrwww..', '...wwwrrrwww...', '....wwwnwww....', '....rwnnnwr....', '....wwwnwww....', '...wwwwwwwww...', '..wwwwwwwwwww..', '.www.wwwww.www.', 'www..wwwww..www', 'ww..wwnnnww..ww', '...wwwnnnwww...', 'ggggggggggggggg'],
+      schildkroete: ['...............', '.....ggggg.....', '...ggglglggg...', '..gglgglgglgg..', '..glgglllgglg..', '.gggglgglgggg..', '.glglgggglglg..', '.ggggggggggggll', '.lllllllllllkll', '..lllllllllllll', '..lll....lll.l.', '..lll....lll...', '.llll...llll...', '...............', '...............'],
+      kanne: ['.......y.......', '......yyy......', '.....bbbbb.....', '....bbbbbbb....', 'b..bbbbbbbbbbb.', 'bb.bbbbbbbb..bb', '.bbbwwbbwwbb..b', '.bbwwwwwwwwb..b', '..bbwwbbwwbb..b', '..bbbbbbbbbb.bb', '...bbbbbbbbbbb.', '...bbbbbbbbb...', '....bbbbbbb....', '...bbbbbbbbb...', '...............'],
+      elefant: ['...............', '...ssssssssss..', '..ssssssssssss.', '.sssssssssssss.', 'ssksssppsssssss', 'sssssspppssssss', 'sss.sspppssss.s', 'ss..ssspsssss.s', 'ss...ssssssss.s', 'ss...ssssssss..', 'ss...ssssssss..', '.ss..sss..sss..', '.ss..sss..sss..', '..s..sss..sss..', '.....sss..sss..'],
+    },
+  };
+  const size = S => LEVELS[S.level].n;
+  // Bild als Farben je Feld ('' = leer), auf Wunsch gespiegelt
+  function colors(level, pic, flip) { return PICS[level][pic].flatMap(r => (flip ? [...r].reverse() : [...r]).map(c => (c === '.' ? '' : c))); }
+  // Alle Linien: erst die Zeilen, dann die Spalten, jeweils die Felder in Leserichtung
+  const lines = n => [...Array(n).keys()].map(y => Array.from({ length: n }, (_, x) => y * n + x)).concat([...Array(n).keys()].map(x => Array.from({ length: n }, (_, y) => y * n + x)));
+  const runs = cells => { const out = []; let k = 0; for (const c of [...cells, 0]) { if (c === 1) k++; else if (k) { out.push(k); k = 0; } } return out; };
+  const clues = (level, pic, flip) => { const c = colors(level, pic, flip).map(q => (q ? 1 : 0)); return lines(LEVELS[level].n).map(l => runs(l.map(i => c[i]))); };
+
+  // Eine Linie: Was folgt sicher aus den Zahlen und dem, was schon feststeht? null, wenn es keine Möglichkeit gibt
+  function deduce(clue, cells) {
+    const n = cells.length, m = clue.length, fit = new Map();
+    const can = (i, k) => {                      // passen die Gruppen ab k in die Felder ab i?
+      if (i >= n) return k === m;
+      const key = i * 20 + k; if (fit.has(key)) return fit.get(key);
+      const r = (cells[i] !== 1 && can(i + 1, k)) || (k < m && block(i, clue[k]) && can(i + clue[k] + 1, k + 1));
+      fit.set(key, r); return r;
+    };
+    const block = (i, len) => { if (i + len > n) return false; for (let j = i; j < i + len; j++) if (cells[j] === 2) return false; return cells[i + len] !== 1; };
+    if (!can(0, 0)) return null;
+    const full = new Array(n).fill(false), empty = new Array(n).fill(false), seen = new Set();
+    const walk = (i, k) => {
+      const key = i * 20 + k; if (i >= n || seen.has(key)) return; seen.add(key);
+      if (cells[i] !== 1 && can(i + 1, k)) { empty[i] = true; walk(i + 1, k); }
+      if (k < m && block(i, clue[k]) && can(i + clue[k] + 1, k + 1)) { for (let j = i; j < i + clue[k]; j++) full[j] = true; if (i + clue[k] < n) empty[i + clue[k]] = true; walk(i + clue[k] + 1, k + 1); }
+    };
+    walk(0, 0);
+    return cells.map((c, i) => (full[i] && !empty[i] ? 1 : empty[i] && !full[i] ? 2 : 0));
+  }
+  // Ganz lösen, nur mit einzelnen Linien; bleibt ein Feld offen, taugt das Bild nicht
+  function solve(clue, n, val = new Array(n * n).fill(0)) {
+    const all = lines(n); val = val.slice();
+    for (let again = true; again;) { again = false; all.forEach((l, k) => { const r = deduce(clue[k], l.map(i => val[i])); if (r) r.forEach((v, j) => { if (v && !val[l[j]]) { val[l[j]] = v; again = true; } }); }); }
+    return val;
+  }
+
+  const playing = S => S.status === 'neu' || S.status === 'laeuft';
+  // seen: schon fertige Bilder dieser Stufe – erst wenn alle dran waren, kommen sie wieder
+  function create(level, rand, seen = []) {
+    const all = Object.keys(PICS[level]), fresh = all.filter(p => !seen.includes(p)), list = fresh.length ? fresh : all;
+    return { v: 1, level, status: 'neu', t: 0, pic: list[Math.floor(rand() * list.length)], flip: rand() < .5 ? 1 : 0, val: new Array(LEVELS[level].n ** 2).fill(0), undo: [] };
+  }
+  const clue = S => clues(S.level, S.pic, S.flip);
+  const goal = S => colors(S.level, S.pic, S.flip).map(c => (c ? 1 : 0));
+  const done = (S, k, all = clue(S)) => { const l = lines(size(S))[k]; return runs(l.map(i => S.val[i])).join() === all[k].join(); };
+  const ready = S => { const c = clue(S); return c.every((_, k) => done(S, k, c)); };
+  // Felder auf einen Wert setzen (ein Zug, den „Zurück“ im Ganzen zurücknimmt)
+  function paint(S, cells, v) {
+    if (!playing(S) || !isInt(v, 0, 2)) return false;
+    const was = [...new Set(cells)].filter(i => isInt(i, 0, S.val.length - 1) && S.val[i] !== v).map(i => [i, S.val[i]]);
+    if (!was.length) return false;
+    was.forEach(([i]) => { S.val[i] = v; });
+    S.undo.push(was); if (S.undo.length > 300) S.undo.shift();
+    S.status = ready(S) ? 'gewonnen' : 'laeuft';
+    return true;
+  }
+  function undo(S) {
+    if (!playing(S) || !S.undo.length) return false;
+    S.undo.pop().forEach(([i, v]) => { S.val[i] = v; });
+    return true;
+  }
+  // Tipp: erst ein falsches Feld, sonst die Linie, aus der am meisten folgt
+  function hint(S) {
+    if (!playing(S)) return null;
+    const want = goal(S), wrong = S.val.findIndex((v, i) => v && (v === 1) !== !!want[i]);
+    if (wrong >= 0) return { wrong };
+    const c = clue(S); let best = null;
+    lines(size(S)).forEach((l, k) => {
+      const r = deduce(c[k], l.map(i => S.val[i])), cells = l.filter((i, j) => r[j] === 1 && !S.val[i]), off = l.filter((i, j) => r[j] === 2 && !S.val[i]);
+      const n = cells.length * 3 + off.length; if (n && (!best || n > best.n)) best = { line: k, cells, off, n };
+    });
+    return best;
+  }
+  function sanitize(raw) {
+    if (!baseOk(raw, LEVELS) || typeof raw.pic !== 'string' || !Object.hasOwn(PICS[raw.level], raw.pic) || !isInt(raw.flip, 0, 1) || !intList(raw.val, LEVELS[raw.level].n ** 2, 0, 2)) return null;
+    const S = { v: 1, level: raw.level, status: raw.status, t: raw.t, pic: raw.pic, flip: raw.flip, val: raw.val.slice(), undo: [] };
+    return (S.status === 'gewonnen') === ready(S) && S.status !== 'verloren' ? S : null;
+  }
+  const forSave = S => ({ ...S, undo: [] });
+
+  return { LEVELS, PICS, size, colors, lines, runs, clues, clue, goal, deduce, solve, create, done, paint, undo, hint, sanitize, forSave };
+})();
