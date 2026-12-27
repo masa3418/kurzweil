@@ -640,7 +640,7 @@ test('Wörtergitter: genau eine Lösung; setzen, umziehen, Tipp', () => {
     for (const l of at) lengths[l.length < 6 ? 0 : l.length < 9 ? 1 : 2]++;
     ok(W.put(S, S.given[0], S.net.slots[0].word) === null, 'vorgegebenes Wort bleibt');
     for (let k = 0; S.status !== 'gewonnen'; k++) { ok(k < 80, 'Tipps kommen ans Ziel'); W.hint(S); }
-    eq(S.place, S.net.slots.map(k => k.word), 'gelöst');
+    eq(W.placed(S), S.net.slots.map(k => k.word), 'gelöst');
   }
   const all = lengths.reduce((a, b) => a + b);
   ok(lengths[1] / all > .5 && lengths[2] / all < .12, `meist 6 bis 8 Buchstaben, ab 9 selten: ${lengths}`);
@@ -650,6 +650,22 @@ test('Wörtergitter: genau eine Lösung; setzen, umziehen, Tipp', () => {
   eq(W.sanitize(clone(S)), S, 'gültig');
   ok(W.take(S, n) && !S.place[n], 'herausnehmen');
   for (const bad of [null, {}, { ...S, given: [] }, { ...S, place: S.place.map(() => word) }, { ...S, place: [1] }]) eq(W.sanitize(bad), null, 'ungültig');
+});
+
+test('Worträtsel: Wörter, die sich aus den kreuzenden ergeben, gelten als eingesetzt', () => {
+  let seen = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const S = W.create('mittel', makeRand(seed), 'de'), slots = S.net.slots, by = n => new Set(N.cellsOf(S.net, slots[n]));
+    // ein Platz, dessen Felder alle von anderen Wörtern gekreuzt werden
+    const n = slots.findIndex((s, k) => !S.given.includes(k) && [...by(k)].every(i => slots.some((q, m) => m !== k && by(m).has(i)))); if (n < 0) continue;
+    seen++;
+    const cross = slots.flatMap((s, m) => (m !== n && !S.given.includes(m) && [...by(m)].some(i => by(n).has(i)) ? [m] : [])), T = clone(S);
+    cross.forEach((m, k) => { ok(!W.placed(S)[n] || k === cross.length, 'noch offen'); W.put(S, m, slots[m].word); });
+    eq([S.place[n], W.placed(S)[n]], ['', slots[n].word], 'ergibt sich von selbst'); if (S.status === 'laeuft') eq(W.sanitize(clone(S)), S, 'gültig');
+    ok(W.hint(clone(S), n) !== n, 'der Tipp schlägt es nicht mehr vor'); const U = clone(S); U.status = 'laeuft'; W.take(U, cross[0]); ok(!W.placed(U)[n], 'ohne kreuzendes Wort wieder offen');
+    slots.forEach((s, m) => { if (m !== n && T.status !== 'gewonnen') W.put(T, m, s.word); }); eq([T.status, W.placed(T).every(p => p)], ['gewonnen', true], 'gewonnen, ohne es selbst einzusetzen'); ok(W.sanitize(clone(T)), 'gewonnene Partie gültig');
+  }
+  ok(seen > 5, 'kommt vor: ' + seen);
 });
 
 // ------------------------------------------------------------------ Lichtermeer

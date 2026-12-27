@@ -51,6 +51,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Die Partie merkt sich ihre Sprache (`lang`); gespeicherte Rätsel brauchen ihre Wörter weiter in der Liste – entfernte Wörter machen
   angefangene Partien ungültig. Unerwünschte Wörter deshalb nicht löschen, sondern in `WOERTER_ALT` eintragen. In der deutschen Liste nur Wörter,
   die im Deutschen wirklich üblich sind (Wunsch des Nutzers). Das Wörtergitter verwirft Netze ohne eindeutige Lösung (`arrangements`).
+  Welches Wort wo steht, dort immer über `placed` fragen: Es kennt auch Wörter, die sich aus den kreuzenden ergeben; `S.place` sind nur die selbst eingesetzten.
   Rätsel leben von den Kreuzungen (Wunsch des Nutzers): `build` legt Wörter auch dicht nebeneinander und bessert das Netz viele Male nach; der
   Test prüft eine Mindestdichte. Das Kreuzworträtsel baut im Stil `misch` (4 bis 8 Buchstaben, wenige mit 3), das Wörtergitter im
   Stil `lang` (`STYLES`): meist 6 bis 8 Buchstaben, kürzere weniger, ab 9 nur als Ausnahme-Paar (`rare`). Dort darf keine Wortlänge nur einmal vorkommen, auch nicht ohne das vorgegebene Wort (Wunsch des Nutzers).

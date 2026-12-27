@@ -21,11 +21,14 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
   Orte helfen dir, Stürme reißen Leitungen ab, wenn du sie nicht sicherst, und Orte bitten um Licht. Jede Partie hat eine neue Karte, dazu zwei Scheidewege.
 - **Lichtermeer, Himmel:** Im dritten Abschnitt zeichnest du die Sternbilder selbst, Stern für Stern. Jeder kostet Lichtboten, und die vermehren sich am schnellsten, wenn die
   Rakete halb voll ist. Doppelsterne, Riesen, Pulsare und Nebel haben eigene Wirkungen, Schatten greifen nach hellen Sternen, dazu kommen zwei Scheidewege.
+- **Wörtergitter, Fehler behoben:** Ein Wort, das sich allein durch die kreuzenden Wörter ergibt, wird jetzt abgehakt und zählt zum Sieg.
 
 *English:* Sea of Lights: the workshop stage now holds real decisions. Pick a town, switch between plain candles (light) and fine ones (money), choose one of two inventions
 at three crossroads and take on orders with a deadline. In the second stage you light up a new map every game: lay lines from place to place, reach
 special places, brace for storms and answer calls for light. In the sky you draw the constellations yourself, star by star, and time it well: light bearers
 multiply fastest when the rocket is half full.
+
+*English:* Word Grid fix: a word that is filled in completely by the words crossing it is now ticked off and counts towards the win.
 
 *English:* Treasure Digger has grown. From the medium world on, chests hold keepsakes to choose from, every day brings something different, and tremors can
 block your way home. The new Expedition has no fixed end: go home with all your loot, or go one layer deeper and risk half of it? After a win you can go straight on

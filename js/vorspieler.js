@@ -274,10 +274,10 @@ const Vorspieler = (() => {
   const gitter = {
     create: (narrow, rand) => GitterRegeln.create(narrow ? 'klein' : any(['klein', 'mittel'], rand), rand, LANG),
     next(S, M, rand) {
-      const R = GitterRegeln, g = R.shown(S), open = [...S.place.keys()].filter(n => S.place[n] !== S.net.slots[n].word);
+      const R = GitterRegeln, g = R.shown(S), there = R.placed(S), open = [...S.place.keys()].filter(n => there[n] !== S.net.slots[n].word);
       if (!open.length) return null;
       const n = open.sort((a, b) => filled(S, b, g) - filled(S, a, g))[0], word = S.net.slots[n].word;
-      const no = S.net.slots.map(s => s.word).filter(w => w.length === word.length && !S.place.includes(w) && !R.fits(S, n, w));
+      const no = S.net.slots.map(s => s.word).filter(w => w.length === word.length && !there.includes(w) && !R.fits(S, n, w));
       return { slot: n, word, slip: M.slip !== n && no.length && rand() < .25 ? (M.slip = n, any(no, rand)) : '' };
     },
   };
