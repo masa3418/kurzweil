@@ -60,7 +60,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   **Werkstatt** (Abschnitt 1) soll echte Entscheidungen haben (Wunsch des Nutzers): Städte (`TOWNS`), zwei Sorten (`kind`: Licht gegen Geld), Scheidewege (`or` in
   `IDEAS`) und Aufträge (`JOBS`). Beim Abstimmen `node tools/licht-messen.js 6 normal`: Je Stadt soll ein anderer Weg gewinnen, jede der sechs Erfindungen
   irgendwo richtig sein, keiner hoffnungslos; feste Sorte oder keine Aufträge sollen deutlich länger dauern, das Geschenk der Imkerin nie nötig sein.
-  **Land** (Abschnitt 2): Karte in `S.map` (`survey`, nur in diesem Abschnitt), Leitungen `roads` mit 0 = frei, 1 = heil, 2 = gerissen, Bitten der Orte (`wish`), Stürme mit
+  **Land** (Abschnitt 2): Karte in `S.map` (`survey`, nur in diesem Abschnitt), Leitungen `roads` als `[Ort, Ort, Zustand]` mit 0 = frei, 1 = heil, 2 = gerissen (Orte einer Leitung nur über `at` prüfen, nie mit `includes`), Bitten der Orte (`wish`), Stürme mit
   Vorwarnung (`guard` sichert). Es soll ähnlich viel zu tun sein wie bei den Aufträgen (gefällt dem Nutzer). Die Tafel neben der Karte behält ihren Vorschlag, bis er erledigt
   ist, und Bitte und Sturm haben feste Plätze – sonst tippt man daneben. Messen wie oben: Planlos soll mindestens ein Fünftel länger dauern, alle vier Wege ähnlich gut sein.
   **Himmel** (Abschnitt 3): `S.heaven` ist das laufende Sternbild (`FIGURES`: Punkte und Linien, manche mit losen Teilen). Boten wachsen begrenzt (`room`), am schnellsten

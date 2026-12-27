@@ -200,6 +200,8 @@ const LichtRegeln = (() => {
   }
   // ---------------------------------------------------------------- Land: Karte, Leitungen, Stürme
   // Orte in Feldern verteilt, Wege zwischen Nachbarn ohne Kreuzungen. Der Heimatort liegt in der Mitte, die besonderen Orte verstreut.
+  // Führt die Leitung zu Ort i? Nie r.includes(i): An dritter Stelle steht der Zustand, der sonst als Ort 0, 1 oder 2 durchginge
+  const at = (r, i) => r[0] === i || r[1] === i;
   function survey(S) {
     const { cols, rows, near } = MAP, cw = MAP.w / cols, ch = MAP.h / rows, home = cols + 1 + Math.floor(roll(S) * (cols - 2));
     for (;;) {
@@ -215,10 +217,10 @@ const LichtRegeln = (() => {
       for (let a = 0; a < places.length; a++) for (let b = a + 1; b < places.length; b++) if (far(a, b) <= near) all.push([a, b]);
       const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
       const cross = ([a, b], [c, d]) => ![a, b].includes(c) && ![a, b].includes(d) && side(places[a], places[b], places[c]) !== side(places[a], places[b], places[d]) && side(places[c], places[d], places[a]) !== side(places[c], places[d], places[b]);
-      for (const e of all.sort((p, q) => far(...p) - far(...q))) if (!roads.some(r => cross(r, e)) && [0, 1].every(k => roads.filter(r => r.includes(e[k])).length < 5)) roads.push([...e, 0]);
+      for (const e of all.sort((p, q) => far(...p) - far(...q))) if (!roads.some(r => cross(r, e)) && [0, 1].every(k => roads.filter(r => at(r, e[k])).length < 5)) roads.push([...e, 0]);
       const map = { home, places, roads, storm: later(S, ...STORM.every), zone: -1, safe: 0, free: 0, wish: null, nextWish: S.clock + 25 };
       // Alles muss erreichbar sein, und fast jeder Ort soll auch auf einem zweiten Weg zu erreichen sein
-      if (linked({ map }, () => true).size === places.length && places.filter((_, i) => roads.filter(r => r.includes(i)).length < 2).length < 2 && roads.filter(r => r.includes(home)).length > 2) return map;
+      if (linked({ map }, () => true).size === places.length && places.filter((_, i) => roads.filter(r => at(r, i)).length < 2).length < 2 && roads.filter(r => at(r, home)).length > 2) return map;
     }
   }
   // Orte, die über heile Leitungen mit dem Heimatort verbunden sind
@@ -250,11 +252,11 @@ const LichtRegeln = (() => {
   const canGuard = S => S.phase === 2 && playing(S) && S.map.zone >= 0 && !S.map.safe && atRisk(S).length > 0;
   function guard(S) { if (!canGuard(S) || S.money < guardCost(S)) return false; S.money -= guardCost(S); S.map.safe = 1; return true; }
   // Bitte eines Ortes: Anschluss bis zur Frist. Sind alle verbunden, möchte einer mit nur einer Leitung eine zweite.
-  const lines = (S, i) => S.map.roads.filter(r => r[2] === 1 && r.includes(i)).length;
+  const lines = (S, i) => S.map.roads.filter(r => r[2] === 1 && at(r, i)).length;
   const granted = (S, w) => (w.two ? lines(S, w.place) > 1 : linked(S).has(w.place));
   function ask(S) {
-    const M = S.map, on = linked(S), all = [...M.places.keys()], step1 = all.filter(i => !on.has(i) && M.roads.some(r => r.includes(i) && (on.has(r[0]) || on.has(r[1]))));
-    const two = !step1.length, list = two ? all.filter(i => i !== M.home && lines(S, i) === 1 && M.roads.some(r => !r[2] && r.includes(i))) : step1;
+    const M = S.map, on = linked(S), all = [...M.places.keys()], step1 = all.filter(i => !on.has(i) && M.roads.some(r => at(r, i) && (on.has(r[0]) || on.has(r[1]))));
+    const two = !step1.length, list = two ? all.filter(i => i !== M.home && lines(S, i) === 1 && M.roads.some(r => !r[2] && at(r, i))) : step1;
     if (!list.length) { M.nextWish = later(S, ...WISH.gap); return; }
     const place = list[Math.floor(roll(S) * list.length)], sec = Math.round(WISH.time[0] + roll(S) * (WISH.time[1] - WISH.time[0]));
     M.wish = { place, two: two ? 1 : 0, pay: WISH.pay[Math.floor(roll(S) * 3)], until: S.clock + sec, time: sec };
@@ -585,6 +587,8 @@ const LichtRegeln = (() => {
     return tip('sammeln', next, S.ideas, next ? ideaCost(S, next) : 1);
   }
 
+  // In älteren Partien kann ein Ort um eine zweite Leitung bitten, zu dem gar keine zweite Strecke führt: Solche Bitten verfallen beim Laden
+  const possible = M => !M.wish.two || M.roads.filter(r => at(r, M.wish.place)).length > 1;
   function mapOk(M) {
     const n = MAP.cols * MAP.rows, num = v => Number.isFinite(v) && v >= 0 && v < 1e9;
     if (typeof M !== 'object' || !isInt(M.home, 0, n - 1) || !num(M.storm) || !isInt(M.zone, -1, MAP.w) || !isInt(M.free, 0, 1) || !isInt(M.safe, 0, 1) || !num(M.nextWish) || (M.wish !== null && !(M.wish && isInt(M.wish.place, 0, n - 1) && isInt(M.wish.two, 0, 1) && WISH.pay.includes(M.wish.pay) && num(M.wish.until) && isInt(M.wish.time, 1, 1e4))) || !Array.isArray(M.places) || M.places.length !== n || !Array.isArray(M.roads) || M.roads.length > 60) return false;
@@ -639,7 +643,7 @@ const LichtRegeln = (() => {
     }
     if (r.phase === 3 && r.status !== 'gewonnen' && r.full < 4 && r.signs.length > r.full ? !heavenOk(r) : r.heaven !== null && !(r.phase === 3 && r.offer.length)) return null;
     if ((r.phase === 2) !== (r.map !== null) || (r.map && !mapOk(r.map))) return null;
-    for (const k of Object.keys(S)) S[k] = k === 'jobs' ? r.jobs.map(j => ({ ...j })) : k === 'job' ? r.job && { ...r.job } : k === 'news' ? null : k === 'heaven' ? r.heaven && { ...r.heaven, kind: r.heaven.kind.slice(), on: r.heaven.on.slice(), shade: r.heaven.shade && { ...r.heaven.shade } } : k === 'map' ? r.map && { ...r.map, wish: r.map.wish && { ...r.map.wish }, places: r.map.places.map(p => ({ ...p })), roads: r.map.roads.map(q => q.slice()) } : Array.isArray(S[k]) ? r[k].slice() : k === 'luck' ? { ...r.luck } : r[k];
+    for (const k of Object.keys(S)) S[k] = k === 'jobs' ? r.jobs.map(j => ({ ...j })) : k === 'job' ? r.job && { ...r.job } : k === 'news' ? null : k === 'heaven' ? r.heaven && { ...r.heaven, kind: r.heaven.kind.slice(), on: r.heaven.on.slice(), shade: r.heaven.shade && { ...r.heaven.shade } } : k === 'map' ? r.map && { ...r.map, wish: r.map.wish && possible(r.map) ? { ...r.map.wish } : null, places: r.map.places.map(p => ({ ...p })), roads: r.map.roads.map(q => q.slice()) } : Array.isArray(S[k]) ? r[k].slice() : k === 'luck' ? { ...r.luck } : r[k];
     return S;
   }
   return { LEVELS, LAND, STARS, SHOP, IDEAS, MINDS, create, minds, waxCost, makeRate, demand, power, need, lampRate, ideaRate, growRate, tick, pull, gift, buyWax, setPrice, cost, canBuy, buy, bulk, open, ready, invent, has, sellRate, shown, advice, SIGNS, EVENTS, PARTS, finished, kept, nextMind, goal, base, falling, catchGain, catchStar, pickSign, decide, worth, ideaCost, sanitize,
