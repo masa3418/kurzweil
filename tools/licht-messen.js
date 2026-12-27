@@ -2,7 +2,7 @@
 // Misst, wie sehr Entscheidungen im Lichtermeer zählen – nur für die Entwicklung, nicht Teil des Spiels.
 //   node tools/licht-messen.js [Partien] [kurz|normal]
 // Spielt die Werkstatt mit den Hinweisen durch, einmal für jede Stadt und jeden der acht Wege, dazu mit und ohne Aufträge und mit fester Sorte,
-// danach das Land mit verschiedenen Reihenfolgen und Scheidewegen. WERTE='{"wire":20}' davor probiert andere Werte aus TUNE.
+// danach Land und Himmel mit verschiedenen Reihenfolgen und Scheidewegen. WERTE='{"wire":20}' davor probiert andere Werte aus TUNE.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
 // Führt einen Hinweis aus. way: gewünschte Erfindungen an den Scheidewegen, job: 'gut' | 'nie', kind: feste Sorte
@@ -13,8 +13,8 @@ function follow(L, S, a, { way = [], job = 'gut', event = 0, sign = 0 } = {}) {
   if (t === 'guard') return L.guard(S);
   if (t === 'job') return L.accept(S, job === 'nie' ? 9 : best(L, S));
   return t === 'town' ? L.settle(S, S.towns[0]) : L.KINDS[t] ? L.setKind(S, t) : t === 'wax' ? L.buyWax(S) : t === 'pull' ? L.pull(S) : t === 'less' ? L.setPrice(S, S.price - 1) : t === 'more' ? L.setPrice(S, S.price + 1)
-    : t === 'event' ? L.decide(S, event) : t === 'sign' ? L.pickSign(S, S.offer[sign]) : t === 'meteor' ? L.catchStar(S) : t === 'cloud' ? L.clearCloud(S)
-      : L.SHOP[t] ? L.buy(S, t) : L.SHARES[t] ? L.setShare(S, L.SHARES[t]) : L.invent(S, t);
+    : t === 'event' ? L.decide(S, event) : t === 'sign' ? L.pickSign(S, S.offer[sign]) : t === 'meteor' ? L.catchStar(S) : t === 'star' ? L.light(S, L.nextStar(S).star) : t === 'shade' ? L.repel(S)
+      : L.SHOP[t] ? L.buy(S, t) : L.invent(S, t);
 }
 // Von zwei Aufträgen der wertvollere, der zu schaffen ist
 function best(L, S) {
@@ -74,13 +74,41 @@ function land(L, makeRand, level, seed, { road = 'hinweis', way = [], repair = t
   }
   return { min: sec / 60, idle: idle / sec, broken, allLit: allLit / 60, S, did };
 }
-module.exports = { follow, workshop, land };
+// Der Himmel allein. star: 'hinweis' | 'billig' | 'zufall', shade: 'klug' | 'nie' | 'immer', meteor: false = keine Sternschnuppen fangen
+function sky(L, makeRand, level, seed, { star = 'hinweis', shade = 'klug', meteor = true, way = [], sign = 0 } = {}) {
+  const S = Object.assign(L.create(level, makeRand(seed)), { status: 'laeuft', phase: 2, total: 3e7, lit: L.LAND, ideas: 4000, done: ['docht', 'form', 'band', 'strom', 'schule', 'faden', 'fluegel', 'led'] });
+  S.map = L.survey(S); L.invent(S, 'rakete');
+  let sec = 0, idle = 0, lost = 0;
+  const did = {}, at = [];
+  for (; S.status !== 'gewonnen' && sec < 4000; sec++) {
+    const f = S.full; L.tick(S, 1); if (S.news && 'faded' in S.news) lost++;
+    let n = 0;
+    for (let g = 0; g < 4 && S.status !== 'gewonnen'; g++) {
+      if (S.heaven && S.heaven.shade && shade === 'immer') { L.repel(S); n++; }
+      const a = L.advice(S);
+      if ((star !== 'hinweis') && ['stern', 'sparen', 'schatten'].includes(a.id) && !(a.id === 'schatten' && shade === 'klug')) {
+        const all = [...S.heaven.kind.keys()].filter(i => L.lightable(S, i)), i = star === 'billig' ? all.sort((x, y) => L.starCost(S, x) - L.starCost(S, y))[0] : all[(seed * 7 + S.heaven.on.filter(o => o === 1).length * 5) % all.length];
+        if (!L.light(S, i)) break; n++; did.stern = (did.stern || 0) + 1; continue;
+      }
+      if (!a.target || a.have < a.want || (a.id === 'schatten' && shade === 'nie') || (a.id === 'schnuppe' && !meteor)) {
+        if (a.id === 'schatten' || a.id === 'schnuppe') { const q = L.nextStar(S); if (q.star >= 0 && !q.bots && L.light(S, q.star)) { n++; continue; } }
+        break;
+      }
+      if (!follow(L, S, a, { way, sign })) break;
+      did[a.id] = (did[a.id] || 0) + 1; n++;
+    }
+    if (S.full > f) at.push(sec);
+    if (!n) idle++;
+  }
+  return { min: sec / 60, idle: idle / sec, lost, at, S, did };
+}
+module.exports = { follow, workshop, land, sky };
 
 if (require.main === module) {
   const code = ['data', 'licht-regeln'].map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8').replace("'use strict';", '')).join('\n');
   globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   const { L, makeRand } = vm.runInThisContext(code + ';({ L: LichtRegeln, makeRand })');
-  if (process.env.WERTE) Object.assign(L.TUNE, JSON.parse(process.env.WERTE));
+  if (process.env.WERTE) { const w = JSON.parse(process.env.WERTE); for (const k of Object.keys(w)) (k in L.TUNE ? L.TUNE : L.SKYWARD)[k] = w[k]; }
   const games = +process.argv[2] || 6, level = process.argv[3] || 'normal', mean = l => l.reduce((a, b) => a + b, 0) / l.length;
   const time = opt => mean([...Array(games).keys()].map(k => workshop(L, makeRand, level, k + 1, opt).min));
   const ways = ['form', 'farbe'].flatMap(a => ['band', 'atelier'].flatMap(b => ['laden', 'stube'].map(c => [a, b, c])));
@@ -93,6 +121,11 @@ if (require.main === module) {
   for (const [name, opt] of [['mit Hinweisen', {}], ['billigste Leitung zuerst', { road: 'billig' }], ['größter Ort zuerst', { road: 'gross' }], ['Leitungen nach Zufall', { road: 'zufall' }], ['mit zweiten Wegen', { ring: true }], ['nie sichern', { secure: false }], ['nie flicken', { repair: false }],
     ...['fluegel', 'netz'].flatMap(a => ['led', 'trupp'].map(b => [`${a} und ${b}`, { way: [a, b] }]))]) console.log(name.padEnd(30) + lands(opt));
   const q = land(L, makeRand, level, 1); console.log(`Eine Partie: ` + Object.entries(q.did).map(([k, n]) => `${k} ${n}`).join(', ') + '\n');
+  const skies = opt => { const l = [...Array(games * 3).keys()].map(k => sky(L, makeRand, level, k + 1, opt)); return `${mean(l.map(r => r.min)).toFixed(1).padStart(5)} min (Bilder nach ${[0, 1, 2, 3].map(n => Math.round(mean(l.map(r => r.at[n] || r.min * 60)))).join('/')} s, ${mean(l.map(r => r.lost)).toFixed(1)} Sterne verloren, ohne Handgriff ${Math.round(100 * mean(l.map(r => r.idle)))} %)`; };
+  console.log(`Himmel (${level})`);
+  for (const [name, opt] of [['mit Hinweisen', {}], ['billigster Stern zuerst', { star: 'billig' }], ['Sterne nach Zufall', { star: 'zufall' }], ['Schatten nie vertreiben', { shade: 'nie' }], ['Schatten immer vertreiben', { shade: 'immer' }], ['ohne Sternschnuppen', { meteor: false }],
+    ...['schwarm', 'spiegel'].flatMap(a => ['besen', 'prisma'].map(b => [`${a} und ${b}`, { way: [a, b] }]))]) console.log(name.padEnd(30) + skies(opt));
+  console.log('Eine Partie: ' + Object.entries(sky(L, makeRand, level, 1).did).map(([k, n]) => `${k} ${n}`).join(', ') + '\n');
   const r = workshop(L, makeRand, level, 1, { way });
   console.log(`Eine Partie: ${r.min.toFixed(1)} min, ${Math.round(100 * r.idle)} % der Sekunden ohne Handgriff, ${r.S.kept} Aufträge erfüllt; ` + Object.entries(r.did).map(([k, n]) => `${k} ${n}`).join(', '));
 }
