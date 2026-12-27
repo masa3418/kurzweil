@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------------------
 // Bilderrätsel – Oberfläche. Welche Funktionen der Rahmen erwartet, steht oben in app.js.
 // Gemalt wird mit einem Strich: Der erste Tipp legt fest, was geschieht (malen, ankreuzen, löschen), der Strich bleibt in seiner Zeile oder Spalte.
-// Fertige Bilder sammelt das Album (Store „bilder-album“, je Stufe eine Liste).
+// Fertige Bilder sammelt das Album (Store „bilder-album“, je Stufe eine Liste). Wer noch nie gespielt hat, bekommt zuerst eine Einführung (lesson).
 // ---------------------------------------------------------------------------
 const Bilder = (() => {
   const R = BilderRegeln;
@@ -15,7 +15,7 @@ const Bilder = (() => {
     segler: tt('Ein Segelschiff', 'A sailing ship'), leuchtturm: tt('Ein Leuchtturm', 'A lighthouse'), katze: tt('Eine Katze', 'A cat'), schnecke: tt('Eine Schnecke', 'A snail'), pinguin: tt('Ein Pinguin', 'A penguin'), lok: tt('Eine Dampflok', 'A steam engine'),
     ballon: tt('Ein Heißluftballon', 'A hot-air balloon'), hase: tt('Ein Hase', 'A rabbit'), muehle: tt('Eine Windmühle', 'A windmill'), schildkroete: tt('Eine Schildkröte', 'A turtle'), kanne: tt('Eine Teekanne', 'A teapot'), elefant: tt('Ein Elefant', 'An elephant'),
   };
-  let S, api, box, grid, side, corner, cells = [], heads = [], all = [], clue = [], n = 8, cross = false, stroke = null, tip = null, focusAt = 0, typing = false;
+  let S, api, box, grid, side, corner, cells = [], heads = [], all = [], clue = [], n = 8, cross = false, stroke = null, tip = null, focusAt = 0, typing = false, lesson = null;
   const over = () => S.status === 'gewonnen';
   const album = level => { const a = Store.get('bilder-album'), l = a && typeof a === 'object' ? a[level] : null; return Array.isArray(l) ? l.filter(p => Object.hasOwn(R.PICS[level], p)) : []; };
   function collect() {
@@ -30,7 +30,54 @@ const Bilder = (() => {
     return `<svg viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges" aria-hidden="true">${o}</svg>`;
   }
 
+  // ---------------------------------------------------------------- Einführung: ein kleines Herz, Schritt für Schritt
+  const STEPS = [
+    [tt('Fang mit der größten Zahl an', 'Start with the biggest number'), tt('Die <b>5</b> heißt: fünf Felder direkt nebeneinander. Die Zeile hat genau fünf Felder, also werden alle ausgemalt. Tipp sie an.', 'The <b>5</b> means five squares side by side. The row has exactly five squares, so all of them are filled. Tap them.')],
+    [tt('Gleich noch einmal', 'And again'), tt('Auch hier steht eine <b>5</b>. Mal die ganze Zeile aus.', 'Here is another <b>5</b>. Fill the whole row.')],
+    [tt('Jetzt die Spalten', 'Now the columns'), tt('Über den beiden Randspalten steht eine <b>2</b>, und zwei Felder sind dort schon ausgemalt. Alle anderen bleiben also leer. Tipp sie an, um sie <b>anzukreuzen</b>.', 'The two outer columns say <b>2</b>, and two squares are already filled there. So all the others stay empty. Tap them to <b>cross them out</b>.')],
+    [tt('Zwei Zahlen: 1 und 1', 'Two numbers: 1 and 1'), tt('<b>1 &nbsp;1</b> heißt: ein Feld, dann <b>mindestens eine Lücke</b>, dann noch ein Feld. Direkt nebeneinander wären sie eine 2. Drei Felder sind noch frei, also bleibt nur: ausmalen, Lücke, ausmalen.', '<b>1 &nbsp;1</b> means one square, then <b>at least one gap</b>, then another square. Side by side they would be a 2. Three squares are still free, so it can only be: fill, gap, fill.')],
+    [tt('Kreuze helfen', 'Crosses help'), tt('Hier gehören <b>3</b> Felder am Stück hin. Zwei sind angekreuzt, genau drei sind übrig.', 'This row needs <b>3</b> squares side by side. Two are crossed out, exactly three are left.')],
+    [tt('Schau wieder auf die Spalten', 'Look at the columns again'), tt('Diese beiden Spalten verlangen eine <b>4</b>, und vier Felder am Stück stehen schon da. Das unterste bleibt leer.', 'These two columns ask for a <b>4</b>, and four squares side by side are already there. The bottom one stays empty.')],
+    [tt('Das letzte Feld', 'The last square'), tt('In der untersten Zeile fehlt noch eine <b>1</b>, und nur ein Feld ist frei.', 'The bottom row still needs a <b>1</b>, and only one square is free.')],
+  ];
+  function teach(stage) {
+    const L = R.lesson(), val = new Array(L.n * L.n).fill(0); let step = 0;
+    Store.set('bilder-einfuehrung', true);
+    box = document.createElement('div'); box.className = 'bi teach';
+    box.innerHTML = `<div class="bi-say" role="status"></div><div class="bi-grid" role="group" aria-label="${tt('Übungsgitter', 'Practice grid')}"></div>`;
+    const [say, board] = box.children, put = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; board.append(e); return e; }, head = k => put('div', k < L.n ? 'rh' : 'ch', L.clue[k].map(v => `<b>${v}</b>`).join(''));
+    put('i', 'corner'); const hs = []; for (let x = 0; x < L.n; x++) hs[L.n + x] = head(L.n + x);
+    const cs = []; for (let y = 0; y < L.n; y++) { hs[y] = head(y); for (let x = 0; x < L.n; x++) { const i = y * L.n + x, b = put('button', ''); cs[i] = b; b.onclick = () => tap(i); } }
+    const leave = () => { lesson = null; start(stage, api, S); };
+    function tap(i) {
+      const now = L.steps[step]; if (!now) return;
+      if (now.sure[i] === undefined || val[i]) { if (!val[i]) { api.sound('falsch'); say.classList.remove('nudge'); void say.offsetWidth; say.classList.add('nudge'); } return; }
+      val[i] = now.sure[i]; api.sound(val[i] === 1 ? 'pinsel' : 'notiz');
+      if (Object.keys(now.sure).every(k => val[k])) { step++; if (step === L.steps.length) api.sound('gewonnen'); }
+      show();
+    }
+    function show() {
+      const now = L.steps[step], line = new Set(now ? now.on.flatMap(k => L.all[k]) : []);
+      board.classList.toggle('done', !now);
+      cs.forEach((b, i) => {
+        b.className = [val[i] === 1 ? 'f' : val[i] === 2 && now ? 'x' : '', line.has(i) ? 'ln' : '', now && now.sure[i] !== undefined && !val[i] ? 'tip' : ''].filter(Boolean).join(' ');
+        b.style.background = now ? '' : L.colors[i] ? INK[L.colors[i]] : 'var(--canvas)';
+        b.setAttribute('aria-label', tt(`Zeile ${Math.floor(i / L.n) + 1}, Spalte ${i % L.n + 1}: ${val[i] === 1 ? 'ausgemalt' : val[i] === 2 ? 'angekreuzt' : 'offen'}`, `Row ${Math.floor(i / L.n) + 1}, column ${i % L.n + 1}: ${val[i] === 1 ? 'filled' : val[i] === 2 ? 'crossed out' : 'open'}`));
+      });
+      hs.forEach((h, k) => { h.classList.toggle('ln', !!now && now.on.includes(k)); h.classList.toggle('ok', !(now && now.on.includes(k)) && L.all[k].filter(i => val[i] === 1).length === L.clue[k].reduce((a, v) => a + v, 0)); });
+      say.innerHTML = now ? `<small>${tt(`Einführung, Schritt ${step + 1} von ${L.steps.length}`, `Introduction, step ${step + 1} of ${L.steps.length}`)}</small><h3>${STEPS[step][0]}</h3><p>${STEPS[step][1]}</p>`
+        : `<small>${tt('Geschafft!', 'Well done!')}</small><h3>${tt('Ein Herz!', 'A heart!')}</h3><p>${tt('So geht jedes Rätsel: Such eine Zeile oder Spalte, in der etwas feststeht, und schau dann, was das für die anderen heißt.', 'Every puzzle works like this: find a row or column where something is certain, then see what that means for the others.')}</p><ul><li>${tt('<b>Blasse Zahlen</b>: Die Anzahl stimmt. Ob die Felder richtig liegen, zeigt erst der Vergleich mit der anderen Richtung.', '<b>Faded numbers</b>: the count is right. Whether the squares are in the right place only shows when you compare the other direction.')}</li><li>${tt('<b>Rote Zahlen</b>: So kann es nicht mehr aufgehen.', '<b>Red numbers</b>: it cannot work out like this.')}</li><li>${tt('Kommst du nicht weiter, hilft der <b>Tipp</b>.', 'If you are stuck, use a <b>hint</b>.')}</li></ul><button class="primary">${tt('Los geht’s', 'Let’s go')}</button>`;
+      const b = say.querySelector('button'); if (b) { b.onclick = leave; b.focus({ preventScroll: true }); }
+      api.facts([[`${Math.min(step + 1, L.steps.length)}/${L.steps.length}`, tt('Schritt', 'Step')]]);
+      api.tools([{ id: 'raus', icon: 'i-x', label: now ? tt('Überspringen', 'Skip') : tt('Schließen', 'Close'), keep: true, run: leave }]);
+    }
+    lesson = { resize() { const st = box.parentElement, W = st.clientWidth - 22, tall = W < 760; box.classList.toggle('tall', tall); const s = Math.max(30, Math.min(64, Math.floor(((tall ? W : W - 380) - 12) / 6), Math.floor((st.clientHeight - (tall ? 250 : 40)) / 6))), f = s * .5; board.style.cssText = `--s:${s}px;--f:${f}px;grid-template-columns:${Math.ceil(f * 1.9 + 10)}px repeat(${L.n}, ${s}px);grid-template-rows:${Math.ceil(f * 1.2 + 6)}px repeat(${L.n}, ${s}px)`; } };
+    stage.replaceChildren(box); lesson.resize(); show();
+  }
+
   function start(stage, a, state) {
+    lesson = null;
+    if (!a.show && state.status === 'neu' && !Store.get('bilder-einfuehrung') && !Store.get('bilder-album')) { S = state; api = a; return teach(stage); }
     S = state; api = a; n = R.size(S); all = R.lines(n); clue = R.clue(S); stroke = tip = null; cross = false; focusAt = 0; typing = false;
     box = document.createElement('div'); box.className = 'bi';
     grid = document.createElement('div'); grid.className = 'bi-grid'; grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', tt('Bilderrätsel', 'Picture puzzle'));
@@ -95,7 +142,7 @@ const Bilder = (() => {
       const say = tt(`Zeile ${y + 1}, Spalte ${x + 1}: ${v === 1 ? 'ausgemalt' : v === 2 ? 'angekreuzt' : 'offen'}`, `Row ${y + 1}, column ${x + 1}: ${v === 1 ? 'filled' : v === 2 ? 'crossed out' : 'open'}`);
       if (b.getAttribute('aria-label') !== say) b.setAttribute('aria-label', say);
     });
-    heads.forEach((h, k) => { h.classList.toggle('ok', R.done(S, k, clue)); h.classList.toggle('ln', !!tip && tip.line === k); });
+    heads.forEach((h, k) => { const ok = R.done(S, k, clue); h.classList.toggle('ok', ok); h.classList.toggle('no', !ok && !R.possible(S, k, clue)); h.classList.toggle('ln', !!tip && tip.line === k); });
     corner.textContent = stroke && stroke.span > 1 ? stroke.span : '';
     if (over()) reveal();
     const need = R.goal(S).filter(v => v).length, got = S.val.filter(v => v === 1).length;
@@ -127,19 +174,22 @@ const Bilder = (() => {
   function shelf() {
     if (api.show) { side.hidden = true; return; }
     const list = album(S.level), pics = Object.keys(R.PICS[S.level]);
-    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf">${pics.map(p => (list.includes(p) ? `<span title="${NAMES[p]}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div>`;
+    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf">${pics.map(p => (list.includes(p) ? `<span title="${NAMES[p]}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div><button class="again">${tt('Einführung ansehen', 'Show the introduction')}</button>`;
+    side.querySelector('.again').onclick = () => { api.save(); teach(box.parentElement); };
   }
 
   function resize() {
+    if (lesson) return lesson.resize();
     const st = box.parentElement, W = st.clientWidth - 22, H = st.clientHeight - 22, tall = W < 760 && !api.show;
     box.classList.toggle('tall', tall);
     const deep = k => Math.max(...clue.slice(k, k + n).map(c => c.length)), room = tall || api.show ? W : W - 250;
     let s = 44;
-    for (; s > 15; s--) { const f = Math.max(11, s * .56); if (s * n + deep(0) * f * .92 + 12 <= room && s * n + deep(n) * f * 1.12 + 8 <= H - (tall ? 8 : 0)) break; }
+    for (; s > 15; s--) { const f = Math.max(11, s * .56); if (s * n + deep(0) * f * .98 + 12 <= room && s * n + deep(n) * f * 1.12 + 8 <= H - (tall ? 8 : 0)) break; }
     const f = Math.max(11, s * .56);
-    grid.style.cssText = `--s:${s}px;--f:${f.toFixed(1)}px;grid-template-columns:${Math.ceil(deep(0) * f * .92 + 10)}px repeat(${n}, ${s}px);grid-template-rows:${Math.ceil(deep(n) * f * 1.12 + 6)}px repeat(${n}, ${s}px)`;
+    grid.style.cssText = `--s:${s}px;--f:${f.toFixed(1)}px;grid-template-columns:${Math.ceil(deep(0) * f * .98 + 10)}px repeat(${n}, ${s}px);grid-template-rows:${Math.ceil(deep(n) * f * 1.12 + 6)}px repeat(${n}, ${s}px)`;
   }
   function key(e) {
+    if (lesson) return false;
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key], k = e.key.toLowerCase();
     if (step) {
       const to = focusAt + step;
@@ -161,10 +211,11 @@ const Bilder = (() => {
     levels: [['klein', tt('Klein (8×8)', 'Small (8×8)')], ['mittel', tt('Mittel (10×10)', 'Medium (10×10)')], ['gross', tt('Groß (15×15)', 'Large (15×15)')]],
     help: tt(`
       <p>In jedem Gitter steckt ein Bild. Die Zahlen am Rand sagen, wie viele Felder in dieser Zeile oder Spalte <b>am Stück</b> ausgemalt werden.</p>
-      <ul><li><b>3 1</b> heißt: erst drei Felder nebeneinander, dann mindestens ein leeres, dann noch eines.</li>
+      <ul><li><b>3 1</b> heißt: erst drei Felder nebeneinander, dann <b>mindestens ein leeres</b>, dann noch eines. Zwei Gruppen dürfen sich nie berühren.</li>
       <li>Fang mit großen Zahlen an. Eine 8 in einer Zeile mit zehn Feldern lässt nur wenig Spielraum: Die mittleren sechs sind sicher.</li>
       <li>Kreuze Felder an, die leer bleiben müssen. Das hilft beim Weiterdenken, nötig ist es nicht.</li>
-      <li>Stimmt eine Zeile oder Spalte mit ihren Zahlen überein, werden die Zahlen blass.</li>
+      <li><b>Blasse</b> Zahlen: Die Anzahl stimmt, die Lage muss noch zur anderen Richtung passen. <b>Rote</b> Zahlen: So kann es nicht mehr aufgehen.</li>
+      <li>Unter dem Album kannst du dir die Einführung noch einmal ansehen.</li>
       <li>Jedes Rätsel geht ohne Raten auf. Fertige Bilder kommen in dein <b>Album</b>.</li></ul>
       <h3>Bedienung</h3>
       <ul><li><b>Maus:</b> links ausmalen, rechts ankreuzen, mit gedrückter Taste gleich mehrere Felder</li>
@@ -172,10 +223,11 @@ const Bilder = (() => {
       <li>Noch einmal auf dasselbe Feld macht es wieder frei.</li>
       <li><b>Tastatur:</b> Pfeiltasten, <kbd>Enter</kbd> ausmalen, <kbd>X</kbd> ankreuzen, <kbd>U</kbd> zurück, <kbd>H</kbd> Tipp</li></ul>`, `
       <p>There is a picture hidden in every grid. The numbers at the edge tell you how many squares <b>in a row</b> are filled in that row or column.</p>
-      <ul><li><b>3 1</b> means: first three squares side by side, then at least one empty square, then one more.</li>
+      <ul><li><b>3 1</b> means: first three squares side by side, then <b>at least one empty square</b>, then one more. Two groups never touch.</li>
       <li>Start with the big numbers. An 8 in a row of ten squares leaves little choice: the six in the middle are certain.</li>
       <li>Cross out squares that must stay empty. It helps you think ahead, but you don't have to.</li>
-      <li>When a row or column matches its numbers, they fade.</li>
+      <li><b>Faded</b> numbers: the count is right, but the position must still fit the other direction. <b>Red</b> numbers: it cannot work out like this.</li>
+      <li>You can watch the introduction again below the album.</li>
       <li>Every puzzle works out without guessing. Finished pictures go into your <b>album</b>.</li></ul>
       <h3>Controls</h3>
       <ul><li><b>Mouse:</b> left to fill, right to cross out, hold the button to do several squares</li>
@@ -192,5 +244,6 @@ const Bilder = (() => {
     picbg: 'var(--paper)',
     create: level => R.create(level, Math.random, album(level)),
     sanitize: R.sanitize, forSave: R.forSave, start, resize, key,
+    stop() { lesson = null; }, idle: () => !!lesson,
   };
 })();

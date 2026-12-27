@@ -30,7 +30,7 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Minenfeld** | Leicht 9×9 mit 10 Minen, Mittel 16×16 mit 40, Schwer 30×16 mit 99 | Der erste Klick öffnet immer eine Fläche. Auf dem Handy setzt langes Drücken ein Fähnchen, das breite Feld dreht sich ins Hochformat |
 | **Solitär** (Klondike) | 1 oder 3 Karten ziehen | Karten antippen oder ziehen, unbegrenzt zurücknehmen, Tipps, dieselben Karten noch einmal spielen, fertige Partien von selbst ablegen |
 | **Sudoku** | Leicht, Mittel, Schwer | Jedes Rätsel ist neu, eindeutig und ohne Raten lösbar. Notizen, die sich selbst aufräumen; Tipps mit Begründung |
-| **Bilderrätsel** | 8×8, 10×10, 15×15 | Zahlen am Rand verraten, welche Felder man ausmalt, bis ein Bild erscheint. 36 Bilder, alle ohne Raten lösbar; fertige bekommen Farbe und kommen ins Album |
+| **Bilderrätsel** | 8×8, 10×10, 15×15 | Zahlen am Rand verraten, welche Felder man ausmalt, bis ein Bild erscheint. 36 Bilder, alle ohne Raten lösbar; fertige bekommen Farbe und kommen ins Album. Beim ersten Mal führt ein kleines Rätsel Schritt für Schritt hinein |
 | **Verdoppeln** | 4×4 bis 2048, 3×3 bis 256, 5×5 bis 4096 | Gleiche Zahlen zusammenschieben, per Wischen oder Pfeiltasten. Nach dem Ziel geht es weiter, es zählt der Punkterekord |
 | **Schiffe versenken** | Leicht, Mittel, Schwer | Flotte aufstellen und die des Computers aufspüren. Er weiß nur, was seine Schüsse verraten, und ist auch auf „Schwer“ schlagbar |
 | **Fünf Würfel** | Leicht, Mittel, Schwer, zu zweit | Drei Würfe je Zug, dreizehn Felder auf dem Blatt: Pasch, Straße, volles Haus oder Fünfling. Der Computer würfelt genauso zufällig wie du |
