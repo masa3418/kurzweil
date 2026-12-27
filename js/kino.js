@@ -6,7 +6,7 @@
 // Die Leinwand hat immer dieselbe Höhe in Punkten (HIGH) und wird im Ganzen vergrößert oder verkleinert, wie ein Bild.
 // ---------------------------------------------------------------------------
 const Kino = (() => {
-  const HIGH = 600, TALL = { licht: 860 }, BREAK_MS = 4200, SAY_MS = 5200;      // TALL: dieses Spiel braucht mehr Höhe
+  const HIGH = 600, TALL = { licht: 950 }, BREAK_MS = 4200, SAY_MS = 5200;      // TALL: dieses Spiel braucht mehr Höhe
   // Zwischentitel je Spiel und Anlass; einer wird zufällig gewählt, nie derselbe zweimal nacheinander
   const LINES = {
     minen: {
@@ -102,7 +102,8 @@ const Kino = (() => {
       idee: tt(['Jemandem ist ein Licht aufgegangen.', 'Was für ein heller Kopf.'], ['Somebody has seen the light.', 'What a bright mind.']),
       auftrag: tt(['Bis wann? Ach du liebe Zeit.', 'Das Theater wartet. Die Kerzen auch.'], ['By when? Oh dear.', 'The theatre is waiting. So are the candles.']),
       leitung: tt(['Noch ein Dorf, das nachts lesen kann.', 'Von Dach zu Dach, von Tal zu Tal.'], ['Another village that can read at night.', 'From roof to roof, from vale to vale.']),
-      sturm: tt(['Festhalten!', 'Der Wind meint es ernst.'], ['Hold on tight!', 'The wind means business.']),
+      sturm: tt(['Festhalten!', 'Nicht mit uns!'], ['Hold on tight!', 'Not on our watch!']),
+      stern: tt(['Von Punkt zu Punkt, wie im Malbuch.', 'Wieder einer mehr zum Wünschen.'], ['Dot to dot, just like a colouring book.', 'One more to wish upon.']),
       schnuppe: tt(['Schnell, wünsch dir was!'], ['Quick, make a wish!']),
       gewonnen: tt(['Eine Million kleine Lichter. Mindestens.'], ['A million little lights. At least.']),
     },
@@ -268,12 +269,12 @@ const Kino = (() => {
     licht(a) {
       const L = LichtRegeln, t = a.target;
       if (!t) { L.tick(T, 1); return 200; }
-      const pick = { wax: '[data-do=wax]', pull: '[data-do=pull]', event: '[data-news] button', town: '.ask button', job: '.ask button', fork: '.fork button:not(:disabled)', road: '.spot [data-road]:not(:disabled)', guard: '[data-do=guard]', einfach: '[data-kind=einfach]', fein: '[data-kind=fein]', sign: '.offer button', meteor: '.meteor', cloud: '[data-do=cloud]' }[t] ||
-        (L.SHOP[t] ? `[data-buy=${t}]` : L.SHARES[t] ? `[data-share=${t}]` : `.list [data-k=${t}]`);
+      const pick = { wax: '[data-do=wax]', pull: '[data-do=pull]', event: '[data-news] button', town: '.ask button', job: '.ask button', fork: '.fork button:not(:disabled)', road: '.spot [data-road]:not(:disabled)', guard: '[data-do=guard]', einfach: '[data-kind=einfach]', fein: '[data-kind=fein]', sign: '.offer button', meteor: '.meteor', shade: '[data-do=shade]', star: '.spot [data-light]:not(:disabled)' }[t] ||
+        (L.SHOP[t] ? `[data-buy=${t}]` : `.list [data-k=${t}]`);
       if (t === 'less' || t === 'more') L.setPrice(T, T.price + (t === 'less' ? -1 : 1));
-      else { const b = one(pick); if (b && !b.disabled) b.click(); }
+      else { if (t === 'star') one(`[data-star="${L.nextStar(T).star}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })); const b = one(pick); if (b && !b.disabled) b.click(); }
       if (!over) L.tick(T, 1);
-      if (t !== 'pull' || rand() < .02) say(t === 'pull' ? 'kerze' : t === 'road' ? 'leitung' : t === 'guard' ? 'sturm' : t === 'meteor' ? 'schnuppe' : t === 'job' ? 'auftrag' : L.IDEAS[t] || t === 'fork' ? 'idee' : 'kauf', L.IDEAS[t] || t === 'fork' || t === 'job' || t === 'guard' ? .5 : .12);
+      if (t !== 'pull' || rand() < .02) say(t === 'pull' ? 'kerze' : t === 'road' ? 'leitung' : t === 'guard' || t === 'shade' ? 'sturm' : t === 'star' ? 'stern' : t === 'meteor' ? 'schnuppe' : t === 'job' ? 'auftrag' : L.IDEAS[t] || t === 'fork' ? 'idee' : 'kauf', L.IDEAS[t] || t === 'fork' || t === 'job' || t === 'guard' ? .5 : .12);
       return t === 'pull' ? 170 : 420;
     },
   };

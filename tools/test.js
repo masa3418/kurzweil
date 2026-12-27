@@ -669,7 +669,7 @@ function shine(level) {
       if (S.jobs.length) L.accept(S, 0);
       L.setKind(S, L.bestKind(S));
     } else if (S.phase === 2) { L.guard(S); const k = L.nextRoad(S); if (L.power(S) < L.need(S) + 30) L.buy(S, 'wind'); else if (k >= 0) L.wire(S, k); }
-    else { if (S.offer.length) L.pickSign(S, S.offer[1]); L.setShare(S, L.eta(S, 10) < 25 ? 10 : 90); }
+    else { if (S.offer.length) L.pickSign(S, S.offer[1]); L.catchStar(S); L.repel(S); const n = L.nextStar(S); if (n.star >= 0 && !n.bots) L.light(S, n.star); }
     if (S.event) L.decide(S, sec % 2);
     for (const k of L.open(S)) L.invent(S, k);
     if (sec % 300 === 0) eq(L.sanitize(clone(S)), S, 'gültig');
@@ -683,7 +683,7 @@ test('Lichtermeer: lässt sich zu Ende spielen, in passender Zeit', () => {
   ok(b.min > 25 && b.min < 48, `lang: ${b.min.toFixed(1)} Minuten`);
 });
 // Wer nur tut, was der Ratgeber sagt, muss ans Ziel kommen
-const { follow, workshop, land } = require('./licht-messen.js');
+const { follow, workshop, land, sky } = require('./licht-messen.js');
 function guided(level, seed = 1, atlas = []) {
   const S = L.create(level, makeRand(seed), atlas);
   let sec = 0, gifts = 0;
@@ -772,6 +772,38 @@ test('Lichtermeer: das Land aus Version 0.7 bekommt eine Karte', () => {
     const T = L.sanitize(clone(S)); ok(T && T.map, 'geladen'); L.tick(T, 1); ok(T.lit >= L.LAND * share * .97 && L.sanitize(clone(T)), `${share}: ${(T.lit / L.LAND).toFixed(2)}`);
   }
 });
+// Himmel mit dem Sternbild k, ohne Schatten und Schnuppen
+const above = (k, extra = {}) => { const S = Object.assign(L.create('normal', makeRand(9)), { status: 'laeuft', phase: 3, total: 4e7, bots: 30, done: ['docht', 'form', 'band', 'strom', 'faden', 'led', 'netz', 'rakete'], offer: [k, k === 'eule' ? 'biene' : 'eule'] }); L.pickSign(S, k); return Object.assign(S, { nextCloud: 9e8, nextMeteor: 9e8 }, extra); };
+test('Lichtermeer: jedes Sternbild lässt sich Stern für Stern anzünden', () => {
+  for (const k of Object.keys(L.SIGNS)) {
+    const S = above(k), n = S.heaven.kind.length; let lit = 0;
+    for (; lit < n + 1 && !S.full; lit++) { S.bots = L.room(S); S.nextCloud = 9e8; const i = S.heaven.kind.findIndex((q, j) => L.lightable(S, j) && L.starCost(S, j) < S.bots); ok(i >= 0 && L.light(S, i), `${k}: Stern ${lit}`); if (!S.full) ok(L.sanitize(clone(S)), 'gültig'); }
+    eq([lit, S.full, S.stars], [n, 1, L.PARTS[0]], k);
+  }
+});
+test('Lichtermeer: Boten, Sternarten und Schatten', () => {
+  const S = above('kompass'), H = S.heaven; H.kind.fill('stern'); H.kind[1] = 'doppel'; H.kind[2] = 'riese'; H.kind[4] = 'pulsar'; H.kind[6] = 'nebel';
+  const K = L.room(S), grow = part => { const T = clone(S); T.bots = K * part; const b = T.bots; L.tick(T, 1); return T.bots - b; };
+  ok(grow(.5) > grow(.1) * 2 && grow(.5) > grow(.95) * 2, 'halb voll wächst am schnellsten'); const T = clone(S), U = clone(S); L.tick(T, 40); for (let q = 0; q < 200; q++) L.tick(U, .2); ok(Math.abs(T.bots / U.bots - 1) < .001 && T.bots < K, 'Zeitsprünge stimmen, nie mehr als Platz');
+  S.bots = K; ok(L.light(S, 0) && !L.light(S, 0) && !L.lightable(S, 3) && L.lightable(S, 1) && L.room(S) > K, 'weiter nur entlang der Linien, mehr Platz');
+  const g = L.growRate(S); S.bots = 200; ok(L.light(S, 1) && L.growRate(S) > g * 1.15, 'Doppelstern'); const c3 = L.starCost(S, 3); S.bots = 200; L.light(S, 2); ok(Math.abs(L.starCost(S, 3) / c3 - L.SKYWARD.giant) < .01, 'Riese macht Nachbarn billiger');
+  const prices = [...Array(30).keys()].map(q => L.starCost({ ...S, clock: q }, 4)); ok(Math.max(...prices) > Math.min(...prices) * 3, 'Pulsar schwankt');
+  H.shade = { star: 1, until: S.clock + 5 }; const V2 = clone(S), W2 = clone(S); W2.heaven.shield = 1; ok(L.repel(S) && !S.heaven.shade && !L.repel(S), 'vertrieben'); const b = W2.bots; ok(L.repel(W2) && W2.bots === b && !W2.heaven.shield, 'Schild');
+  L.tick(V2, 6); eq([V2.heaven.on[1], V2.stars < S.stars, L.lightable(V2, 1), !!L.sanitize(clone(V2))], [2, true, true, true], 'erloschen, aber wieder anzuzünden');
+  for (const bad of [{ ...H, kind: ['stern'] }, { ...H, on: H.on.map(() => 3) }, { ...H, shade: { star: 99, until: 1 } }, null]) eq(L.sanitize({ ...clone(S), heaven: bad }), null, 'ungültig');
+});
+test('Lichtermeer: am Himmel zählen Reihenfolge und Zeitpunkt', () => {
+  const mean = opt => sum([1, 2, 3, 4, 5, 6, 7, 8].map(k => sky(L, makeRand, 'kurz', k, opt).min)) / 8, base = mean({});
+  ok(mean({ star: 'zufall' }) > base * 1.15 && mean({ meteor: false }) > base * 1.1, 'planlos dauert länger'); const q = sky(L, makeRand, 'normal', 1), r = sky(L, makeRand, 'normal', 1, { shade: 'nie' }); ok(r.lost > q.lost + 3 && r.S.status === 'gewonnen', 'ohne Abwehr erlöschen Sterne, man kommt trotzdem ans Ziel');
+  const ways = ['schwarm', 'spiegel'].flatMap(a => ['besen', 'prisma'].map(b => mean({ way: [a, b] }))); ok(Math.max(...ways) < Math.min(...ways) * 1.3, 'alle Wege brauchbar: ' + ways.map(m => m.toFixed(1)).join(' '));
+});
+test('Lichtermeer: der Himmel aus Version 0.7 bekommt Sterne zum Anzünden', () => {
+  for (const [full, share] of [[0, 0], [1, .5], [3, .99]]) {
+    const S = Object.assign(L.create('normal', makeRand(5)), { status: 'laeuft', phase: 3, total: 1e15, lit: L.LAND, bots: 1e9, full, signs: ['eule', 'fuchs', 'schiff', 'buch'].slice(0, full + 1), stars: (full ? L.PARTS[full - 1] : 0) + share * (L.PARTS[full] - (full ? L.PARTS[full - 1] : 0)), done: ['docht', 'form', 'band', 'strom', 'schule', 'faden', 'led', 'netz', 'rakete', 'segel', 'spiegel', 'schwarm'] });
+    for (const k of ['kind', 'value', 'town', 'towns', 'jobs', 'job', 'nextJob', 'kept', 'news', 'map', 'heaven']) delete S[k];
+    const T = L.sanitize(clone(S)); ok(T && T.heaven && Math.abs(T.heaven.on.filter(o => o).length / T.heaven.on.length - share) < .2, `geladen ${full}`); L.tick(T, 1); ok(L.sanitize(clone(T)), 'gültig');
+  }
+});
 test('Lichtermeer: allein mit den Hinweisen kommt man ans Ziel', () => {
   for (const [level, most] of [['kurz', 15], ['normal', 40]]) for (const seed of [1, 2]) {
     const { S, min, gifts } = guided(level, seed), rich = guided(level, seed, Object.keys(L.SIGNS));
@@ -786,18 +818,18 @@ test('Lichtermeer: allein mit den Hinweisen kommt man ans Ziel', () => {
 test('Lichtermeer: Sternbilder, Sternschnuppen und Wolken', () => {
   const S = Object.assign(L.create('normal', makeRand(4), ['biene', 'krone', 'eule']), { status: 'laeuft' });
   eq([S.wax, S.money, L.minds(S)], [350, 5, 1], 'Atlas hilft ab dem Start');
-  Object.assign(S, { phase: 3, done: ['docht', 'form', 'band', 'strom', 'faden', 'led', 'netz', 'rakete'], total: 4e7, bots: 1000, share: 10 });
+  Object.assign(S, { phase: 3, done: ['docht', 'form', 'band', 'strom', 'faden', 'led', 'netz', 'rakete'], total: 4e7, bots: 30 });
   L.tick(S, 1);
   const { offer, clock, stars } = S;
   ok(offer.length === 2 && !offer.some(k => S.atlas.includes(k)), 'zwei neue zur Wahl');
   for (let seed = 0; seed < 30; seed++) { const T = Object.assign(clone(S), { offer: [], rng: seed }); L.tick(T, 1); ok(L.SIGNS[T.offer[0]].now[0] !== L.SIGNS[T.offer[1]].now[0], 'verschiedene Hilfe ' + T.offer); }
   L.tick(S, 600); eq([S.clock, S.stars, S.offer], [clock, stars, offer], 'ohne Wahl steht die Zeit');
   ok(!L.pickSign(S, 'biene') && L.pickSign(S, offer[0]) && !S.offer.length, 'gewählt');
-  const rate = L.starRate(S);
-  S.cloud = S.clock + 50; ok(Math.abs(L.starRate(S) / rate - L.CLOUD.dim) < 1e-9, 'Wolke dämpft');
-  ok(L.clearCloud(S) && Math.abs(S.bots - 1000 * (1 - L.CLOUD.cost)) < 1e-6 && !L.clearCloud(S), 'vertrieben');
+  const H = S.heaven, stop = () => { S.nextCloud = S.nextMeteor = 9e8; };
+  eq([H.kind.length, H.on.includes(1)], [L.FIGURES[offer[0]][0].length, false], 'alle Sterne dunkel'); stop(); eq(L.sanitize(clone(S)), S, 'gültig');
   ok(!L.catchStar(S), 'keine Schnuppe da'); S.meteor = S.clock + 5; const b = S.bots; ok(L.catchStar(S) && S.bots > b && !L.catchStar(S), 'gefangen');
-  for (let k = 0; k < 200 && !S.full; k++) L.tick(S, 5);
+  for (let k = 0; k < 200 && !S.full; k++) { stop(); S.bots = L.room(S); L.light(S, H.kind.findIndex((q, i) => L.lightable(S, i))); }
+  S.news = null;
   eq([S.full, S.stars, S.offer.length, L.finished(S)], [1, L.PARTS[0], 2, [offer[0]]], 'erstes Bild fertig, nächste Wahl');
   eq(L.sanitize(clone(S)), S, 'gültig');
   for (const bad of [{ ...S, full: 2 }, { ...S, offer: ['x', 'y'] }, { ...S, offer: [offer[0]] }, { ...S, atlas: ['toString'] }, { ...S, luck: { make: 9 } }, { ...S, event: 'sturm' }]) eq(L.sanitize(bad), null, 'ungültig');
@@ -815,7 +847,7 @@ test('Lichtermeer: Begebenheiten schaden nicht, ältere Partien laufen weiter', 
   Object.assign(S, { status: 'laeuft', phase: 3, done: ['docht', 'form', 'band', 'strom', 'faden', 'led', 'netz', 'rakete'], total: 4e7, bots: 1e6, stars: 5e10, clock: 900 });
   const old = clone(S); for (const k of fresh) delete old[k];
   const T = L.sanitize(old);
-  ok(T && T.stars === 5e10 && !T.signs.length, 'Partie aus 0.4.0'); L.tick(T, 1); L.pickSign(T, T.offer[0]); L.tick(T, 1); eq(T.full, 1, 'holt die Sternbilder nach');
+  ok(T && T.stars === 5e10 && !T.signs.length, 'Partie aus 0.4.0'); L.tick(T, 1); L.pickSign(T, T.offer[0]); L.tick(T, 1); ok(T.heaven && T.stars === 0 && L.sanitize(clone(T)), 'beginnt mit dem ersten Sternbild');
 });
 test('Lichtermeer: mehrere auf einmal kaufen, genau wie angezeigt', () => {
   for (const money of [0, 6, 11, 40, 1e4]) {
