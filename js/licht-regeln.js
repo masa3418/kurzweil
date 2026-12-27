@@ -8,6 +8,10 @@
 // Werkstatt: Einfache Kerzen bringen viel Licht, feine viel Geld (kind). Man wählt eine von zwei Städten (TOWNS) und an drei Scheidewegen
 // eine von zwei Erfindungen (or: die andere entfällt). Aufträge (JOBS) verlangen eine Sorte bis zu einer Frist; was dafür gezogen wird, kommt
 // nicht in den Verkauf. Welcher Weg der beste ist, hängt an der Stadt – beim Abstimmen mit tools/licht-messen.js nachmessen.
+// Land: eine Karte (S.map) mit 15 Orten. Leitungen verbinden sie mit dem Heimatort; verbundene Orte werden nach und nach hell, brauchen Strom
+// und bringen Geld. Besondere Orte (SPOTS) helfen, sobald sie hell sind. Stürme kappen Leitungen in ihrer Bahn, abgeschnittene Orte werden
+// wieder dunkel – ein zweiter Weg schützt davor, oder man sichert die Leitungen, solange der Sturm erst aufzieht. Orte bitten um Anschluss bis
+// zu einer Frist (wish) und bedanken sich mit Geld, Ideen oder einem Windrad.
 // Werte zum Abstimmen stehen oben. Danach mit einem Testspieler messen (tools/test.js spielt eine Partie durch).
 // ---------------------------------------------------------------------------
 const LichtRegeln = (() => {
@@ -50,8 +54,7 @@ const LichtRegeln = (() => {
   const SHOP = {
     machine: { phase: 1, base: 5, grow: 1.11 },
     ads: { phase: 1, base: 40, grow: 2 },
-    wind: { phase: 2, base: 250, grow: 1.09 },
-    works: { phase: 2, base: 400, grow: 1.09 },
+    wind: { phase: 2, base: 400, grow: 1.15 },
   };
   // Erfindungen: Kosten in Ideen; after = vorher nötig, when = weitere Bedingung; mul = Faktor auf make, sell, lamp, power, grow, shine, think
   const IDEAS = {
@@ -66,18 +69,30 @@ const LichtRegeln = (() => {
     laden: { phase: 1, cost: 380, after: ['band', 'atelier'], or: 'stube', mul: { sell: 5 } },
     stube: { phase: 1, cost: 380, after: ['band', 'atelier'], or: 'laden', mul: { muse: 3 } },
     strom: { phase: 1, cost: 600, after: ['band', 'atelier'], when: S => S.total >= 100000 },
-    schule: { phase: 2, cost: 300, mul: { think: 2 } },
-    faden: { phase: 2, cost: 500, mul: { lamp: 3 } },
-    fluegel: { phase: 2, cost: 800, mul: { power: 3 } },
-    led: { phase: 2, cost: 1400, after: 'faden', mul: { lamp: 5, power: 1.5 } },
-    netz: { phase: 2, cost: 2200, after: 'led', mul: { lamp: 4, power: 3 } },
-    rakete: { phase: 2, cost: 3000, after: 'netz', when: S => S.lit >= LAND },
+    schule: { phase: 2, cost: 400, mul: { think: 2 } },
+    faden: { phase: 2, cost: 700, mul: { lamp: 1.5 } },
+    fluegel: { phase: 2, cost: 1000, after: 'faden', or: 'netz', mul: { power: 1.6 } },
+    netz: { phase: 2, cost: 1000, after: 'faden', or: 'fluegel', mul: { thrift: .72 } },      // Erdkabel: Stürme richten nichts mehr an, und es geht weniger Strom verloren
+    led: { phase: 2, cost: 2000, after: ['fluegel', 'netz'], or: 'trupp', mul: { thrift: .75, lamp: 1.3 } },
+    trupp: { phase: 2, cost: 2000, after: ['fluegel', 'netz'], or: 'led', mul: { wire: .5, mill: .5 } },
+    rakete: { phase: 2, cost: 4000, after: ['led', 'trupp'], when: S => S.lit >= LAND },
     segel: { phase: 3, cost: 900, mul: { grow: 1.4 } },
     spiegel: { phase: 3, cost: 1600, mul: { shine: 8 } },
     schwarm: { phase: 3, cost: 2600, after: 'segel', mul: { grow: 1.4 } },
     prisma: { phase: 3, cost: 4000, after: 'spiegel', mul: { shine: 12 } },
     fernrohr: { phase: 3, cost: 1200, mul: { catch: 2 } },
     besen: { phase: 3, cost: 2000, mul: { clear: 1 } },
+  };
+  // ---------------------------------------------------------------- Landkarte: 360 × 250 Punkte, Felder in 5 Spalten und 3 Reihen
+  const MAP = { w: 360, h: 250, cols: 5, rows: 3, near: 118 };
+  // Preis je Punkt Leitung und Aufschlag je gebauter, Strom und Geld je Einwohnerstufe, Sekunden bis hell und bis dunkel
+  const TUNE = { wire: 15, more: .16, unit: 14, earn: 3.4, glow: 34, fade: 22 };
+  const STORM = { every: [42, 68], warn: 9, wide: 105, hit: .75, most: 5, mend: .6, guard: .16 };      // Abstand, Vorwarnung (echte Sekunden), Breite, Trefferquote, Reparatur und Sichern als Anteil am Preis
+  const WISH = { gap: [14, 28], time: [45, 75], pay: ['money', 'ideas', 'wind'] };
+  // Besondere Orte; mul wirkt, sobald der Ort hell ist
+  const SPOTS = {
+    leuchtturm: { mul: { wire: .7 } }, universitaet: { mul: { think: 1.6 } }, theater: { mul: { fare: 1.35 } },
+    stausee: { power: 60 }, glashuette: { mul: { lamp: 1.6 } }, wetterwarte: { mul: { storm: .4 } },
   };
   const NUMBERS = ['total', 'stock', 'money', 'wax', 'ideas', 'clock', 'lit', 'bots', 'stars'];
   const COUNTS = ['machine', 'ads', 'wind', 'works'];
@@ -86,7 +101,7 @@ const LichtRegeln = (() => {
   const finished = S => S.signs.slice(0, S.full);
   const mul = (S, what) => S.done.reduce((m, k) => m * ((IDEAS[k].mul || {})[what] || 1), 1) * (S.luck[what] || 1)
     * finished(S).reduce((m, k) => m * (SIGNS[k].now[0] === what ? SIGNS[k].now[1] : 1), 1) * S.atlas.reduce((m, k) => m * (SIGNS[k].keep[0] === what ? SIGNS[k].keep[1] : 1), 1)
-    * ((S.town && TOWNS[S.town].mul[what]) || 1);
+    * ((S.town && TOWNS[S.town].mul[what]) || 1) * (S.phase === 2 && S.map ? S.map.places.reduce((m, p) => m * (p.spot && p.lit > .99 ? (SPOTS[p.spot].mul || {})[what] || 1 : 1), 1) : 1);
   const kept = (S, what) => S.atlas.reduce((n, k) => n + (SIGNS[k].keep[0] === what ? SIGNS[k].keep[1] : 0), 0);
   // Zufallszahl 0 … 1 aus dem Spielstand
   function roll(S) {
@@ -104,7 +119,7 @@ const LichtRegeln = (() => {
   function create(level, rand = () => .5, atlas = []) {
     const S = { v: 1, level, status: 'neu', t: 0, phase: 1, total: 0, stock: 0, money: 0, wax: 200, price: 25, ideas: 0, clock: 0, machine: 0, ads: 0, wind: 0, works: 0, lit: 0, bots: 0, stars: 0, share: 90, done: [], at: 0,
       rng: Math.floor(rand() * 2 ** 31), atlas: atlas.slice(), luck: {}, event: '', past: '', nextEvent: 0, signs: [], full: 0, offer: [], meteor: 0, nextMeteor: 0, cloud: 0, nextCloud: 0,
-      kind: 'einfach', value: 1, town: '', towns: [], jobs: [], job: null, nextJob: 0, kept: 0, news: null };
+      kind: 'einfach', value: 1, town: '', towns: [], jobs: [], job: null, nextJob: 0, kept: 0, news: null, map: null };
     S.wax += kept(S, 'wax'); S.money += kept(S, 'money');
     S.nextEvent = later(S, 150, 220);
     return S;
@@ -114,9 +129,14 @@ const LichtRegeln = (() => {
   const makeRate = S => S.machine * mul(S, 'make') * KINDS[S.kind].make * mul(S, S.kind === 'fein' ? 'fine' : 'plain');
   const demand = S => 2 * (25 / S.price) ** 1.4 * 1.35 ** S.ads * mul(S, 'sell') * (S.kind === 'fein' ? 1 : mul(S, 'crowd'));
   const valueOf = S => KINDS[S.kind].worth * (S.kind === 'fein' ? mul(S, 'noble') : 1);     // Erlös je Kerze, gemessen am Preis einer einfachen
-  const power = S => S.wind * 10 * mul(S, 'power');
-  const need = S => S.works * 8 * Math.sqrt(mul(S, 'lamp'));
-  const lampRate = S => S.works * 40 * mul(S, 'lamp') * (S.works ? Math.min(1, power(S) / need(S)) : 0);
+  // Strom: Windräder und Stausee; gebraucht wird er von allen verbundenen Orten. Reicht er nicht, geht alles langsamer.
+  const power = S => S.wind * 10 * mul(S, 'power') + (S.map ? S.map.places.reduce((n, p) => n + (p.spot && p.lit > .99 && SPOTS[p.spot].power || 0), 0) : 0);
+  const heads = (S, list) => [...list].reduce((n, i) => n + S.map.places[i].size, 0);
+  const need = (S, on = linked(S)) => heads(S, on) * TUNE.unit * mul(S, 'thrift');
+  const supply = (S, on) => Math.min(1, power(S) / Math.max(1, need(S, on)));
+  const fare = S => { const on = linked(S); return [...on].reduce((n, i) => n + S.map.places[i].size * S.map.places[i].lit, 0) * TUNE.earn * mul(S, 'fare') * Math.sqrt(mul(S, 'lamp')) * supply(S, on); };
+  // Lampen, die gerade je Sekunde angehen (für die Anzeige)
+  function lampRate(S) { const on = linked(S), all = heads(S, S.map.places.keys()); return [...on].reduce((n, i) => n + (S.map.places[i].lit < 1 ? S.map.places[i].size : 0), 0) / all * LAND * supply(S, on) * mul(S, 'lamp') / TUNE.glow; }
   const ideaRate = S => (S.phase === 1 ? .45 * mul(S, 'muse') : 1) * minds(S) * mul(S, 'think');
   const growRate = S => .035 * S.share / 100 * mul(S, 'grow');
   const cloudy = S => S.cloud > S.clock;
@@ -131,7 +151,6 @@ const LichtRegeln = (() => {
   // Sekunden, bis das Land oder das laufende Sternbild ganz leuchtet, wenn alles so bleibt (Infinity = nie)
   function eta(S, share = S.share, bots = S.bots) {
     const speed = LEVELS[S.level].speed;
-    if (S.phase === 2) return (LAND - S.lit) / lampRate(S) / speed;
     const g = growRate({ ...S, share }), r = starRate({ ...S, share, bots }), rest = goal(S) - S.stars;
     return (r <= 0 ? Infinity : g > 0 ? Math.log(1 + rest * g / r) / g : rest / r) / speed;
   }
@@ -152,8 +171,7 @@ const LichtRegeln = (() => {
       if (!S.town && !S.towns.length && S.total >= 100) S.towns = shuffled(S, Object.keys(TOWNS)).slice(0, 2);
       if (has(S, 'docht') && !S.job && !S.jobs.length && !S.event && S.clock >= S.nextJob) S.jobs = offers(S);
     } else if (S.phase === 2) {
-      const made = lampRate(S) * dt;
-      S.total += made; S.lit = Math.min(LAND, S.lit + made); S.money += made * .06;
+      country(S, dt);
     } else {
       if (S.full >= S.signs.length) { if (!S.offer.length) offer(S); S.clock -= dt; S.ideas -= ideaRate(S) * dt; return; }     // die Boten warten auf die Wahl
       const made = starRate(S) * dt;
@@ -169,6 +187,91 @@ const LichtRegeln = (() => {
     }
     if (S.phase < 3 && !S.event && !S.jobs.length && S.clock >= S.nextEvent && S.total > 300) happen(S);
   }
+  // ---------------------------------------------------------------- Land: Karte, Leitungen, Stürme
+  // Orte in Feldern verteilt, Wege zwischen Nachbarn ohne Kreuzungen. Der Heimatort liegt in der Mitte, die besonderen Orte verstreut.
+  function survey(S) {
+    const { cols, rows, near } = MAP, cw = MAP.w / cols, ch = MAP.h / rows, home = cols + 1 + Math.floor(roll(S) * (cols - 2));
+    for (;;) {
+      const places = Array.from({ length: cols * rows }, (_, i) => ({ x: Math.round(cw * (i % cols + .5 + (roll(S) - .5) * .46)), y: Math.round(ch * (Math.floor(i / cols) + .5 + (roll(S) - .5) * .4)) + 2, size: 1, spot: '', name: 0, lit: 0 }));
+      // Die Namen unter den Orten dürfen sich nicht überdecken
+      if (places.some((p, i) => places.some((q, n) => n > i && Math.abs(p.x - q.x) < 56 && Math.abs(p.y - q.y) < 15))) continue;
+      const others = shuffled(S, [...places.keys()].filter(i => i !== home)), names = shuffled(S, [...Array(24).keys()]);
+      others.forEach((i, n) => { places[i].size = n < 3 ? 4 : n < 8 ? 2 : 1; });
+      shuffled(S, others.slice(3)).slice(0, 6).forEach((i, n) => { places[i].spot = Object.keys(SPOTS)[n]; });
+      places.forEach((p, i) => { p.name = names[i]; });
+      Object.assign(places[home], { size: 2, lit: 1 });
+      const far = (a, b) => Math.hypot(places[a].x - places[b].x, places[a].y - places[b].y), all = [], roads = [];
+      for (let a = 0; a < places.length; a++) for (let b = a + 1; b < places.length; b++) if (far(a, b) <= near) all.push([a, b]);
+      const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+      const cross = ([a, b], [c, d]) => ![a, b].includes(c) && ![a, b].includes(d) && side(places[a], places[b], places[c]) !== side(places[a], places[b], places[d]) && side(places[c], places[d], places[a]) !== side(places[c], places[d], places[b]);
+      for (const e of all.sort((p, q) => far(...p) - far(...q))) if (!roads.some(r => cross(r, e)) && [0, 1].every(k => roads.filter(r => r.includes(e[k])).length < 5)) roads.push([...e, 0]);
+      const map = { home, places, roads, storm: later(S, ...STORM.every), zone: -1, safe: 0, free: 0, wish: null, nextWish: S.clock + 25 };
+      // Alles muss erreichbar sein, und fast jeder Ort soll auch auf einem zweiten Weg zu erreichen sein
+      if (linked({ map }, () => true).size === places.length && places.filter((_, i) => roads.filter(r => r.includes(i)).length < 2).length < 2 && roads.filter(r => r.includes(home)).length > 2) return map;
+    }
+  }
+  // Orte, die über heile Leitungen mit dem Heimatort verbunden sind
+  function linked(S, good = r => r[2] === 1) {
+    const { home, roads } = S.map, on = new Set([home]), todo = [home];
+    while (todo.length) { const i = todo.pop(); for (const r of roads) if (good(r) && (r[0] === i || r[1] === i)) { const n = r[0] === i ? r[1] : r[0]; if (!on.has(n)) { on.add(n); todo.push(n); } } }
+    return on;
+  }
+  const span = (S, r) => { const [a, b] = [S.map.places[r[0]], S.map.places[r[1]]]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  // Neue Leitung (jede weitere etwas teurer) oder Reparatur
+  function roadCost(S, k) {
+    const r = S.map.roads[k], built = S.map.roads.filter(q => q[2]).length;
+    return (r[2] === 2 ? STORM.mend * TUNE.wire * span(S, r) : S.map.free ? 0 : TUNE.wire * span(S, r) * (1 + TUNE.more * built)) * mul(S, 'wire');
+  }
+  const canWire = (S, k) => S.phase === 2 && playing(S) && !!S.map.roads[k] && S.map.roads[k][2] !== 1 && S.map.roads[k].slice(0, 2).some(i => linked(S).has(i));
+  function wire(S, k) {
+    if (!canWire(S, k) || S.money < roadCost(S, k)) return false;
+    const r = S.map.roads[k];
+    S.money -= roadCost(S, k);
+    if (!r[2]) S.map.free = 0;
+    r[2] = 1;
+    return true;
+  }
+  const middle = (S, r) => (S.map.places[r[0]].x + S.map.places[r[1]].x) / 2;
+  const inStorm = (S, r) => S.map.zone >= 0 && Math.abs(middle(S, r) - S.map.zone) < STORM.wide / 2;
+  // Leitungen, die der aufziehende Sturm treffen könnte, und was es kostet, sie zu sichern
+  const atRisk = S => S.map.roads.filter(r => r[2] === 1 && inStorm(S, r));
+  const guardCost = S => atRisk(S).reduce((n, r) => n + STORM.guard * TUNE.wire * span(S, r), 0) * mul(S, 'wire');
+  const canGuard = S => S.phase === 2 && playing(S) && S.map.zone >= 0 && !S.map.safe && atRisk(S).length > 0;
+  function guard(S) { if (!canGuard(S) || S.money < guardCost(S)) return false; S.money -= guardCost(S); S.map.safe = 1; return true; }
+  // Bitte eines Ortes: Anschluss bis zur Frist. Sind alle verbunden, möchte einer mit nur einer Leitung eine zweite.
+  const lines = (S, i) => S.map.roads.filter(r => r[2] === 1 && r.includes(i)).length;
+  const granted = (S, w) => (w.two ? lines(S, w.place) > 1 : linked(S).has(w.place));
+  function ask(S) {
+    const M = S.map, on = linked(S), all = [...M.places.keys()], step1 = all.filter(i => !on.has(i) && M.roads.some(r => r.includes(i) && (on.has(r[0]) || on.has(r[1]))));
+    const two = !step1.length, list = two ? all.filter(i => i !== M.home && lines(S, i) === 1 && M.roads.some(r => !r[2] && r.includes(i))) : step1;
+    if (!list.length) { M.nextWish = later(S, ...WISH.gap); return; }
+    const place = list[Math.floor(roll(S) * list.length)], sec = Math.round(WISH.time[0] + roll(S) * (WISH.time[1] - WISH.time[0]));
+    M.wish = { place, two: two ? 1 : 0, pay: WISH.pay[Math.floor(roll(S) * 3)], until: S.clock + sec, time: sec };
+  }
+  function thanks(S, w) {
+    const rough = TUNE.wire * 75 * (1 + TUNE.more * S.map.roads.filter(r => r[2]).length) * mul(S, 'wire');
+    return { money: Math.round(rough * .8), ideas: Math.ceil(60 + 25 * mul(S, 'think') * minds(S) / 2), wind: 1 }[w.pay];
+  }
+  function country(S, dt) {
+    const M = S.map, on = linked(S), part = supply(S, on), all = heads(S, M.places.keys()), glow = dt * part * mul(S, 'lamp') / TUNE.glow;
+    S.money += fare(S) * dt;
+    M.places.forEach((p, i) => { p.lit = on.has(i) ? Math.min(1, p.lit + glow) : Math.max(0, p.lit - dt / TUNE.fade); });
+    const lit = M.places.every(p => p.lit === 1) ? LAND : LAND * M.places.reduce((n, p) => n + p.size * p.lit, 0) / all;
+    S.total += Math.max(0, lit - S.lit); S.lit = lit;
+    if (M.wish && (granted(S, M.wish) || S.clock >= M.wish.until)) {
+      const w = M.wish, done = granted(S, w), n = thanks(S, w);
+      if (done) { S[w.pay] += n; S.kept++; }
+      M.wish = null; M.nextWish = later(S, ...WISH.gap); S.news = { wish: w.place, done, what: w.pay, n };
+    } else if (!M.wish && S.clock >= M.nextWish) ask(S);
+    if (has(S, 'netz')) { M.zone = -1; return; }
+    if (M.zone < 0 && S.clock >= M.storm - real(S, STORM.warn)) M.zone = Math.round(40 + roll(S) * (MAP.w - 80));
+    if (M.zone >= 0 && S.clock >= M.storm) {
+      let n = 0;
+      if (!M.safe) for (const k of shuffled(S, [...M.roads.keys()])) if (n < STORM.most && M.roads[k][2] === 1 && inStorm(S, M.roads[k]) && roll(S) < STORM.hit * mul(S, 'storm')) { M.roads[k][2] = 2; n++; }
+      S.news = { storm: n, safe: M.safe }; M.zone = -1; M.safe = 0; M.storm = later(S, ...STORM.every);
+    }
+  }
+
   // ---------------------------------------------------------------- Werkstatt: Stadt, Sorte, Aufträge
   function shuffled(S, list) { return list.map(k => [roll(S), k]).sort((a, b) => a[0] - b[0]).map(e => e[1]); }
   function settle(S, k) { if (!playing(S) || !S.towns.includes(k)) return false; S.town = k; S.towns = []; return true; }
@@ -245,13 +348,13 @@ const LichtRegeln = (() => {
   }
 
   // ---------------------------------------------------------------- Begebenheiten: je zwei Möglichkeiten, keine ruiniert die Partie
-  const income = S => (S.phase === 1 ? Math.min(makeRate(S), demand(S)) * S.price / 100 * valueOf(S) : lampRate(S) * .06);
+  const income = S => (S.phase === 1 ? Math.min(makeRate(S), demand(S)) * S.price / 100 * valueOf(S) : fare(S));
   const lucky = (S, what, by) => { S.luck[what] = (S.luck[what] || 1) * by; };
   // Größen, passend zum Stand der Partie – die Oberfläche zeigt sie auf den Knöpfen
   const worth = S => ({
     money: Math.max(10, income(S) * 45), little: Math.max(5, income(S) * 18), wax: Math.ceil(300 + makeRate(S) * 60),
     ideas: Math.ceil(Math.max(12, .5 * Math.min(1200, ...open(S).map(k => ideaCost(S, k))))), machines: Math.max(1, Math.round(S.machine * .1)),
-    works: Math.max(1, Math.round(S.works * .06)), wind: Math.max(2, Math.round(S.wind * .1)), lamps: LAND * .02,
+    wind: Math.max(1, Math.round(S.wind * .12)),
   });
   const EVENTS = {
     haendler: { phase: 1, run: [(S, w) => { S.wax += w.wax; }, (S, w) => { S.money += w.money; }] },
@@ -260,13 +363,13 @@ const LichtRegeln = (() => {
     gewitter: { phase: 1, run: [(S, w) => { S.money += w.money; }, S => { lucky(S, 'sell', 1.15); }] },
     lehrling: { phase: 1, run: [(S, w) => { S.machine += w.machines; }, S => { lucky(S, 'think', 1.15); }] },
     sturm: { phase: 2, run: [(S, w) => { if (roll(S) < .6) { S.money += 1.8 * w.money; return 'gut'; } S.wind = Math.max(1, S.wind - Math.ceil(S.wind * .06)); return 'schlecht'; }, (S, w) => { S.money += w.little; }] },
-    fabrik: { phase: 2, run: [(S, w) => { S.works += w.works; }, (S, w) => { S.wind += w.wind; }] },
-    lichterfest: { phase: 2, run: [(S, w) => { S.lit = Math.min(LAND, S.lit + w.lamps); S.total += w.lamps; }, (S, w) => { S.money += w.money; }] },
+    fabrik: { phase: 2, run: [S => { lucky(S, 'lamp', 1.15); }, (S, w) => { S.wind += w.wind; }] },
+    lichterfest: { phase: 2, run: [S => { S.map.free = 1; }, (S, w) => { S.money += w.money; }] },
     professorin: { phase: 2, run: [S => { lucky(S, 'think', 1.25); }, (S, w) => { S.ideas += w.ideas; }] },
     ingenieur: { phase: 2, run: [S => { lucky(S, 'power', 1.2); }, S => { lucky(S, 'lamp', 1.12); }] },
   };
   function happen(S) {
-    const all = Object.keys(EVENTS).filter(k => EVENTS[k].phase === S.phase && k !== S.past && (S.phase === 1 ? minds(S) > 0 || !['idee', 'lehrling'].includes(k) : S.works > 0));
+    const all = Object.keys(EVENTS).filter(k => EVENTS[k].phase === S.phase && k !== S.past && (S.phase === 1 ? minds(S) > 0 || !['idee', 'lehrling'].includes(k) : S.wind > 0));
     if (all.length) S.event = all[Math.floor(roll(S) * all.length)];
   }
   // Eine der beiden Möglichkeiten wählen: false oder das Ergebnis ('', 'gut', 'schlecht')
@@ -308,7 +411,7 @@ const LichtRegeln = (() => {
     S.price = cents;
     return true;
   }
-  const cost = (S, what) => SHOP[what].base * SHOP[what].grow ** S[what];
+  const cost = (S, what) => SHOP[what].base * SHOP[what].grow ** S[what] * (what === 'wind' ? mul(S, 'mill') : 1);
   const canBuy = (S, what) => playing(S) && SHOP[what].phase === S.phase && S.money >= cost(S, what);
   function buy(S, what, n = 1) {
     let k = 0;
@@ -319,7 +422,7 @@ const LichtRegeln = (() => {
   // Mehrere auf einmal: wie viele das Geld hergibt (2 bis 10) und was sie zusammen kosten
   function bulk(S, what) {
     let n = 0, sum = 0;
-    for (; n < 10; n++) { const c = cost({ [what]: S[what] + n }, what); if (n >= 2 && sum + c > S.money) break; sum += c; }
+    for (; n < 10; n++) { const c = cost({ ...S, [what]: S[what] + n }, what); if (n >= 2 && sum + c > S.money) break; sum += c; }
     return { n, sum };
   }
   function setShare(S, percent) { if (!playing(S) || !isInt(percent, 0, 100)) return false; S.share = percent; return true; }
@@ -331,8 +434,8 @@ const LichtRegeln = (() => {
   function invent(S, k) {
     if (!ready(S, k)) return false;
     S.ideas -= ideaCost(S, k); S.done.push(k);
-    if (k === 'strom') { S.phase = 2; S.money += 3000 + S.stock * S.price / 100; S.stock = 0; S.event = ''; S.job = null; S.jobs = []; S.towns = []; S.nextEvent = later(S, 120, 180); }
-    if (k === 'rakete') { S.phase = 3; S.bots = 10 + kept(S, 'bots'); S.event = ''; offer(S); }
+    if (k === 'strom') { S.phase = 2; S.money = 1500 + Math.min(1500, S.money); S.stock = 0; S.map = survey(S); S.event = ''; S.job = null; S.jobs = []; S.towns = []; S.nextEvent = later(S, 120, 180); }
+    if (k === 'rakete') { S.phase = 3; S.map = null; S.bots = 10 + kept(S, 'bots'); S.event = ''; offer(S); }
     return true;
   }
 
@@ -355,11 +458,19 @@ const LichtRegeln = (() => {
     const gain = Math.max(0, 1e5 - S.total) / Math.max(1, S.machine), loss = less * cost(S, 'machine') / more;
     return loss < gain * (S.kind === 'fein' ? 1.15 : .85) ? 'fein' : 'einfach';
   }
+  // Die beste nächste Leitung: erst flicken, was Orte abschneidet; dann der Ort, der am schnellsten sein Geld (oder seinen Vorteil) wert ist
+  const LIKE = { leuchtturm: 5, stausee: 5, theater: 5, universitaet: 3, glashuette: 4, wetterwarte: 1 };
+  function nextRoad(S) {
+    const on = linked(S), M = S.map, any = [...M.roads.keys()].filter(k => canWire(S, k)), out = k => M.roads[k].slice(0, 2).filter(i => !on.has(i));
+    const best = (list, score) => list.reduce((b, k) => { const v = score(k); return !b || v > b[1] ? [k, v] : b; }, null);
+    const mend = best(any.filter(k => M.roads[k][2] === 2 && out(k).length), k => 1 / roadCost(S, k)), fresh = best(any.filter(k => !M.roads[k][2] && out(k).length), k => { const p = M.places[out(k)[0]]; return (p.size + (LIKE[p.spot] || 0) + (M.wish && M.wish.place === out(k)[0] ? 3 : 0)) / Math.max(1, roadCost(S, k)); });
+    return mend ? mend[0] : fresh ? fresh[0] : -1;
+  }
   const SHARES = { grow: 90, both: 50, shine: 10 };
   // Der nächste sinnvolle Schritt: { id, target, have, want } – target ist der Knopf dazu, have/want der Fortschritt dahin.
   // Wer nur diesen Hinweisen folgt, spielt das Spiel zu Ende (Test).
   function advice(S) {
-    const tip = (id, target, have = 1, want = 1) => ({ id, target, have: Math.min(have, want), want });
+    const tip = (id, target, have = 1, want = 1) => (want > 0 ? { id, target, have: Math.min(have, want), want } : { id, target, have: 1, want: 1 });
     const save = (id, what, spare = 0) => tip(id, what, S.money, cost(S, what) + spare), ripe = open(S).find(k => ready(S, k));
     if (S.phase === 1) {
       const make = makeRate(S), spare = waxCost(S) * Math.ceil(makeRate({ ...S, kind: 'einfach' }) * 15 / 500 + .01), low = S.wax < Math.max(1, make * 12) && !wanted(S);
@@ -383,13 +494,17 @@ const LichtRegeln = (() => {
       if (!minds(S)) return tip('tueftler', null, S.total, MINDS[0]);
     } else if (S.offer.length && S.phase === 3) return tip('sternbild', 'sign');
     else if (falling(S)) return tip('schnuppe', 'meteor');
-    else if (ripe) return tip('erfinden', ripe);
+    else if (ripe) return IDEAS[ripe].or ? tip('scheideweg', 'fork') : tip('erfinden', ripe);
     if (S.event) return tip('begebenheit', 'event');
     const next = open(S).sort((a, b) => IDEAS[a].cost - IDEAS[b].cost)[0];
-    if (S.phase === 2 && S.lit < LAND) {
+    if (S.phase === 2) {
+      const k = S.lit < LAND ? nextRoad(S) : -1, broken = k >= 0 && S.map.roads[k][2] === 2, more = k >= 0 && !broken ? heads(S, S.map.roads[k].slice(0, 2).filter(i => !linked(S).has(i))) * TUNE.unit * mul(S, 'thrift') : 0;
       if (!S.wind) return save('windrad1', 'wind');
-      if (!S.works) return save('werk1', 'works');
-      return power(S) < need(S) ? save('windrad', 'wind') : save('werk', 'works');
+      if (canGuard(S) && atRisk(S).some(r => linked(S, q => q[2] === 1 && q !== r).size < linked(S).size)) return tip('sichern', 'guard', S.money, guardCost(S));
+      if (broken) return tip('flicken', 'road', S.money, roadCost(S, k));
+      if (power(S) < need(S) + more * .5) return save('windrad', 'wind');
+      if (k >= 0) return tip(more ? 'leitung' : 'zweite', 'road', S.money, roadCost(S, k));
+      if (S.lit < LAND) return tip('hell', null, S.lit, LAND);
     }
     if (S.phase === 3 && S.status !== 'gewonnen') {
       if (S.offer.length) return tip('sternbild', 'sign');
@@ -405,6 +520,12 @@ const LichtRegeln = (() => {
     return tip('sammeln', next, S.ideas, next ? ideaCost(S, next) : 1);
   }
 
+  function mapOk(M) {
+    const n = MAP.cols * MAP.rows, num = v => Number.isFinite(v) && v >= 0 && v < 1e9;
+    if (typeof M !== 'object' || !isInt(M.home, 0, n - 1) || !num(M.storm) || !isInt(M.zone, -1, MAP.w) || !isInt(M.free, 0, 1) || !isInt(M.safe, 0, 1) || !num(M.nextWish) || (M.wish !== null && !(M.wish && isInt(M.wish.place, 0, n - 1) && isInt(M.wish.two, 0, 1) && WISH.pay.includes(M.wish.pay) && num(M.wish.until) && isInt(M.wish.time, 1, 1e4))) || !Array.isArray(M.places) || M.places.length !== n || !Array.isArray(M.roads) || M.roads.length > 60) return false;
+    if (!M.places.every(p => p && isInt(p.x, 0, MAP.w) && isInt(p.y, 0, MAP.h + 9) && isInt(p.size, 1, 4) && isInt(p.name, 0, 23) && Number.isFinite(p.lit) && p.lit >= 0 && p.lit <= 1 && (p.spot === '' || Object.hasOwn(SPOTS, p.spot)))) return false;
+    return M.roads.every(r => intList(r, 3, 0, n - 1) && r[0] !== r[1] && r[2] <= 2) && linked({ map: M }, () => true).size === n;
+  }
   const signList = v => Array.isArray(v) && new Set(v).size === v.length && v.every(k => typeof k === 'string' && Object.hasOwn(SIGNS, k));
   function sanitize(raw) {
     if (!baseOk(raw, LEVELS) || !isInt(raw.phase, 1, 3) || !isInt(raw.price, 1, 200) || !isInt(raw.share, 0, 100)) return null;
@@ -420,15 +541,27 @@ const LichtRegeln = (() => {
     if (![...NUMBERS, 'nextEvent', 'meteor', 'nextMeteor', 'cloud', 'nextCloud'].every(k => Number.isFinite(r[k]) && r[k] >= 0 && r[k] < 1e30) || !COUNTS.every(k => isInt(r[k], 0, 5000)) || !Number.isFinite(r.at)) return null;
     if (r.lit > LAND || r.stars > STARS || !Array.isArray(r.done) || new Set(r.done).size !== r.done.length) return null;
     // In der Werkstatt gelten die Voraussetzungen erst seit 0.8 so; Partien von früher haben dort manches in anderer Reihenfolge erfunden
-    if (!r.done.every(k => typeof k === 'string' && Object.hasOwn(IDEAS, k) && IDEAS[k].phase <= r.phase && (IDEAS[k].phase === 1 || !IDEAS[k].after || r.done.includes(IDEAS[k].after)))) return null;
+    if (!r.done.every(k => typeof k === 'string' && Object.hasOwn(IDEAS, k) && IDEAS[k].phase <= r.phase && (IDEAS[k].phase < 3 || !IDEAS[k].after || r.done.includes(IDEAS[k].after)))) return null;
     if (r.phase !== 1 + r.done.includes('strom') + r.done.includes('rakete') || (r.phase === 3 && r.bots < 1)) return null;
     if (!signList(r.atlas) || !signList(r.signs) || !signList(r.offer) || r.offer.length > 2 || r.offer.some(k => r.signs.includes(k)) || !isInt(r.full, 0, 4) || !isInt(r.signs.length, r.full, Math.min(4, r.full + 1))) return null;
     if ((r.phase < 3 && r.signs.length + r.offer.length) || (r.full === 4) !== (r.status === 'gewonnen') || !isInt(r.rng, -(2 ** 31), 2 ** 31)) return null;
     if (!r.luck || typeof r.luck !== 'object' || !Object.entries(r.luck).every(([k, v]) => ['sell', 'think', 'power', 'lamp'].includes(k) && Number.isFinite(v) && v >= 1 && v < 1e3)) return null;
     if (![r.event, r.past].every(k => k === '' || (typeof k === 'string' && Object.hasOwn(EVENTS, k))) || (r.event && EVENTS[r.event].phase !== r.phase)) return null;
-    for (const k of Object.keys(S)) S[k] = k === 'jobs' ? r.jobs.map(j => ({ ...j })) : k === 'job' ? r.job && { ...r.job } : k === 'news' ? null : Array.isArray(S[k]) ? r[k].slice() : k === 'luck' ? { ...r.luck } : r[k];
+    // Bis 0.7 gab es keine Karte: Eine angefangene Partie bekommt eine, auf der schon so viele Orte leuchten, wie es dem Stand entspricht
+    if (r.map === undefined) {
+      r.map = null;
+      if (r.phase === 2) {
+        const T = { ...r, luck: {}, done: [], atlas: [], town: '' }, M = r.map = survey(T);
+        r.rng = T.rng; T.map = M;
+        r.wind = Math.min(r.wind, 12); r.money = Math.min(r.money, 6000);
+        for (let share = 0; share < r.lit / LAND * .98;) { const k = nextRoad({ ...T, money: 1e9, status: 'laeuft' }); if (k < 0) break; M.roads[k][2] = 1; linked(T).forEach(i => { M.places[i].lit = 1; }); share = heads(T, linked(T)) / heads(T, M.places.keys()); }
+      }
+    }
+    if ((r.phase === 2) !== (r.map !== null) || (r.map && !mapOk(r.map))) return null;
+    for (const k of Object.keys(S)) S[k] = k === 'jobs' ? r.jobs.map(j => ({ ...j })) : k === 'job' ? r.job && { ...r.job } : k === 'news' ? null : k === 'map' ? r.map && { ...r.map, wish: r.map.wish && { ...r.map.wish }, places: r.map.places.map(p => ({ ...p })), roads: r.map.roads.map(q => q.slice()) } : Array.isArray(S[k]) ? r[k].slice() : k === 'luck' ? { ...r.luck } : r[k];
     return S;
   }
   return { LEVELS, LAND, STARS, SHOP, IDEAS, MINDS, create, minds, waxCost, makeRate, demand, power, need, lampRate, ideaRate, growRate, starRate, tick, pull, gift, buyWax, setPrice, cost, canBuy, buy, bulk, setShare, open, ready, invent, has, sellRate, eta, shown, SHARES, advice, SIGNS, EVENTS, PARTS, CLOUD, finished, kept, nextMind, goal, base, cloudy, falling, catchGain, catchStar, clearCost, clearCloud, pickSign, decide, worth, ideaCost, sanitize,
-    KINDS, TOWNS, JOBS, wanted, valueOf, settle, setKind, offers, accept, reward, yields, bestKind, mul };
+    KINDS, TOWNS, JOBS, wanted, valueOf, settle, setKind, offers, accept, reward, yields, bestKind, mul,
+    MAP, SPOTS, STORM, TUNE, linked, heads, supply, fare, roadCost, canWire, wire, inStorm, atRisk, guardCost, canGuard, guard, thanks, lines, nextRoad, survey };
 })();
