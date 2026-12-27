@@ -97,6 +97,7 @@
     /* Im Spiel zählt der Platz: Sprache wechselt man in der Übersicht */
     body:has(:is(#play, #kino):not([hidden])) :is(#bLang, #brandText, .sep) { display: none; }
   }
+  #other { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 6px 12px 0; font-size: 14px; } #other[hidden] { display: none; }
   #stage { flex: 1; min-height: 0; overflow: auto; position: relative; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); display: flex; }
 
   /* Das Ergebnis schwebt unten, Hinweise oben über der Kopfzeile – so bleibt das Spielfeld sichtbar */
@@ -493,6 +494,7 @@
 
 <main id="play" hidden>
   <div id="bar"></div>
+  <div id="other" hidden><span data-en="You started this puzzle in German.">Dieses Rätsel hast du auf Englisch angefangen.</span> <button id="bOther" data-en="New puzzle in English">Neues Rätsel auf Deutsch</button></div>
   <div id="stage"></div>
 </main>
 

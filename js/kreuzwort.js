@@ -70,7 +70,7 @@ const Kreuzwort = (() => {
     const { w, h } = S.net, s = tall ? Math.min((W - 4) / w, (H - 204) / h, 44) : Math.min((W - 380) / w, (H - 4) / h, 50);
     box.style.setProperty('--s', Math.max(16, Math.floor(s)) + 'px');
     box.style.setProperty('--h', H + 'px');
-    grid.style.gridTemplateColumns = `repeat(${w}, var(--s))`;
+    grid.style.gridTemplateColumns = `repeat(${w}, calc(var(--s) - 2px))`;    // dazu 2px Abstand, ein Feld belegt also genau --s
   }
 
   // Reihenfolge der Fragen: erst alle waagerechten, dann alle senkrechten
@@ -185,7 +185,7 @@ const Kreuzwort = (() => {
       <h3>Controls</h3>
       <ul><li>Tap a square to choose it, tap it again to change direction.</li>
       <li><b>Keyboard:</b> just type, arrow keys to move, <kbd>Backspace</kbd> to delete</li></ul>`),
-    preview: () => wordPreview(tt(['..K....', 'RATEN..', '..E..I.', '..U.WORT', '..Z..R.'], ['..C....', 'WORDS..', '..O..I.', '..S.CLUE', '..S..E.']), (c, x, y) => (y === 1 ? 'var(--sel)' : 'var(--panel)')),
+    preview: () => wordPreview(tt(['..K....', '..RATEN', '..E.O..', '..U.R..', '..ZIEL.'], ['..C....', 'WORDS..', '..O.T..', '..S.A..', '..STRAW']), (c, x, y) => (y === 1 ? 'var(--sel)' : 'var(--panel)')),
     picbg: 'var(--ink)',
     create: level => R.create(level, Math.random, LANG),
     sanitize: R.sanitize, forSave: s => s, start, stop, resize, key,

@@ -22,13 +22,17 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - **Lichtermeer, Himmel:** Im dritten Abschnitt zeichnest du die Sternbilder selbst, Stern für Stern. Jeder kostet Lichtboten, und die vermehren sich am schnellsten, wenn die
   Rakete halb voll ist. Doppelsterne, Riesen, Pulsare und Nebel haben eigene Wirkungen, Schatten greifen nach hellen Sternen, dazu kommen zwei Scheidewege.
 - **Wörtergitter, Fehler behoben:** Ein Wort, das sich allein durch die kreuzenden Wörter ergibt, wird jetzt abgehakt und zählt zum Sieg.
+- **Worträtsel, Sprache:** Nach dem Umschalten zwischen Deutsch und Englisch kommt sofort ein Rätsel in der neuen Sprache. Ein angefangenes bleibt erhalten, mit einem Knopf für ein neues.
+- **Worträtsel am Handy:** Die Gitter ragen nicht mehr über den rechten Rand. Die Vorschaubilder zeigen echte Wörter.
+- **Englisch durchgesehen:** Geldbeträge mit vorangestelltem €, einige Rätselfragen klarer.
 
 *English:* Sea of Lights: the workshop stage now holds real decisions. Pick a town, switch between plain candles (light) and fine ones (money), choose one of two inventions
 at three crossroads and take on orders with a deadline. In the second stage you light up a new map every game: lay lines from place to place, reach
 special places, brace for storms and answer calls for light. In the sky you draw the constellations yourself, star by star, and time it well: light bearers
 multiply fastest when the rocket is half full.
 
-*English:* Word Grid fix: a word that is filled in completely by the words crossing it is now ticked off and counts towards the win.
+*English:* Word Grid fix: a word that is filled in completely by the words crossing it is now ticked off and counts towards the win. After switching languages, both word puzzles
+now start in the new language; a puzzle you have begun is kept, with a button for a new one. Their grids no longer stick out on phones. The English texts have been reviewed.
 
 *English:* Treasure Digger has grown. From the medium world on, chests hold keepsakes to choose from, every day brings something different, and tremors can
 block your way home. The new Expedition has no fixed end: go home with all your loot, or go one layer deeper and risk half of it? After a win you can go straight on

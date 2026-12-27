@@ -652,6 +652,12 @@ test('Wörtergitter: genau eine Lösung; setzen, umziehen, Tipp', () => {
   for (const bad of [null, {}, { ...S, given: [] }, { ...S, place: S.place.map(() => word) }, { ...S, place: [1] }]) eq(W.sanitize(bad), null, 'ungültig');
 });
 
+test('Worträtsel: Vorschaubilder haben in beiden Sprachen gleich lange Zeilen', () => {
+  for (const f of ['kreuzwort', 'gitter']) {
+    const line = fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8').split('\n').find(l => l.includes('preview:')), rows = line.match(/'[A-Z.]{5,}'/g).slice(0, 10);
+    eq(rows.map(r => r.length - 2), new Array(10).fill(7), f);
+  }
+});
 test('Worträtsel: Wörter, die sich aus den kreuzenden ergeben, gelten als eingesetzt', () => {
   let seen = 0;
   for (let seed = 1; seed <= 25; seed++) {
