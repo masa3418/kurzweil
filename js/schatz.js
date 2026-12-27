@@ -6,11 +6,38 @@
 const Schatz = (() => {
   const R = SchatzRegeln, STEP_MS = 95, HIT_MS = 135, FALL_MS = 170, DIR_NAMES = Object.keys(R.DIRS);
   let S, api, box, cv, g, shop = {}, size = 40, cam = { x: 0, y: 0 }, view = { w: 0, h: 0 };
-  let plan = null, finger = null, frame = 0, next = 0, from = 0, moveAt = -1e9, hitAt = -1e9, face = 'rechts', fx = [], warned = false;
+  let plan = null, finger = null, frame = 0, next = 0, from = 0, moveAt = -1e9, hitAt = -1e9, face = 'rechts', fx = [], warned = false, shake = -1e9;
   let use = {}, falls = [], blasts = [], ask = { to: -1, at: 0 }, wet = -1e9, full = false, blame = '';
   const over = () => S.status !== 'neu' && S.status !== 'laeuft';
   const deep = () => R.room(S) > 0;             // ab „Mittel“: Gefahren, Rucksack und Ausrüstung
-  const vault = () => !!R.LEVELS[S.level].vault;
+  const vault = () => !!R.LEVELS[S.level].vault, trip = () => !!R.LEVELS[S.level].layers;      // trip: Expedition
+  // Fundstücke: [Name, Wirkung, Zeichnung 24 × 24]
+  const L = (d, c, w = 2.4) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, P = (d, c) => `<path d="${d}" fill="${c}"/>`, O = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+  const RELICS = {
+    stiefel: [tt('Federstiefel', 'Feather boots'), tt('Jeder zweite Schritt durch freie Gänge kostet keine Kraft.', 'Every other step through open tunnels costs no strength.'), P('M7 3h6v10l7 3v4H6z', '#a9683a') + P('M6 20h14v2H6z', '#4d2c17') + L('M6 6C3 6 2 8 2 10M6 10c-2 0-3 1-3 3', '#dfe9ee', 2)],
+    schaufel: [tt('Wunderschaufel', 'Wonder shovel'), tt('Erde räumst du ohne Kraft weg.', 'You clear away earth without using strength.'), L('M19 4 11 12', '#a9683a', 3) + L('m16 3 5 5', '#a9683a') + P('m9 9 6 6c-1 5-5 7-11 7 0-6 1-11 5-13z', '#aebbc3')],
+    hammer: [tt('Riesenhammer', 'Giant hammer'), tt('Hartes Gestein braucht einen Schlag weniger.', 'Hard rock takes one blow less.'), L('M12 11 5 21', '#a9683a', 3.2) + P('m8 3 13 7-3 6-13-7z', '#8a98a2')],
+    laterne: [tt('Ewige Laterne', 'Everlasting lantern'), tt('Du siehst ein Feld weiter.', 'You can see one square further.'), L('M8 6a4 4 0 0 1 8 0', '#c9d3d8', 2) + P('M6 7h12v3H6zM6 19h12v3H6z', '#7a868e') + P('M7 10h10v9H7z', '#ffd95e') + P('M12 11c2 3 2 6 0 6s-2-3 0-6z', '#ee7d2b')],
+    beutel: [tt('Bodenloser Beutel', 'Bottomless bag'), tt('Vier Plätze mehr im Rucksack.', 'Four more slots in your backpack.'), P('M8 7h8c5 5 6 15-4 15S3 12 8 7z', '#a9683a') + L('M7 7h10', '#f2b51d') + P('m8 2 4 2 4-2-1 4H9z', '#8a4f27')],
+    rute: [tt('Wünschelrute', 'Divining rod'), tt('Erz im Umkreis von fünf Feldern wird sichtbar.', 'Ore within five squares becomes visible.'), L('M12 21v-8M12 13 5 4M12 13l7-9', '#c08a4c', 3) + O(12, 21, 2, '#2fc3c9')],
+    kompass: [tt('Schatzkompass', 'Treasure compass'), tt('Ein Pfeil zeigt zur nächsten Truhe.', 'An arrow points to the nearest chest.'), O(12, 12, 10, '#c98a14') + O(12, 12, 7.5, '#f7f1e0') + P('m12 5 2.6 7H9.4z', '#d23b2f') + P('m12 19 2.6-7H9.4z', '#3d5563')],
+    helm: [tt('Glückshelm', 'Lucky helmet'), tt('Der erste Steinschlag jedes Tages prallt ab.', 'The first rockfall of each day bounces off.'), P('M4 16a8 9 0 0 1 16 0z', '#f2b51d') + P('M2 16h20v3H2z', '#c98a14') + O(12, 10, 2.6, '#fffbe0')],
+    vogel: [tt('Kanarienvogel', 'Canary'), tt('Er warnt dich rechtzeitig: Gas knallt nicht mehr.', 'It warns you in time: gas no longer explodes.'), P('M6 12a6 6 0 0 1 12-1c0 6-3 9-8 9l-7 2 3-5z', '#ffd43a') + P('m17 8 5 2-5 2z', '#ee7d2b') + O(14.5, 8.5, 1.3, '#22292e') + P('M7 13c3-1 5 0 6 3-3 1-5 0-6-3z', '#e0a91a')],
+    oelzeug: [tt('Ölzeug', 'Oilskins'), tt('Wasser bremst dich nicht, Lava kostet nur 10 Kraft.', 'Water does not slow you, lava costs only 10 strength.'), P('M8 3h8l5 6-3 3v10H6V12L3 9z', '#f2b51d') + L('M12 5v16', '#a97708', 1.8) + O(14.5, 12, 1, '#7a5606') + O(14.5, 16, 1, '#7a5606')],
+    winde: [tt('Seilwinde', 'Winch'), tt('Zieht dich einmal sofort zum Zelt.', 'Pulls you straight back to the tent, once.'), O(12, 9, 7, '#a9683a') + O(12, 9, 4.5, '#d9b98a') + O(12, 9, 1.6, '#4d2c17') + L('M19 9v9a2.5 2.5 0 0 1-5 0', '#aebbc3')],
+    flasche: [tt('Feldflasche', 'Canteen'), tt('Geht dir die Kraft aus, bekommst du einmal 25 zurück.', 'When you run out of strength, you get 25 back, once.'), P('M9 2h6v4H9z', '#7a868e') + O(12, 14, 8, '#3f8a5a') + O(12, 14, 5, '#5fb57d') + P('M12 10c3 4 3 7 0 7s-3-3 0-7z', '#d8f3ff')],
+  };
+  const relic = id => `<svg viewBox="0 0 24 24" aria-hidden="true">${RELICS[id][2]}</svg>`;
+  const DAWN = {
+    regen: tt('Regen! Wasser sickert in die Gänge.', 'Rain! Water is seeping into the tunnels.'), beben: tt('Nachts hat die Erde gebebt. Einige Gänge sind verschüttet.', 'The earth shook at night. Some tunnels are blocked.'),
+    stark: tt(`Gut geschlafen: heute ${R.REST} Kraft mehr.`, `A good night's sleep: ${R.REST} more strength today.`), markt: tt('Markttag: heute alles zum halben Preis!', 'Market day: everything at half price today!'), haendler: '', '': '',
+  };
+  const CRATE = {
+    muenzen: n => tt(`In der Kiste: ${n} Münzen!`, `In the crate: ${n} coins!`), balken: n => (n ? tt(`In der Kiste: ${n === 1 ? 'ein Balken' : n + ' Balken'}.`, `In the crate: ${n} beam${n === 1 ? '' : 's'}.`) : tt('Balken! Aber du kannst keinen mehr tragen.', 'Beams! But you cannot carry any more.')),
+    dynamit: n => (n ? tt('In der Kiste: eine Stange Dynamit.', 'In the crate: a stick of dynamite.') : tt('Dynamit! Aber du kannst keines mehr tragen.', 'Dynamite! But you cannot carry any more.')),
+    brot: n => tt(`Eine vergessene Brotzeit: ${n} Kraft zurück.`, `Somebody's forgotten lunch: ${n} strength back.`), karte: () => tt('Eine alte Karte! Sie zeigt eine Truhe.', 'An old map! It shows a chest.'),
+    fledermaus: () => tt('Fledermäuse! Sie schnappen sich dein bestes Stück Erz.', 'Bats! They snatch your best piece of ore.'), schreck: () => tt('Fledermäuse! Zum Glück ist dein Rucksack leer.', 'Bats! Luckily your backpack is empty.'),
+  };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   function start(stage, a, state) {
@@ -18,7 +45,7 @@ const Schatz = (() => {
     S = state; api = a; plan = finger = null; fx = []; from = S.at; warned = false; face = 'rechts'; falls = []; blasts = []; full = false; blame = ''; ask = { to: -1, at: 0 };
     box = document.createElement('div');
     box.className = 'sg' + (deep() ? ' deep' : '');
-    box.innerHTML = `<canvas role="img"></canvas><div class="panel"><div class="shop"><div class="money"><b></b><small>${tt('Münzen', 'Coins')}</small></div></div></div>`;
+    box.innerHTML = `<canvas role="img"></canvas><div class="relics"></div><section class="over" role="group" hidden></section><div class="panel"><div class="shop"><div class="money"><b></b><small>${tt('Münzen', 'Coins')}</small></div></div></div>`;
     const panel = box.lastChild; shop = {}; use = {};
     cv = box.firstChild; g = cv.getContext('2d');
     for (const [what, name] of [['pick', tt('Spitzhacke', 'Pickaxe')], ['food', tt('Proviant', 'Rations')], ['map', tt('Schatzkarte', 'Treasure map')], ['bag', tt('Rucksack', 'Backpack')],
@@ -35,7 +62,7 @@ const Schatz = (() => {
       const gear = document.createElement('div');
       gear.className = 'gear';
       gear.innerHTML = '<div class="bag"><span></span><small></small></div>';
-      for (const [what, name] of [['beam', tt('Balken setzen', 'Place beam')], ['bomb', tt('Dynamit zünden', 'Light dynamite')]]) {
+      for (const [what, name] of [['beam', tt('Balken setzen', 'Place beam')], ['bomb', tt('Dynamit zünden', 'Light dynamite')], ['winch', tt('Seilwinde', 'Winch')]]) {
         const b = document.createElement('button');
         b.innerHTML = `<b>${name}</b><small></small>`;
         b.onclick = () => apply(what);
@@ -54,7 +81,7 @@ const Schatz = (() => {
     };
     cv.onpointermove = e => { if (finger && e.pointerId === finger.id) { finger.x = e.offsetX; finger.y = e.offsetY; } };
     cv.onpointerup = cv.onpointercancel = () => { finger = null; };
-    info(); resize();        // erst beschriften: die Höhe der Einkaufsleiste zählt mit
+    ways = ''; info(); resize();        // erst beschriften: die Höhe der Einkaufsleiste zählt mit
   }
   function stop() { cancelAnimationFrame(frame); frame = 0; plan = null; finger = null; }
 
@@ -67,7 +94,7 @@ const Schatz = (() => {
     if (Math.max(Math.abs(dx), Math.abs(dy)) < size * .5) return null;
     return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'rechts' : 'links') : dy > 0 ? 'runter' : 'hoch';
   }
-  function go(p) { if (over()) return; plan = p; kick(); }
+  function go(p) { if (over() || R.waiting(S)) return; plan = p; kick(); }
   function kick() { if (!frame) frame = requestAnimationFrame(loop); }
   function home() {
     const way = R.path(S, R.tent(S));
@@ -81,7 +108,7 @@ const Schatz = (() => {
     if (plan && now >= next) turn(now);
     fx = fx.filter(f => now < f.at + 900); falls = falls.filter(f => now < f.t + FALL_MS); blasts = blasts.filter(b => now < b.t + 350);
     draw(now);
-    if (plan || fx.length || falls.length || blasts.length || now < moveAt + STEP_MS || now < hitAt + HIT_MS) kick();
+    if (plan || fx.length || falls.length || blasts.length || now < shake + 450 || now < moveAt + STEP_MS || now < hitAt + HIT_MS) kick();
   }
   function turn(now) {
     let dir = plan.dir;
@@ -106,22 +133,18 @@ const Schatz = (() => {
     if (r.what === 'schritt') { from = was; moveAt = now; next = now + STEP_MS; }
     else { hitAt = now; next = now + HIT_MS; from = S.at; }
     const at = S.at === R.tent(S);
-    if (r.find) { fx.push({ i: R.neighbor(S, S.at, dir), text: '+' + R.VALUE[r.find], at: now }); api.sound(r.find === R.TRUHE ? 'truhe' : r.find === R.KAMMER ? 'kammer' : 'fund'); }
+    if (r.find) { fx.push({ i: R.neighbor(S, S.at, dir), text: '+' + R.worth(S, r.find), at: now }); api.sound(r.find === R.TRUHE ? 'truhe' : r.find === R.KAMMER ? 'kammer' : 'fund'); }
     else if (r.what === 'frei') api.sound(hit === R.ERDE ? 'graben' : 'bruch');
     else if (r.what === 'schlag') api.sound('hacke');
-    if (r.what === 'schritt' && at) {
-      warned = full = false;
-      api.sound(r.load ? 'beute' : 'ablegen');
-      if (r.load) fx.push({ i: S.at, text: '+' + r.load, at: now });
-      const days = R.LEVELS[S.level].days;
-      if (days && !over()) api.toast(S.day === days ? tt('Der letzte Tag vor dem Winter!', 'The last day before winter!') : tt(`Tag ${S.day} von ${days}`, `Day ${S.day} of ${days}`));
-    }
-    if (r.find === R.TRUHE && !over()) api.toast(!vault() ? tt(`Truhe ${S.chests} von ${R.CHESTS} gefunden!`, `Chest ${S.chests} of ${R.CHESTS} found!`)
+    if (r.what === 'schritt' && at) back(r, now);
+    if (r.crate) { fx.push({ i: R.neighbor(S, S.at, dir), text: '?', at: now }); if (['fledermaus', 'schreck'].includes(r.crate.what)) api.sound('falsch'); else api.sound('fund'); api.toast(CRATE[r.crate.what](r.crate.n)); }
+    if (r.find === R.TRUHE && !over()) api.toast(trip() && S.chests === R.CHESTS ? tt('Alle drei Truhen! Ganz unten leuchtet jetzt das Tor zur nächsten Schicht.', 'All three chests! The gate to the next layer now glows at the very bottom.') : !vault() || trip() ? tt(`Truhe ${S.chests} von ${R.CHESTS} gefunden!`, `Chest ${S.chests} of ${R.CHESTS} found!`)
       : S.chests < R.CHESTS ? tt(`Schlüsselteil ${S.chests} von ${R.CHESTS} gefunden!`, `Key piece ${S.chests} of ${R.CHESTS} found!`)
       : tt('Der Schlüssel ist komplett! Ganz unten leuchtet jetzt die Schatzkammer.', 'The key is complete! The vault now glows at the very bottom.'));
     if (r.lost && !full) { full = true; api.toast(tt('Der Rucksack ist voll. Das Wertloseste bleibt liegen.', 'Your backpack is full. The least valuable piece stays behind.')); }
     if (r.what === 'gas') { plan = finger = null; api.sound('gas'); api.toast(tt('Es zischt: Gas! Der nächste Schlag zündet es.', 'It hisses: gas! The next blow sets it off.')); }
     world(r.ev, now);
+    if (R.waiting(S)) plan = finger = null;
     // fertig: Weg zu Ende, oder in das freigelegte Feld getreten und niemand hält mehr gedrückt
     if (plan && (plan.last || (!plan.way && r.what === 'schritt' && !(plan.hold && finger)))) plan = null;
     const open = R.wayHome(S), way = open < 0 ? R.digHome(S) : open;
@@ -130,15 +153,27 @@ const Schatz = (() => {
       if (!plan || !plan.home) { plan = finger = null; api.toast(tt(`Zeit umzukehren! Kraft ${S.power}, Rückweg ${way}.`, `Time to turn back! Strength ${S.power}, way home ${way}.`)); }
     }
     info();
-    if (over()) {
-      plan = finger = null;
-      const text = tt(`${S.points} Punkte · Tag ${S.day}`, `${S.points} points · day ${S.day}`);
-      if (S.status === 'gewonnen') api.finished(vault() ? tt('Du hast die Schatzkammer geöffnet!', 'You opened the vault!') : tt('Alle drei Truhen gefunden!', 'You found all three chests!'), text, true);
-      else {
-        if (r.winter) api.sound('winter');
-        api.finished(r.winter ? tt('Der Winter ist da.', 'Winter has come.') : blame ? tt(`Deine Kraft ist aufgebraucht (${blame}).`, `You ran out of strength (${blame}).`) : tt('Deine Kraft ist aufgebraucht.', 'You ran out of strength.'), text);
-      }
-    } else if (!plan || r.find || at) api.save();
+    if (over()) finish(r); else if (!plan || r.find || at) api.save();
+  }
+  // Zurück am Zelt, zu Fuß oder mit der Seilwinde: Beute, neuer Tag
+  function back(r, now) {
+    warned = full = false;
+    api.sound(r.load ? 'beute' : 'ablegen');
+    if (r.load) fx.push({ i: S.at, text: '+' + r.load, at: now });
+    const days = R.limit(S);
+    if (over() || !r.dawn) return;
+    if (S.today === 'beben') shake = now;
+    const day = !days ? tt(`Tag ${S.day}`, `Day ${S.day}`) : S.day === days ? tt('Der letzte Tag vor dem Winter!', 'The last day before winter!') : tt(`Tag ${S.day} von ${days}`, `Day ${S.day} of ${days}`);
+    if (deep()) api.toast(day + (DAWN[S.today] ? (S.day === days && days ? ' ' : ' · ') + DAWN[S.today] : ''));
+  }
+  function finish(r) {
+    plan = finger = null;
+    const lost = S.status === 'verloren', text = trip() ? tt(`Schicht ${S.layer} · ${S.points} Punkte${lost ? ' (die Hälfte)' : ''}`, `Layer ${S.layer} · ${S.points} points${lost ? ' (half)' : ''}`) : tt(`${S.points} Punkte · Tag ${S.day}`, `${S.points} points · day ${S.day}`);
+    if (!lost) api.finished(trip() ? tt('Heil zurück, mit der ganzen Beute!', 'Safely home with all the loot!') : vault() ? tt('Du hast die Schatzkammer geöffnet!', 'You opened the vault!') : tt('Alle drei Truhen gefunden!', 'You found all three chests!'), text, true);
+    else {
+      if (r.winter) api.sound('winter');
+      api.finished(r.winter ? tt('Der Winter ist da.', 'Winter has come.') : blame ? tt(`Deine Kraft ist aufgebraucht (${blame}).`, `You ran out of strength (${blame}).`) : tt('Deine Kraft ist aufgebraucht.', 'You ran out of strength.'), text);
+    }
   }
   // Was sich nach dem Zug in der Welt bewegt hat: zeigen und hören
   const WHY = { stein: tt('Geröll', 'falling rock'), gas: tt('Gasexplosion', 'gas explosion'), lava: tt('Lava', 'lava'), dynamit: tt('Dynamit', 'dynamite') };
@@ -147,6 +182,10 @@ const Schatz = (() => {
     let hurt = 0;
     blame = '';
     for (const e of ev) {
+      if (e.what === 'helm') { plan = finger = null; api.sound('hacke'); api.toast(tt('Klonk! Der Glückshelm hat gehalten.', 'Clonk! The lucky helmet held.')); continue; }
+      if (e.what === 'flasche') { plan = finger = null; api.sound('fund'); api.toast(tt(`Letzter Schluck aus der Feldflasche: ${R.SIP} Kraft!`, `Last sip from the canteen: ${R.SIP} strength!`)); continue; }
+      if (e.what === 'grollt') { plan = finger = null; shake = now; api.sound('wackelt'); api.toast(tt('Es grollt im Berg. Gleich bricht irgendwo etwas ein!', 'The mountain rumbles. Something is about to cave in!')); continue; }
+      if (e.what === 'einsturz') { shake = now; heard.add('geroell'); if (R.wayHome(S) < 0) api.toast(tt('Einsturz! Der Rückweg ist versperrt.', 'Cave-in! The way home is blocked.')); continue; }
       if (e.what === 'schaden') { hurt += e.n; blame = WHY[e.why]; continue; }
       if (e.what === 'wackelt' && Math.abs(e.at + S.w - S.at) <= 1 && e.at + S.w !== S.at) plan = finger = null;      // eben untergraben: nicht von selbst darunterlaufen
       if (e.what === 'faellt') falls.push({ from: e.at, to: e.to, t: now });
@@ -161,8 +200,10 @@ const Schatz = (() => {
     if (!over()) api.toast(tt(`${blame}: ${hurt} Kraft verloren!`, `${blame[0].toUpperCase() + blame.slice(1)}: you lost ${hurt} strength!`));
   }
   function apply(what) {
-    if (!R.use(S, what)) return;
+    const r = R.use(S, what), now = performance.now();
+    if (!r) return;
     plan = null;
+    if (what === 'winch') { from = S.at; back(r, now); info(); kick(); if (over()) finish(r); else api.save(); return; }
     if (what === 'beam') api.sound('holz');
     else api.sound('lunte');
     if (what === 'bomb') api.toast(tt(`Die Lunte brennt: noch ${S.fuse} Züge. Geh mindestens zwei Felder weg!`, `The fuse is lit: ${S.fuse} moves left. Get at least two squares away!`));
@@ -173,12 +214,34 @@ const Schatz = (() => {
     api.sound('ablegen'); info(); kick(); api.save();
     if (what === 'map') api.toast(tt('Die Karte zeigt dir eine Truhe. Such den hellen Fleck im Dunkeln.', 'The map shows you a chest. Look for the lit patch in the dark.'));
   }
+  // Entscheidungen: Fundstück aus der Truhe, Händler, Tor zur nächsten Schicht. Solange eine offen ist, steht das Spiel.
+  let ways = '';
+  function decide() {
+    const el = box.querySelector('.over'), now = [S.offer.join(), S.trade, S.trade && S.money, S.gate, over()].join('|');
+    if (now === ways) return;
+    ways = now; el.hidden = !R.waiting(S) || over();
+    if (el.hidden) return;
+    const card = (data, pic, name, text, off) => `<button ${data}${off ? ' disabled' : ''}>${pic}<span><b>${name}</b><small>${text}</small></span></button>`, p = R.tradePrice(S);
+    if (S.offer.length) el.innerHTML = `<h3>${S.offer.length > 1 ? tt('In der Truhe liegt ein Fundstück. Welches nimmst du?', 'The chest holds a keepsake. Which one will you take?') : tt('In der Truhe liegt ein Fundstück!', 'The chest holds a keepsake!')}</h3>` + S.offer.map(id => card(`data-take="${id}"`, relic(id), RELICS[id][0], RELICS[id][1])).join('');
+    else if (S.trade) el.innerHTML = `<h3>${tt('Ein Händler am Zelt bietet dir ein Fundstück an.', 'A trader at the tent offers you a keepsake.')}</h3>` + card('data-deal="1"', relic(S.trade), RELICS[S.trade][0], `${RELICS[S.trade][1]}<br><b>${S.money < p ? tt(`${p} Münzen, du hast ${S.money}`, `${p} coins, you have ${S.money}`) : tt(`Kaufen für ${p} Münzen`, `Buy for ${p} coins`)}</b>`, S.money < p) + card('data-deal=""', '', tt('Nein, danke', 'No, thank you'), tt('Er zieht weiter.', 'He moves on.'));
+    else el.innerHTML = `<h3>${tt(`Das Tor zur Schicht ${S.layer + 1} ist offen!`, `The gate to layer ${S.layer + 1} is open!`)}</h3><p>${tt(`Du hast ${S.points} Punkte. Kehrst du heim, gehören sie dir. Geht weiter unten etwas schief, bleibt dir nur die Hälfte.`, `You have ${S.points} points. Go home and they are yours. If something goes wrong further down, you keep only half.`)}</p>` +
+      card('data-pass="1"', '', tt('Tiefer hinab', 'Further down'), tt('Alles ist mehr wert, aber die Luft wird dünner. Der Abstieg dauert einen Tag.', 'Everything is worth more, but the air gets thinner. The descent takes a day.')) + card('data-pass=""', '', tt('Heimkehren', 'Go home'), tt('Beute sichern und die Expedition beenden.', 'Bank the loot and end the expedition.'));
+    el.querySelectorAll('button').forEach(b => { b.onclick = () => settle(b.dataset); });
+  }
+  function settle(d) {
+    const layer = S.layer;
+    if (d.take ? !R.choose(S, d.take) : d.pass !== undefined ? !R.pass(S, !!d.pass) : !R.deal(S, !!d.deal)) return;
+    api.sound(d.take || d.deal ? 'fund' : d.pass ? 'kammer' : 'ablegen');
+    if (S.layer !== layer) { from = S.at; falls = []; blasts = []; fx = []; warned = full = false; api.toast(tt(`Schicht ${S.layer}. Tag ${S.day} von ${R.limit(S)}.`, `Layer ${S.layer}. Day ${S.day} of ${R.limit(S)}.`)); }
+    info(); kick();
+    if (over()) finish({}); else api.save();
+  }
   function info() {
-    const open = R.wayHome(S), way = open < 0 ? R.digHome(S) : open, here = S.at === R.tent(S), days = R.LEVELS[S.level].days;
+    const open = R.wayHome(S), way = open < 0 ? R.digHome(S) : open, here = S.at === R.tent(S), days = R.limit(S);
     cv.setAttribute('aria-label', tt(`Bergwerk. Tiefe ${Math.floor(S.at / S.w)}, Kraft ${S.power}, Rückweg ${way}`, `Mine. Depth ${Math.floor(S.at / S.w)}, strength ${S.power}, way home ${way}`));
-    api.facts([[`${S.chests}/${R.CHESTS}`, vault() ? tt('Schlüssel', 'Keys') : tt('Truhen', 'Chests')], [S.power, tt('Kraft', 'Strength')], [way, open < 0 ? tt('versperrt', 'blocked') : tt('Rückweg', 'Home')]]);
+    api.facts([[`${S.chests}/${R.CHESTS}`, vault() && !trip() ? tt('Schlüssel', 'Keys') : tt('Truhen', 'Chests')], [S.power, tt('Kraft', 'Strength')], [way, open < 0 ? tt('versperrt', 'blocked') : tt('Rückweg', 'Home')]]);
     // Der Tag steht unten beim Rucksack und bei den Münzen, damit die Leiste oben auf dem Handy einzeilig bleibt
-    const today = days ? tt(`Tag ${Math.min(S.day, days)} von ${days}`, `Day ${Math.min(S.day, days)} of ${days}`) : '';
+    const today = days ? (trip() ? tt(`Schicht ${S.layer} · `, `Layer ${S.layer} · `) : '') + tt(`Tag ${Math.min(S.day, days)} von ${days}`, `Day ${Math.min(S.day, days)} of ${days}`) : '';
     if (days) box.querySelector('.money small').textContent = today;
 
     api.tools([{ id: 'heim', icon: 'i-home', label: tt('Zum Zelt', 'To the tent'), off: over() || here, run: home }]);
@@ -195,9 +258,17 @@ const Schatz = (() => {
       box.querySelector('.bag small').textContent = tt(`Rucksack ${S.bag.length}/${R.room(S)}`, `Backpack ${S.bag.length}/${R.room(S)}`) + (today ? ' · ' + today : '');
       for (const what of Object.keys(use)) {
         use[what].disabled = !R.canUse(S, what);
+        if (what === 'winch') { use.winch.hidden = !R.has(S, 'winde'); use.winch.lastChild.textContent = S.spent.includes('winde') ? tt('verbraucht', 'used up') : tt('zum Zelt', 'to the tent'); continue; }
         use[what].lastChild.textContent = what === 'bomb' && S.bomb >= 0 ? tt(`zündet in ${S.fuse}`, `blows in ${S.fuse}`) : tt(`noch ${S[what + 's']}`, `${S[what + 's']} left`);
       }
     }
+    const chips = box.querySelector('.relics'), now = S.relics.join() + S.spent.join();
+    if (chips.dataset.now !== now) {
+      chips.dataset.now = now;
+      chips.innerHTML = S.relics.map(id => `<button data-id="${id}" class="${S.spent.includes(id) ? 'spent' : ''}" aria-label="${esc(RELICS[id][0] + ': ' + RELICS[id][1])}" title="${esc(RELICS[id][0])}">${relic(id)}</button>`).join('');
+      chips.querySelectorAll('button').forEach(b => { b.onclick = () => api.toast(`${RELICS[b.dataset.id][0]}: ${RELICS[b.dataset.id][1]}`); });
+    }
+    decide();
     box.classList.toggle('low', !over() && S.power <= way + 5 && !here);
   }
 
@@ -211,13 +282,14 @@ const Schatz = (() => {
     const dpr = Math.min(3, (devicePixelRatio || 1) * (api.scale || 1));
     cv.width = Math.round(view.w * dpr); cv.height = Math.round(view.h * dpr);
     cv.style.width = view.w + 'px'; cv.style.height = view.h + 'px';
+    box.style.setProperty('--vw', view.w + 'px'); box.style.setProperty('--vh', view.h + 'px');
     box.style.setProperty('--w', Math.max(view.w, Math.min(w, 460)) + 'px');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     draw(performance.now());
   }
   const hash = (i, k) => { let h = Math.imul(i + 11, 374761393) ^ Math.imul(k + 7, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const STONE = { [R.ERDE]: ['#8f6238', '#a97848', '#6d4826'], [R.STEIN]: ['#7f8a90', '#98a4aa', '#626c72'], [R.FELS]: ['#505b66', '#66727e', '#3b444e'], [R.GRUND]: ['#2b2f38', '#3a3f4a', '#1d2027'] };
-  const BASE = { [R.KOHLE]: R.STEIN, [R.GOLD]: R.STEIN, [R.JUWEL]: R.FELS, [R.TRUHE]: R.ERDE, [R.GAS]: R.STEIN, [R.KAMMER]: R.GRUND };
+  const BASE = { [R.KOHLE]: R.STEIN, [R.GOLD]: R.STEIN, [R.JUWEL]: R.FELS, [R.TRUHE]: R.ERDE, [R.GAS]: R.STEIN, [R.KAMMER]: R.GRUND, [R.KISTE]: R.ERDE };
   const ORE = { [R.KOHLE]: ['#20252b', '#454d57'], [R.GOLD]: ['#f2b51d', '#ffe28a'], [R.JUWEL]: ['#2fc3c9', '#b5f5f0'] };
 
   function draw(now) {
@@ -225,14 +297,19 @@ const Schatz = (() => {
     const px = (from % W + (S.at % W - from % W) * f) * s, py = (Math.floor(from / W) + (Math.floor(S.at / W) - Math.floor(from / W)) * f) * s;
     cam.x = Math.max(0, Math.min(W * s - view.w, px + s / 2 - view.w / 2));
     cam.y = Math.max(-2 * s, Math.min(S.h * s - view.h, py + s / 2 - view.h * .45));
+    const quiver = now < shake + 450 && !calm.matches ? Math.sin(now / 18) * s * .09 * (1 - (now - shake) / 450) : 0;
     g.save();
-    g.translate(-cam.x, -cam.y);
-    // Himmel und Wiese
-    const sky = g.createLinearGradient(0, -2 * s, 0, s);
-    sky.addColorStop(0, dark ? '#101a33' : '#8cc7ea'); sky.addColorStop(1, dark ? '#2a3f63' : '#d9f0fa');
+    g.translate(-cam.x + quiver, -cam.y);
+    // Himmel und Wiese; ab der zweiten Schicht der Expedition eine Höhle mit Laternen
+    const cave = S.layer > 1, sky = g.createLinearGradient(0, -2 * s, 0, s);
+    const wet = S.today === 'regen';
+    sky.addColorStop(0, cave ? '#14100d' : dark ? '#101a33' : wet ? '#7f94a3' : '#8cc7ea'); sky.addColorStop(1, cave ? '#3b2a1c' : dark ? '#2a3f63' : wet ? '#b7c5cd' : '#d9f0fa');
     g.fillStyle = sky; g.fillRect(0, -2 * s, W * s, 3 * s);
     if (cam.y < s) {
-      g.fillStyle = dark ? '#f3efd2' : '#ffd95e'; g.beginPath(); g.arc((W - 1.6) * s, -.9 * s, s * .42, 0, 7); g.fill();
+      if (cave) for (const k of [.12, .88]) { g.fillStyle = 'rgba(255,200,90,.22)'; g.beginPath(); g.arc(W * s * k, -.6 * s, s * 1.3, 0, 7); g.fill(); g.fillStyle = '#ffd95e'; g.fillRect(W * s * k - s * .12, -.8 * s, s * .24, s * .36); g.fillStyle = '#6d4826'; g.fillRect(W * s * k - s * .03, -2 * s, s * .06, s * 1.2); }
+      else if (wet) { g.strokeStyle = dark ? '#7f9cc4' : '#eef6fa'; g.lineWidth = Math.max(1, s * .04); g.beginPath(); for (let k = 0; k < W * 4; k++) { const X = hash(k, 91) * W * s, Y = (hash(k, 92) * 2.7 - 2) * s; g.moveTo(X, Y); g.lineTo(X - s * .08, Y + s * .3); } g.stroke(); }
+      else { g.fillStyle = dark ? '#f3efd2' : '#ffd95e'; g.beginPath(); g.arc((W - 1.6) * s, -.9 * s, s * .42, 0, 7); g.fill(); }
+      if (S.trade) trader((R.tent(S) + 2.3) * s, s);
       tent((R.tent(S) + .5) * s, s);
     }
     const y0 = Math.max(1, Math.floor(cam.y / s)), y1 = Math.min(S.h - 1, Math.floor((cam.y + view.h) / s));
@@ -242,6 +319,7 @@ const Schatz = (() => {
       if (!calm.matches && S.seen[f.to]) boulder(f.from, f.from % W * s, y * s, s);
     }
     miner(px + s / 2, py + s, s, now);
+    if (R.has(S, 'kompass') && !over()) needle(px + s / 2, py + s / 2, s);
     if (S.bomb >= 0) dynamite(S.bomb % W * s, Math.floor(S.bomb / W) * s, s);
     for (const b of blasts) {
       const q = (now - b.t) / 350, X = (b.at % W + .5) * s, Y = (Math.floor(b.at / W) + .5) * s;
@@ -254,6 +332,22 @@ const Schatz = (() => {
       g.globalAlpha = Math.max(0, 1 - a * a); g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.65)'; g.strokeText(text, X, Y); g.fillStyle = bad ? '#ff8d78' : '#ffe28a'; g.fillText(text, X, Y);
     }
     g.restore();
+  }
+  // Kompass: Pfeil neben dem Männchen zur nächsten Truhe (oder zum offenen Tor)
+  function needle(x, y, s) {
+    const kind = S.chests < R.CHESTS ? R.TRUHE : R.KAMMER, all = S.cells.flatMap((c, i) => (c === kind ? [[i % S.w - S.at % S.w, Math.floor(i / S.w) - Math.floor(S.at / S.w)]] : []));
+    if (!all.length) return;
+    const [dx, dy] = all.sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0], a = Math.atan2(dy, dx);
+    g.save(); g.translate(x + Math.cos(a) * s * 1.05, y + Math.sin(a) * s * 1.05); g.rotate(a);
+    g.lineWidth = Math.max(2, s * .08); g.strokeStyle = 'rgba(0,0,0,.7)'; g.fillStyle = '#ff5a48'; g.beginPath(); g.moveTo(s * .3, 0); g.lineTo(-s * .16, -s * .2); g.lineTo(-s * .06, 0); g.lineTo(-s * .16, s * .2); g.closePath(); g.stroke(); g.fill(); g.restore();
+  }
+  // Der Händler mit seinem Karren
+  function trader(x, y) {
+    const s = size;
+    g.fillStyle = '#7a4a2a'; g.fillRect(x - s * .1, y - s * .62, s * 1.1, s * .36);
+    g.fillStyle = '#5b8f4a'; g.beginPath(); g.moveTo(x - s * .16, y - s * .62); g.quadraticCurveTo(x + s * .45, y - s * 1.35, x + s * 1.06, y - s * .62); g.fill();
+    for (const k of [.12, .8]) { g.fillStyle = '#3a2413'; g.beginPath(); g.arc(x + s * k, y - s * .17, s * .17, 0, 7); g.fill(); g.fillStyle = '#c08a4c'; g.beginPath(); g.arc(x + s * k, y - s * .17, s * .08, 0, 7); g.fill(); }
+    g.fillStyle = '#6a3f8a'; g.fillRect(x - s * .5, y - s * .5, s * .32, s * .5); g.fillStyle = '#e9b98a'; g.fillRect(x - s * .46, y - s * .74, s * .24, s * .24); g.fillStyle = '#3a2350'; g.fillRect(x - s * .54, y - s * .84, s * .4, s * .12);
   }
   function tent(x, y) {
     const s = size;
@@ -315,10 +409,14 @@ const Schatz = (() => {
       g.globalAlpha = 1;
       g.fillStyle = hi; g.fillRect(x, y, s, e); g.fillRect(x, y, e, s);
       g.fillStyle = lo; g.fillRect(x, y + s - e, s, e); g.fillRect(x + s - e, y, e, s);
-      if (row === 1) { g.fillStyle = '#4f9a3f'; g.fillRect(x, y, s, s * .22); g.fillStyle = '#6cba55'; g.fillRect(x, y, s, s * .08); for (let k = 0; k < 4; k++) { g.fillStyle = '#4f9a3f'; g.fillRect(x + k * s / 4, y + s * .2, s / 8, s * (.05 + .12 * hash(i, k))); } }
+      if (row === 1 && S.layer < 2) { g.fillStyle = '#4f9a3f'; g.fillRect(x, y, s, s * .22); g.fillStyle = '#6cba55'; g.fillRect(x, y, s, s * .08); for (let k = 0; k < 4; k++) { g.fillStyle = '#4f9a3f'; g.fillRect(x + k * s / 4, y + s * .2, s / 8, s * (.05 + .12 * hash(i, k))); } }
       if (ORE[c]) for (const [a, b, r] of [[.33, .36, .15], [.66, .5, .17], [.38, .7, .13]]) {
         const X = x + a * s, Y = y + b * s, q = r * s;
         poly([[X, Y - q], [X + q, Y], [X, Y + q], [X - q, Y]], ORE[c][0]); poly([[X, Y - q], [X + q * .5, Y - q * .5], [X - q * .3, Y + q * .1], [X - q, Y]], ORE[c][1]);
+      }
+      if (c === R.KISTE) {                                // alte Kiste: was drin ist, zeigt sich erst beim Öffnen
+        g.fillStyle = '#4d2f17'; g.fillRect(x + s * .12, y + s * .16, s * .76, s * .72); g.fillStyle = '#9a6a38'; for (let k = 0; k < 3; k++) g.fillRect(x + s * .17, y + s * (.21 + .22 * k), s * .66, s * .18);
+        g.textAlign = 'center'; g.font = `900 ${Math.round(s * .52)}px system-ui, sans-serif`; g.lineWidth = Math.max(2, s * .08); g.strokeStyle = '#3a2210'; g.strokeText('?', x + s / 2, y + s * .71); g.fillStyle = '#ffe9b0'; g.fillText('?', x + s / 2, y + s * .71);
       }
       if (c === R.GRUND) { g.strokeStyle = '#4a505d'; g.lineWidth = s * .06; g.beginPath(); g.moveTo(x + s * .25, y + s * .25); g.lineTo(x + s * .75, y + s * .75); g.moveTo(x + s * .75, y + s * .25); g.lineTo(x + s * .25, y + s * .75); g.stroke(); }
       if (c === R.GAS) {                                  // Gas: grüne Schlieren im Stein
@@ -371,15 +469,19 @@ const Schatz = (() => {
     const k = e.key.toLowerCase();
     const dir = { arrowleft: 'links', arrowright: 'rechts', arrowup: 'hoch', arrowdown: 'runter', a: 'links', d: 'rechts', w: 'hoch', s: 'runter' }[k];
     if (dir) { if (!plan || plan.dir !== dir) go({ dir }); return true; }
+    if (R.waiting(S) && !over()) { const b = /^[1-9]$/.test(k) && box.querySelectorAll('.over button')[k - 1]; if (b) b.click(); return !!b; }
     if (k === 'h' || k === 'z') { home(); return true; }
     if (/^[1-7]$/.test(k)) { const n = Object.keys(shop)[k - 1]; if (n) buy(n); return true; }
-    if (deep() && (k === 'b' || k === 'x')) { apply(k === 'b' ? 'beam' : 'bomb'); return true; }
+    if (deep() && (k === 'b' || k === 'x' || k === 'r')) { apply({ b: 'beam', x: 'bomb', r: 'winch' }[k]); return true; }
     return false;
   }
 
   return {
     id: 'schatz', name: tt('Schatzgräber', 'Treasure Digger'), text: tt('Grab dich durch die Tiefe und finde drei versteckte Truhen.', 'Dig into the deep and find three hidden chests.'),
-    levels: [['klein', tt('Kleine Welt', 'Small world')], ['mittel', tt('Mittlere Welt', 'Medium world')], ['gross', tt('Große Welt', 'Large world')], ['abgrund', tt('Abgrund', 'The Abyss')]],
+    levels: [['klein', tt('Kleine Welt', 'Small world')], ['mittel', tt('Mittlere Welt', 'Medium world')], ['gross', tt('Große Welt', 'Large world')], ['abgrund', tt('Abgrund', 'The Abyss')], ['expedition', tt('Expedition', 'Expedition')]],
+    climb: true,
+    // Aufgegebene Expedition: wie bei einem Unglück bleibt die Hälfte der Punkte
+    score: s => (s.layer !== undefined && R.LEVELS[s.level].layers && s.status === 'laeuft' ? Math.floor(s.points / 2) : s.points), depth: s => (R.LEVELS[s.level].layers ? s.layer : 0),
     stats: ['played', 'won', 'top'],
     help: tt(`
       <p>Irgendwo unter der Wiese liegen <b>drei Schatztruhen</b>. Grab dich durch Erde, Stein und Fels und finde sie alle.</p>
@@ -389,19 +491,26 @@ const Schatz = (() => {
       <li>Kohle bringt 5, Gold 15, Edelsteine 40 und Truhen 100 Punkte und ebenso viele Münzen.</li>
       <li>Am Zelt kaufst du dafür eine bessere Spitzhacke, mehr Proviant (mehr Kraft) oder eine Karte, die eine Truhe zeigt.</li>
       <li>Dunkle Würfel mit einem Kreuz lassen sich nicht abbauen.</li></ul>
+      <p>Hast du eine Welt geschafft, geht es auf Wunsch gleich in der nächsten weiter.</p>
       <h3>Ab der mittleren Welt</h3>
-      <ul><li><b>Rucksack:</b> Erz zählt erst, wenn es am Zelt ist, und der Platz ist begrenzt. Truhen zählen sofort.</li>
+      <ul><li>In jeder <b>Truhe</b> liegen außer Münzen zwei <b>Fundstücke</b>. Eines darfst du behalten, es hilft dir bis zum Ende der Partie. Tippe oben links darauf, um nachzulesen, was es kann.</li>
+      <li><b>Rucksack:</b> Erz zählt erst, wenn es am Zelt ist, und der Platz ist begrenzt. Truhen zählen sofort.</li>
+      <li>Jeder <b>Tag</b> bringt etwas anderes: Regen, ein Beben, einen Markttag, einen Händler mit einem Fundstück oder einfach guten Schlaf. Ein Tag vergeht jedes Mal, wenn du aus der Tiefe zum Zelt zurückkehrst. Wie viele dir bis zum <b>Winter</b> bleiben, steht beim Rucksack.</li>
+      <li>In <b>Kisten</b> (?) steckt meist etwas Nützliches. Manchmal sind es Fledermäuse, die Erz stehlen.</li>
+      <li><b>Grollt</b> es im Berg, bricht kurz darauf ein Stück deines Rückwegs ein. Plane Kraft ein, um dich freizugraben, oder stütze wichtige Stellen mit Balken.</li>
       <li><b>Geröll</b> über einem offenen Feld wackelt (!) und fällt nach zwei Zügen. Lauf schnell darunter durch oder setz einen <b>Balken</b>: Er hält Geröll und Wasser ab, dort wo du gerade stehst. Ein Treffer kostet ${R.HURT.stein} Kraft.</li>
       <li><b>Wasser</b> läuft in deine Gänge. Jeder Schritt darin kostet 3 Kraft.</li>
-      <li><b>Dynamit</b> liegt, wo du es zündest, und sprengt nach ${R.FUSE} Zügen alle Würfel ringsum, auch die mit Kreuz. Erz und Truhen bleiben heil. Bleib zwei Felder weg, sonst kostet es ${R.HURT.dynamit} Kraft.</li>
-      <li>Eine bessere <b>Lampe</b> leuchtet ein Feld weiter.</li></ul>
+      <li><b>Dynamit</b> liegt, wo du es zündest, und sprengt nach ${R.FUSE} Zügen alle Würfel ringsum, auch die mit Kreuz. Erz und Truhen bleiben heil. Bleib zwei Felder weg, sonst kostet es ${R.HURT.dynamit} Kraft.</li></ul>
       <h3>Große Welt und Abgrund</h3>
       <ul><li><b>Grüne Schlieren</b> verraten Gas. Der erste Schlag zischt, der zweite lässt es explodieren (${R.HURT.gas} Kraft). <b>Lava</b> kostet ${R.HURT.lava} Kraft. Trifft Wasser auf Lava, wird sie zu Fels.</li>
-      <li>Der <b>Winter</b> kommt nach ${R.LEVELS.gross.days} Tagen, im Abgrund nach ${R.LEVELS.abgrund.days}. Ein Tag vergeht jedes Mal, wenn du aus der Tiefe zum Zelt zurückkehrst.</li>
       <li>Im <b>Abgrund</b> liegen in den Truhen drei Schlüsselteile. Sie öffnen die Schatzkammer ganz unten. Hier warnt dich niemand vor dem Rückweg.</li></ul>
+      <h3>Expedition</h3>
+      <ul><li>Drei Truhen öffnen ganz unten das <b>Tor</b> zur nächsten Schicht. Dort entscheidest du: <b>heimkehren</b> und alle Punkte sichern oder <b>tiefer</b> gehen. Ausrüstung, Münzen und Fundstücke kommen mit.</li>
+      <li>In jeder Schicht ist alles mehr wert, aber die Luft wird dünner und du hast weniger Kraft. Geht unterwegs etwas schief, bleibt dir nur die Hälfte der Punkte.</li>
+      <li>Jede Schicht bringt ${R.LEVELS.expedition.more} zusätzliche Tage. Wer schnell ist, spart sie für später.</li></ul>
       <h3>Bedienung</h3>
       <ul><li><b>Finger oder Maus:</b> auf einen Würfel neben dir tippen gräbt ihn frei, gedrückt halten gräbt weiter. Auf ein freies Feld tippen läuft dorthin.</li>
-      <li><b>Tastatur:</b> Pfeiltasten oder <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>Z</kbd> zum Zelt, <kbd>1</kbd> bis <kbd>7</kbd> einkaufen, <kbd>B</kbd> Balken, <kbd>X</kbd> Dynamit</li></ul>`, `
+      <li><b>Tastatur:</b> Pfeiltasten oder <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>Z</kbd> zum Zelt, <kbd>1</kbd> bis <kbd>7</kbd> einkaufen, <kbd>B</kbd> Balken, <kbd>X</kbd> Dynamit, <kbd>R</kbd> Seilwinde</li></ul>`, `
       <p>Somewhere under the meadow lie <b>three treasure chests</b>. Dig through earth, stone and rock and find them all.</p>
       <ul><li>Every step and every blow costs <b>1 strength</b>. The tent restores it. If you run out on the way, the game is over.</li>
       <li>So keep an eye on the <b>way home</b>. “To the tent” takes you back up by the shortest route.</li>
@@ -409,19 +518,26 @@ const Schatz = (() => {
       <li>Coal is worth 5, gold 15, gems 40 and chests 100 points, and just as many coins.</li>
       <li>Spend coins at the tent on a better pickaxe, more rations (more strength) or a map that shows a chest.</li>
       <li>Dark blocks with a cross can't be dug.</li></ul>
+      <p>Once you beat a world, you can go straight on to the next one.</p>
       <h3>From the medium world on</h3>
-      <ul><li><b>Backpack:</b> ore only counts once it is at the tent, and space is limited. Chests count at once.</li>
-      <li><b>Boulders</b> above an open space wobble (!) and fall after two moves. Hurry past or place a <b>beam</b>: it keeps out boulders and water right where you stand. A hit costs ${R.HURT.stein} strength.</li>
-      <li><b>Water</b> runs into your tunnels. Every step in it costs 3 strength.</li>
-      <li><b>Dynamite</b> stays where you light it and after ${R.FUSE} moves blows up all blocks around it, even those with a cross. Ore and chests survive. Keep two squares away or it costs ${R.HURT.dynamit} strength.</li>
-      <li>A better <b>lamp</b> lights one square further.</li></ul>
+      <ul><li>Besides coins, every <b>chest</b> holds two <b>keepsakes</b>. You may keep one, and it helps you until the end of the game. Tap it at the top left to read what it does.</li>
+      <li><b>Backpack:</b> ore only counts once it is at the tent, and space is limited. Chests count at once.</li>
+      <li>Every <b>day</b> brings something different: rain, a tremor, a market day, a trader with a keepsake or simply a good night's sleep. A day passes every time you return to the tent from below. How many are left before <b>winter</b> is shown next to the backpack.</li>
+      <li><b>Crates</b> (?) usually hold something useful. Now and then it is bats that steal your ore.</li>
+      <li>When the mountain <b>rumbles</b>, part of your way home caves in shortly afterwards. Save some strength to dig yourself out, or prop up important spots with beams.</li>
+      <li><b>Loose rock</b> above an open square wobbles (!) and falls after two moves. Hurry underneath or place a <b>beam</b>: it holds back rock and water right where you stand. A hit costs ${R.HURT.stein} strength.</li>
+      <li><b>Water</b> runs into your tunnels. Each step through it costs 3 strength.</li>
+      <li><b>Dynamite</b> stays where you light it and blasts every block around it after ${R.FUSE} moves, even those with a cross. Ore and chests survive. Keep two squares away or it costs ${R.HURT.dynamit} strength.</li></ul>
       <h3>Large world and the Abyss</h3>
-      <ul><li><b>Green streaks</b> give away gas. The first blow hisses, the second makes it explode (${R.HURT.gas} strength). <b>Lava</b> costs ${R.HURT.lava} strength. Where water meets lava, it turns to rock.</li>
-      <li><b>Winter</b> comes after ${R.LEVELS.gross.days} days, in the Abyss after ${R.LEVELS.abgrund.days}. A day passes every time you return to the tent from below.</li>
+      <ul><li><b>Green streaks</b> give away gas. The first blow makes it hiss, the second sets it off (${R.HURT.gas} strength). <b>Lava</b> costs ${R.HURT.lava} strength. Where water meets lava, it turns to rock.</li>
       <li>In the <b>Abyss</b> the chests hold three key pieces. They open the vault at the very bottom. Nobody warns you about the way home here.</li></ul>
+      <h3>Expedition</h3>
+      <ul><li>Three chests open the <b>gate</b> to the next layer at the very bottom. There you decide: <b>go home</b> and bank all your points, or go <b>further down</b>. Gear, coins and keepsakes come with you.</li>
+      <li>In every layer everything is worth more, but the air gets thinner and you have less strength. If something goes wrong, you keep only half your points.</li>
+      <li>Every layer adds ${R.LEVELS.expedition.more} days. Be quick and you save them for later.</li></ul>
       <h3>Controls</h3>
       <ul><li><b>Touch or mouse:</b> tap a block next to you to dig it out, hold to keep digging. Tap an open space to walk there.</li>
-      <li><b>Keyboard:</b> arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>H</kbd> to the tent, <kbd>1</kbd> to <kbd>7</kbd> to shop, <kbd>B</kbd> beam, <kbd>X</kbd> dynamite</li></ul>`),
+      <li><b>Keyboard:</b> arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>H</kbd> to the tent, <kbd>1</kbd> to <kbd>7</kbd> to shop, <kbd>B</kbd> beam, <kbd>X</kbd> dynamite, <kbd>R</kbd> winch</li></ul>`),
     preview() {
       const map = ['EE.EEEEEE', 'SE.EKSSEE', 'ES...SGES', 'FSSE.TSFS'], s = 36, col = { E: STONE[R.ERDE], S: STONE[R.STEIN], K: STONE[R.STEIN], G: STONE[R.STEIN], F: STONE[R.FELS], T: STONE[R.ERDE] };
       let o = '<rect width="312" height="30" fill="#aad8f0"/>';

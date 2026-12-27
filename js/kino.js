@@ -76,6 +76,8 @@ const Kino = (() => {
       fund: tt(['Oh, das glänzt!', 'Das kommt in den Rucksack.', 'Dafür gräbt man doch gern.'], ['Ooh, shiny!', 'Straight into the backpack.', 'That was worth the digging.']),
       truhe: tt(['Eine Truhe!', 'Der Deckel klemmt. Der Inhalt nicht.'], ['A treasure chest!', 'The lid is stuck. The contents are not.']),
       heim: tt(['Zeit für einen Tee am Zelt.', 'Bergauf ist es immer weiter.'], ['Time for tea at the tent.', 'It is always further uphill.']),
+      tiefer: tt(['Heimgehen? Jetzt, wo es gerade spannend wird?', 'Einmal noch. Nur ein kleines bisschen tiefer.'], ['Go home? Now that it is getting interesting?', 'Just once more. Only a tiny bit deeper.']),
+      winde: tt(['Aufzug, bitte!'], ['Going up, please!']),
       kauf: tt(['Neue Ausrüstung! Man gönnt sich ja sonst nichts.'], ['New gear! Treat yourself.']),
       gewonnen: tt(['Alle Schätze gefunden. Und Erde in den Schuhen.'], ['All the treasure found. And dirt in the shoes.']),
       verloren: tt(['Er hätte früher umkehren sollen.', 'Der Berg hat gewonnen.'], ['He should have turned back sooner.', 'The mountain wins this one.']),
@@ -224,11 +226,15 @@ const Kino = (() => {
         press(String(n + 1)); say('kauf', .7);
         return 900;
       }
+      // Entscheidungen: kurz überlegen, dann antippen
+      const pick = a.choose ? `[data-take=${a.choose}]` : 'deal' in a ? `[data-deal="${a.deal ? 1 : ''}"]` : 'deeper' in a ? `[data-pass="${a.deeper ? 1 : ''}"]` : '';
+      if (pick) { if (a.choose) say('truhe', 1); if (a.deeper) say('tiefer', 1); later(() => { const b = one('.over ' + pick); if (b) b.click(); }, 700); return 2400; }
+      if (a.use) { say('winde', 1); press('r'); return 900; }
       if (T.points > (M.points ?? 0)) say('fund', .3);
-      if (T.chests > (M.chests ?? 0)) say('truhe', 1);
       if (a.home && !M.home) say('heim', .35);
-      M.points = T.points; M.chests = T.chests; M.home = a.home;
+      M.points = T.points; M.home = a.home;
       press(ARROW[a.dir]);
+      if (T.cells[R.neighbor(T, T.at, a.dir)] === R.LAVA) { later(() => press(ARROW[a.dir]), 200); return 420; }      // durch Lava nur mit Nachdruck
       return 100;
     },
     kreuzwort(a) {
@@ -268,7 +274,7 @@ const Kino = (() => {
       return t === 'pull' ? 170 : 420;
     },
   };
-  const LIMIT = { schatz: 900, licht: 9000, doppelt: 4000, schlange: 9000 };      // so viele Handgriffe höchstens, falls sich einer verrennt
+  const LIMIT = { schatz: 3000, licht: 9000, doppelt: 4000, schlange: 9000 };      // so viele Handgriffe höchstens, falls sich einer verrennt
 
   // ---------------------------------------------------------------- Ablauf: ein Handgriff nach dem anderen
   function plan(ms) { clearTimeout(timer); if (running) timer = setTimeout(step, ms); }

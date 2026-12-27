@@ -37,12 +37,16 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   er entweder unschlagbar oder durchschaubar.
 - **Schlange:** startet nach dem Laden immer in Pause; `halt()` ruft der Rahmen bei Fensterwechsel und Dialogen auf. Farben liest sie aus den
   CSS-Variablen (`recolor`).
-- **Schatzgräber:** Zufall gibt es nur beim Erzeugen; nach jedem Zug bewegt `tick` die Welt (Lunte, Geröll, Wasser, Lava). Die kleine Welt ist die
-  einfache Fassung ohne Gefahren und Rucksack (`room(S)` = 0) und soll so bleiben. Größere Welten verwirft der Generator, wenn die
-  Musterlösung (`solve`, spielt nach den echten Regeln, kennt aber alle Felder) sie nicht schafft. Nach jeder Änderung an Kraft, Preisen oder
-  Gefahren `node tools/schatz-messen.js 80` laufen lassen; Ziel für den umsichtigen Testspieler: klein 100 %, mittel etwa 90, groß etwa 70,
-  Abgrund etwa 35 bis 40 % Siege. Eingaben werden zu einem `plan`, den `loop` abarbeitet; Treffer, Warnungen und frisch gelockertes Geröll
-  brechen ihn ab. Neue Felder der Partie auch in `fresh` und `sanitize` eintragen.
+- **Schatzgräber:** Zufall kommt nur aus dem Erzeugen und aus `S.rng` (Tage `DAWN`, Kisten `CRATE`, Erdstöße, Fundstücke); `S.still` schaltet ihn für Musterlösung und
+  Tests ab. Nach jedem Zug bewegt `tick` die Welt (Lunte, Geröll, Wasser, Lava, Erdstoß). Die kleine Welt ist die einfache Fassung ohne Gefahren, Rucksack und
+  Fundstücke (`room(S)` = 0) und soll so bleiben. Größere Welten verwirft der Generator, wenn die Musterlösung (`solve`, kennt alle Felder) sie nicht schafft.
+  Rechtzeitig umkehren allein soll nicht reichen (Wunsch des Nutzers): Der Rückweg kann einbrechen, aber nie direkt neben einem und höchstens an zwei Stellen.
+  Was ein Feld kostet, immer über `step`/`work`/`hitsFor` fragen (Fundstücke ändern es). Offene Entscheidungen (`offer`, `trade`, `gate`) halten das Spiel an
+  (`waiting`). Expedition (`layers`): `descend` baut die nächste Schicht, bei Unglück oder Aufgabe zählt die halbe Punktzahl (`score`).
+  Nach jeder Änderung an Kraft, Preisen, Fundstücken oder Gefahren `node tools/schatz-messen.js 60` laufen lassen; Ziel für den umsichtigen Testspieler: klein 100 %,
+  mittel etwa 70 bis 80, groß etwa 50, Abgrund etwa 30 bis 35 % Siege; mit `TIEF=99` (kehrt nie heim) endet die Expedition meist in Schicht 6 bis 8.
+  Eingaben werden zu einem `plan`, den `loop` abarbeitet; Treffer, Warnungen und frisch gelockertes Geröll brechen ihn ab. Neue Felder der Partie auch in `fresh` und
+  `sanitize` eintragen, mit Vorgabe für ältere Partien. `climb` am Spiel bietet nach einem Sieg die nächste Stufe an (bisher nur hier).
 - **Worträtsel:** Kreuzworträtsel und Wörtergitter teilen sich `woerter.js` (Listen je Sprache, nur A–Z, keine Umlaute, auch kein SS für ß) und `wortnetz.js`.
   Die Partie merkt sich ihre Sprache (`lang`); gespeicherte Rätsel brauchen ihre Wörter weiter in der Liste – entfernte Wörter machen
   angefangene Partien ungültig. Unerwünschte Wörter deshalb nicht löschen, sondern in `WOERTER_ALT` eintragen. In der deutschen Liste nur Wörter,

@@ -3,6 +3,21 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
+## Unveröffentlicht
+
+- **Schatzgräber, Fundstücke:** Ab der mittleren Welt liegen in jeder Truhe zwei Fundstücke zur Wahl, etwa Federstiefel, Seilwinde oder Wünschelrute. Sie helfen
+  bis zum Ende der Partie. Zwölf gibt es, manchmal bietet auch ein Händler am Zelt eines an.
+- **Schatzgräber, Überraschungen:** Jeder Tag bringt etwas anderes (Regen, Beben, Markttag, Händler, guter Schlaf). Unten warten Höhlen und alte Kisten. Grollt es
+  im Berg, bricht gleich ein Stück des Rückwegs ein.
+- **Schatzgräber, Expedition:** neue Welt ohne festes Ende. Drei Truhen öffnen das Tor zur nächsten Schicht. Heimkehren und alles sichern oder tiefer gehen
+  und die Hälfte riskieren?
+- Nach einem Sieg im Schatzgräber geht es auf Wunsch gleich in der nächsten Welt weiter.
+- Mittlere und große Welt sind tiefer, Truhen stecken in Fels, und auch in der mittleren kommt nach sieben Tagen der Winter. Angefangene Partien laufen weiter.
+
+*English:* Treasure Digger has grown. From the medium world on, chests hold keepsakes to choose from, every day brings something different, and tremors can
+block your way home. The new Expedition has no fixed end: go home with all your loot, or go one layer deeper and risk half of it? After a win you can go straight on
+to the next world.
+
 ## 0.7.0
 
 Zurücklehnen und zuhören: Die Spiele spielen sich jetzt auch von selbst.
