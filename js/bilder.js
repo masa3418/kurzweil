@@ -34,7 +34,7 @@ const Bilder = (() => {
   const STEPS = [
     [tt('Fang mit der größten Zahl an', 'Start with the biggest number'), tt('Die <b>5</b> heißt: fünf Felder direkt nebeneinander. Die Zeile hat genau fünf Felder, also werden alle ausgemalt. Tipp sie an.', 'The <b>5</b> means five squares side by side. The row has exactly five squares, so all of them are filled. Tap them.')],
     [tt('Gleich noch einmal', 'And again'), tt('Auch hier steht eine <b>5</b>. Mal die ganze Zeile aus.', 'Here is another <b>5</b>. Fill the whole row.')],
-    [tt('Jetzt die Spalten', 'Now the columns'), tt('Über den beiden Randspalten steht eine <b>2</b>, und zwei Felder sind dort schon ausgemalt. Alle anderen bleiben also leer. Tipp sie an, um sie <b>anzukreuzen</b>.', 'The two outer columns say <b>2</b>, and two squares are already filled there. So all the others stay empty. Tap them to <b>cross them out</b>.')],
+    [tt('Jetzt die Spalten', 'Now the columns'), tt('Über den beiden Randspalten steht eine <b>2</b>, und zwei Felder sind dort schon ausgemalt. Alle anderen bleiben also leer. Tipp sie an, um sie <b>anzukreuzen</b>. Das X ist nur eine Merkhilfe: Hier kommt nichts hin.', 'The two outer columns say <b>2</b>, and two squares are already filled there. So all the others stay empty. Tap them to <b>cross them out</b>. The X is just a reminder: nothing goes here.')],
     [tt('Zwei Zahlen: 1 und 1', 'Two numbers: 1 and 1'), tt('<b>1 &nbsp;1</b> heißt: ein Feld, dann <b>mindestens eine Lücke</b>, dann noch ein Feld. Direkt nebeneinander wären sie eine 2. Drei Felder sind noch frei, also bleibt nur: ausmalen, Lücke, ausmalen.', '<b>1 &nbsp;1</b> means one square, then <b>at least one gap</b>, then another square. Side by side they would be a 2. Three squares are still free, so it can only be: fill, gap, fill.')],
     [tt('Kreuze helfen', 'Crosses help'), tt('Hier gehören <b>3</b> Felder am Stück hin. Zwei sind angekreuzt, genau drei sind übrig.', 'This row needs <b>3</b> squares side by side. Two are crossed out, exactly three are left.')],
     [tt('Schau wieder auf die Spalten', 'Look at the columns again'), tt('Diese beiden Spalten verlangen eine <b>4</b>, und vier Felder am Stück stehen schon da. Das unterste bleibt leer.', 'These two columns ask for a <b>4</b>, and four squares side by side are already there. The bottom one stays empty.')],
@@ -66,13 +66,45 @@ const Bilder = (() => {
       });
       hs.forEach((h, k) => { h.classList.toggle('ln', !!now && now.on.includes(k)); h.classList.toggle('ok', !(now && now.on.includes(k)) && L.all[k].filter(i => val[i] === 1).length === L.clue[k].reduce((a, v) => a + v, 0)); });
       say.innerHTML = now ? `<small>${tt(`Einführung, Schritt ${step + 1} von ${L.steps.length}`, `Introduction, step ${step + 1} of ${L.steps.length}`)}</small><h3>${STEPS[step][0]}</h3><p>${STEPS[step][1]}</p>`
-        : `<small>${tt('Geschafft!', 'Well done!')}</small><h3>${tt('Ein Herz!', 'A heart!')}</h3><p>${tt('So geht jedes Rätsel: Such eine Zeile oder Spalte, in der etwas feststeht, und schau dann, was das für die anderen heißt.', 'Every puzzle works like this: find a row or column where something is certain, then see what that means for the others.')}</p><ul><li>${tt('<b>Blasse Zahlen</b>: Die Anzahl stimmt. Ob die Felder richtig liegen, zeigt erst der Vergleich mit der anderen Richtung.', '<b>Faded numbers</b>: the count is right. Whether the squares are in the right place only shows when you compare the other direction.')}</li><li>${tt('<b>Rote Zahlen</b>: So kann es nicht mehr aufgehen.', '<b>Red numbers</b>: it cannot work out like this.')}</li><li>${tt('Kommst du nicht weiter, hilft der <b>Tipp</b>.', 'If you are stuck, use a <b>hint</b>.')}</li></ul><button class="primary">${tt('Los geht’s', 'Let’s go')}</button>`;
+        : `<small>${tt('Geschafft!', 'Well done!')}</small><h3>${tt('Ein Herz!', 'A heart!')}</h3><p>${tt('So geht jedes Rätsel: Such eine Zeile oder Spalte, in der etwas feststeht, und schau dann, was das für die anderen heißt.', 'Every puzzle works like this: find a row or column where something is certain, then see what that means for the others.')}</p><ul><li>${tt('Fahr mit der Maus über eine Zahl oder <b>tipp sie an</b>: Dann steht dort, was sie bedeutet.', 'Move the mouse over a number or <b>tap it</b> to see what it means.')}</li><li>${tt('<b>Blasse Zahlen</b>: Die Anzahl stimmt. Ob die Felder richtig liegen, zeigt erst der Vergleich mit der anderen Richtung.', '<b>Faded numbers</b>: the count is right. Whether the squares are in the right place only shows when you compare the other direction.')}</li><li>${tt('<b>Rote Zahlen</b>: So kann es nicht mehr aufgehen.', '<b>Red numbers</b>: it cannot work out like this.')}</li><li>${tt('Kommst du nicht weiter, hilft der <b>Tipp</b>.', 'If you are stuck, use a <b>hint</b>.')}</li></ul><button class="primary">${tt('Los geht’s', 'Let’s go')}</button>`;
       const b = say.querySelector('button'); if (b) { b.onclick = leave; b.focus({ preventScroll: true }); }
+      if (!now && lesson) lesson.resize();      // der Schlusstext ist länger, das fertige Herz rückt zusammen
       api.facts([[`${Math.min(step + 1, L.steps.length)}/${L.steps.length}`, tt('Schritt', 'Step')]]);
       api.tools([{ id: 'raus', icon: 'i-x', label: now ? tt('Überspringen', 'Skip') : tt('Schließen', 'Close'), keep: true, run: leave }]);
     }
-    lesson = { resize() { const st = box.parentElement, W = st.clientWidth - 22, tall = W < 760; box.classList.toggle('tall', tall); const s = Math.max(30, Math.min(64, Math.floor(((tall ? W : W - 380) - 12) / 6), Math.floor((st.clientHeight - (tall ? 250 : 40)) / 6))), f = s * .5; board.style.cssText = `--s:${s}px;--f:${f}px;grid-template-columns:${Math.ceil(f * 1.9 + 10)}px repeat(${L.n}, ${s}px);grid-template-rows:${Math.ceil(f * 1.2 + 6)}px repeat(${L.n}, ${s}px)`; } };
+    lesson = { resize() { const st = box.parentElement, W = st.clientWidth - 22, tall = W < 760; box.classList.toggle('tall', tall); const s = Math.max(step < L.steps.length ? 34 : 22, Math.min(64, Math.floor(((tall ? W : W - 380) - 12) / 6), Math.floor((st.clientHeight - (tall ? Math.max(190, box.firstChild.offsetHeight) + 40 : 40)) / 6.2))), f = s * .5; board.style.cssText = `--s:${s}px;--f:${f}px;grid-template-columns:${Math.ceil(f * 1.9 + 10)}px repeat(${L.n}, ${s}px);grid-template-rows:${Math.ceil(f * 1.2 + 6)}px repeat(${L.n}, ${s}px)`; } };
     stage.replaceChildren(box); lesson.resize(); show();
+  }
+
+  // ---------------------------------------------------------------- Erklärung zu den Zahlen am Rand: mit der Maus darüberfahren oder antippen
+  const NUM = tt(['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn'], ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen']);
+  const TIMES = tt(['', 'einmal', 'zweimal', 'dreimal', 'viermal', 'fünfmal', 'sechsmal', 'siebenmal', 'achtmal'], ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times']);
+  function meaning(k) {
+    const c = clue[k], total = c.length, down = k >= n, where = down ? tt('Spalte', 'column') : tt('Zeile', 'row'), dir = down ? tt('Von oben nach unten', 'From top to bottom') : tt('Von links nach rechts', 'From left to right');
+    if (!total) return tt(`Diese ${where} bleibt ganz leer.`, `This ${where} stays completely empty.`);
+    if (total === 1) return c[0] === n ? tt(`Alle ${NUM[n]} Felder dieser ${where} werden ausgemalt.`, `All ${NUM[n]} squares of this ${where} are filled.`) : c[0] === 1 ? tt(`Genau ein Feld in dieser ${where}, alle anderen bleiben leer.`, `Exactly one square in this ${where}, all the others stay empty.`)
+      : tt(`${NUM[c[0]][0].toUpperCase() + NUM[c[0]].slice(1)} Felder direkt nebeneinander, alle anderen bleiben leer.`.replace('nebeneinander', down ? 'untereinander' : 'nebeneinander'), `${NUM[c[0]][0].toUpperCase() + NUM[c[0]].slice(1)} squares ${down ? 'in one block' : 'side by side'}, all the others stay empty.`);
+    if (c.every(v => v === 1)) return tt(`Genau ${TIMES[total]} ein einzelnes Feld, dazwischen immer mindestens eine Lücke.`, `Exactly ${TIMES[total]} a single square, always with at least one gap in between.`);
+    const one = v => (v === 1 ? tt('ein Feld', 'one square') : tt(`${NUM[v]} am Stück`, `${NUM[v]} in a block`));
+    return `${dir}: ${c.map(one).join(tt(', Lücke, ', ', gap, '))}. ${tt('Jede Lücke ist mindestens ein Feld breit.', 'Every gap is at least one square wide.')}`;
+  }
+  let tipTimer = 0;
+  function explain(k, tapped) {
+    clearTimeout(tipTimer);
+    const old = grid.querySelector('.bi-tip'); if (old) old.remove();
+    cells.forEach(b => b.classList.remove('look'));
+    if (k < 0 || api.show || over()) return;
+    const t = document.createElement('div'), h = heads[k], c = clue[k], state = R.done(S, k, clue) ? tt('Die Anzahl stimmt schon.', 'The count is already right.') : !R.possible(S, k, clue) ? tt('So kann es nicht mehr aufgehen.', 'It cannot work out like this.') : '';
+    t.className = 'bi-tip'; t.setAttribute('role', 'tooltip');
+    t.innerHTML = `<b>${c.length ? c.join(' – ') : 0}</b><span class="pat" aria-hidden="true">${c.map(v => `<span>${'<i></i>'.repeat(v)}</span>`).join('<em></em>')}</span><p>${meaning(k)}</p>${state ? `<small class="${R.done(S, k, clue) ? '' : 'no'}">${state}</small>` : ''}`;
+    grid.append(t); all[k].forEach(i => cells[i].classList.add('look'));
+    // Neben die Zahl, aber nie über die Linie selbst: bei Zeilen darunter (unten darüber), bei Spalten seitlich davon
+    const W = grid.clientWidth, H = grid.clientHeight, right = W - h.offsetLeft - h.offsetWidth;
+    if (k >= n) t.style.maxWidth = Math.min(270, Math.max(right, h.offsetLeft) - 9) + 'px';
+    const w = t.offsetWidth, g = t.offsetHeight, s = cells[0].offsetHeight;
+    const x = k < n ? 4 : right >= h.offsetLeft ? h.offsetLeft + h.offsetWidth + 7 : h.offsetLeft - w - 7, below = h.offsetTop + s + 5;
+    t.style.left = Math.max(2, Math.min(x, W - w - 2)) + 'px'; t.style.top = (k < n ? (below + g <= H ? below : h.offsetTop - g - 5) : 4) + 'px';
+    if (tapped) tipTimer = setTimeout(() => explain(-1), 6000);
   }
 
   function start(stage, a, state) {
@@ -82,7 +114,11 @@ const Bilder = (() => {
     box = document.createElement('div'); box.className = 'bi';
     grid = document.createElement('div'); grid.className = 'bi-grid'; grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', tt('Bilderrätsel', 'Picture puzzle'));
     corner = document.createElement('i'); corner.className = 'corner'; grid.append(corner);
-    const head = k => { const h = document.createElement('div'); h.className = k < n ? 'rh' : 'ch'; h.innerHTML = (clue[k].length ? clue[k] : [0]).map(v => `<b>${v}</b>`).join(''); heads[k] = h; return h; };
+    const head = k => { const h = document.createElement('div'); h.className = k < n ? 'rh' : 'ch'; h.innerHTML = (clue[k].length ? clue[k] : [0]).map(v => `<b>${v}</b>`).join(''); heads[k] = h;
+      h.onpointerenter = e => { if (e.pointerType === 'mouse' && !stroke) explain(k); }; h.onpointerleave = e => { if (e.pointerType === 'mouse') explain(-1); };
+      h.onclick = e => { if (e.pointerType !== 'mouse') explain(k, true); };
+      h.setAttribute('role', 'img'); h.setAttribute('aria-label', `${k < n ? tt(`Zeile ${k + 1}`, `Row ${k + 1}`) : tt(`Spalte ${k - n + 1}`, `Column ${k - n + 1}`)}, ${clue[k].join(', ') || 0}: ${meaning(k)}`);
+      return h; };
     heads = []; cells = [];
     for (let x = 0; x < n; x++) grid.append(head(n + x));
     for (let y = 0; y < n; y++) {
@@ -101,6 +137,7 @@ const Bilder = (() => {
   function down(e) {
     const c = e.target.closest('button'); if (!c || over() || e.button === 1) return;
     e.preventDefault();
+    explain(-1);
     const i = +c.dataset.i, v = S.val[i], want = cross || e.button === 2 ? 2 : 1;
     try { grid.setPointerCapture(e.pointerId); } catch (err) {}
     typing = false; focusAt = i; stroke = { id: e.pointerId, from: i, was: v, to: v === want ? 0 : v && want === 1 ? 0 : want, cells: [i], down: null };
@@ -213,6 +250,7 @@ const Bilder = (() => {
       <p>In jedem Gitter steckt ein Bild. Die Zahlen am Rand sagen, wie viele Felder in dieser Zeile oder Spalte <b>am Stück</b> ausgemalt werden.</p>
       <ul><li><b>3 1</b> heißt: erst drei Felder nebeneinander, dann <b>mindestens ein leeres</b>, dann noch eines. Zwei Gruppen dürfen sich nie berühren.</li>
       <li>Fang mit großen Zahlen an. Eine 8 in einer Zeile mit zehn Feldern lässt nur wenig Spielraum: Die mittleren sechs sind sicher.</li>
+      <li>Fahr mit der Maus über eine Zahl oder tipp sie an, dann steht dort, was sie bedeutet.</li>
       <li>Kreuze Felder an, die leer bleiben müssen. Das hilft beim Weiterdenken, nötig ist es nicht.</li>
       <li><b>Blasse</b> Zahlen: Die Anzahl stimmt, die Lage muss noch zur anderen Richtung passen. <b>Rote</b> Zahlen: So kann es nicht mehr aufgehen.</li>
       <li>Unter dem Album kannst du dir die Einführung noch einmal ansehen.</li>
@@ -225,6 +263,7 @@ const Bilder = (() => {
       <p>There is a picture hidden in every grid. The numbers at the edge tell you how many squares <b>in a row</b> are filled in that row or column.</p>
       <ul><li><b>3 1</b> means: first three squares side by side, then <b>at least one empty square</b>, then one more. Two groups never touch.</li>
       <li>Start with the big numbers. An 8 in a row of ten squares leaves little choice: the six in the middle are certain.</li>
+      <li>Move the mouse over a number or tap it to see what it means.</li>
       <li>Cross out squares that must stay empty. It helps you think ahead, but you don't have to.</li>
       <li><b>Faded</b> numbers: the count is right, but the position must still fit the other direction. <b>Red</b> numbers: it cannot work out like this.</li>
       <li>You can watch the introduction again below the album.</li>
@@ -244,6 +283,6 @@ const Bilder = (() => {
     picbg: 'var(--paper)',
     create: level => R.create(level, Math.random, album(level)),
     sanitize: R.sanitize, forSave: R.forSave, start, resize, key,
-    stop() { lesson = null; }, idle: () => !!lesson,
+    stop() { lesson = null; clearTimeout(tipTimer); }, idle: () => !!lesson,
   };
 })();
