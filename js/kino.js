@@ -100,6 +100,7 @@ const Kino = (() => {
       kerze: tt(['Noch eine Kerze.', 'Es wird schon ein bisschen heller.'], ['Another candle.', 'It is getting a little brighter.']),
       kauf: tt(['Das Geschäft leuchtet.', 'Mehr Licht!'], ['Business is glowing.', 'More light!']),
       idee: tt(['Jemandem ist ein Licht aufgegangen.', 'Was für ein heller Kopf.'], ['Somebody has seen the light.', 'What a bright mind.']),
+      auftrag: tt(['Bis wann? Ach du liebe Zeit.', 'Das Theater wartet. Die Kerzen auch.'], ['By when? Oh dear.', 'The theatre is waiting. So are the candles.']),
       schnuppe: tt(['Schnell, wünsch dir was!'], ['Quick, make a wish!']),
       gewonnen: tt(['Eine Million kleine Lichter. Mindestens.'], ['A million little lights. At least.']),
     },
@@ -265,12 +266,12 @@ const Kino = (() => {
     licht(a) {
       const L = LichtRegeln, t = a.target;
       if (!t) { L.tick(T, 1); return 200; }
-      const pick = { wax: '[data-do=wax]', pull: '[data-do=pull]', event: '.event button', sign: '.offer button', meteor: '.meteor', cloud: '[data-do=cloud]' }[t] ||
+      const pick = { wax: '[data-do=wax]', pull: '[data-do=pull]', event: '[data-news] button', town: '.ask button', job: '.ask button', fork: '.fork button:not(:disabled)', einfach: '[data-kind=einfach]', fein: '[data-kind=fein]', sign: '.offer button', meteor: '.meteor', cloud: '[data-do=cloud]' }[t] ||
         (L.SHOP[t] ? `[data-buy=${t}]` : L.SHARES[t] ? `[data-share=${t}]` : `.list [data-k=${t}]`);
       if (t === 'less' || t === 'more') L.setPrice(T, T.price + (t === 'less' ? -1 : 1));
       else { const b = one(pick); if (b && !b.disabled) b.click(); }
       if (!over) L.tick(T, 1);
-      if (t !== 'pull' || rand() < .02) say(t === 'pull' ? 'kerze' : t === 'meteor' ? 'schnuppe' : L.IDEAS[t] ? 'idee' : 'kauf', L.IDEAS[t] ? .5 : .12);
+      if (t !== 'pull' || rand() < .02) say(t === 'pull' ? 'kerze' : t === 'meteor' ? 'schnuppe' : t === 'job' ? 'auftrag' : L.IDEAS[t] || t === 'fork' ? 'idee' : 'kauf', L.IDEAS[t] || t === 'fork' || t === 'job' ? .5 : .12);
       return t === 'pull' ? 170 : 420;
     },
   };
