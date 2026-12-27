@@ -85,7 +85,7 @@ const Schlange = (() => {
     size = Math.max(14, Math.floor(Math.min(st.clientWidth - 24, st.clientHeight - 24, 640) / N));
     if (size === was) return;
     if (run) pause();
-    const px = size * N, dpr = Math.min(3, devicePixelRatio || 1);
+    const px = size * N, dpr = Math.min(3, (devicePixelRatio || 1) * (api.scale || 1));
     cv.width = cv.height = Math.round(px * dpr);
     cv.style.width = cv.style.height = px + 'px';
     g.setTransform(dpr, 0, 0, dpr, 0, 0);

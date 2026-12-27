@@ -41,7 +41,8 @@ node tools/test.js
 2. `js/<spiel>.js` mit der Oberfläche anlegen. Was das Spielobjekt können muss, steht am Anfang von `js/app.js`.
 3. Das Objekt in `GAMES` (`js/app.js`) eintragen, dazu eine Farbe `--<spiel>` für hell und dunkel in `index.html`.
 4. Beide Skripte in `index.html` und in `CORE` (`sw.js`) eintragen – ein Test prüft das.
-5. README und CHANGELOG ergänzen.
+5. Für das Musikkino: einen Spieler in `js/vorspieler.js`, dazu Handgriffe (`DO`) und Untertitel (`LINES`) in `js/kino.js`. Ein Test spielt ihn durch.
+6. README und CHANGELOG ergänzen.
 
 Übersicht, Speichern, Uhr, Statistik, Stufenwahl und Ergebnisfenster kommen vom Rahmen.
 

@@ -208,7 +208,7 @@ const Schatz = (() => {
     const h = st.clientHeight - 20 - box.lastChild.offsetHeight - 8;
     size = Math.max(28, Math.min(54, Math.floor(w / S.w), Math.floor(h / 9)));
     view = { w: Math.min(w, S.w * size), h: Math.max(180, Math.min(h, (S.h + 2) * size)) };
-    const dpr = Math.min(3, devicePixelRatio || 1);
+    const dpr = Math.min(3, (devicePixelRatio || 1) * (api.scale || 1));
     cv.width = Math.round(view.w * dpr); cv.height = Math.round(view.h * dpr);
     cv.style.width = view.w + 'px'; cv.style.height = view.h + 'px';
     box.style.setProperty('--w', Math.max(view.w, Math.min(w, 460)) + 'px');

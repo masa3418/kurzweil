@@ -150,7 +150,7 @@ const Licht = (() => {
   // Fertige Sternbilder gleich in den Atlas eintragen – sie bleiben, auch wenn die Partie abgebrochen wird
   function collect() {
     const have = atlas(), fresh = R.finished(S).filter(k => !have.includes(k));
-    if (fresh.length) Store.set('sternenatlas', [...have, ...fresh]);
+    if (fresh.length && !api.show) Store.set('sternenatlas', [...have, ...fresh]);
     if (S.full > lit) {
       const k = S.signs[S.full - 1];
       lit = S.full;
@@ -384,7 +384,7 @@ const Licht = (() => {
 
   // ---------------------------------------------------------------- Bild: ein Tal bei Nacht, das immer heller wird
   function resize() {
-    const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(3, devicePixelRatio || 1);
+    const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(3, (devicePixelRatio || 1) * (api.scale || 1));
     if (!w) return;
     cv.width = w * dpr; cv.height = h * dpr;
     cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);

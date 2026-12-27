@@ -3,6 +3,15 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
+## Unveröffentlicht
+
+- **Musikkino:** ein Player für alle, die nur Musik hören möchten, mit Zufallsfolge, Pause, Spulen, Vor und Zurück, Lautstärke und Vollbild. Auf der
+  Leinwand spielt sich dazu das Spiel zum Lied von selbst, jedes Mal neu und mit kleinen Untertiteln. Eigene Partien und Rekorde bleiben unberührt.
+- Schaltest du die Musik aus und wieder ein, spielt sie an derselben Stelle weiter.
+
+*English:* Music Cinema: a player for anyone who is just here for the music, with shuffle, pause, seek and full screen. Meanwhile the matching game plays
+itself, freshly improvised every time. Your own games and records are not touched. Turning the music off and on again now resumes where it stopped.
+
 ## 0.6.0
 
 Kurzweil singt: zwölf eigene Lieder, zu jedem Spiel eines.

@@ -156,10 +156,13 @@ const Sfx = (() => {
   const here = () => { const a = ids().filter(id => listOf(id) === list); return a.length ? a : ids().filter(id => listOf(id) === 'welt'); };
   // Zufallsfolge: gespeichert sind die abgewählten Stücke, so sind neue von selbst dabei. Jedes kommt einmal dran, bevor sich eines
   // wiederholt. Sind alle abgewählt oder nicht (mehr) da, gelten alle.
+  // Der Reihe nach statt gemischt: im Musikkino umschaltbar
+  let mixed = Store.get('musik-zufall', true) !== false;
   let off = new Set((v => (Array.isArray(v) ? v.filter(id => typeof id === 'string') : []))(Store.get('musik-aus'))), bag = [];
   const active = () => { const a = here().filter(id => !off.has(id)); return a.length ? a : here(); };
   function draw() {
     const a = active(), last = current && current.id;
+    if (!mixed) { const all = here(), at = all.indexOf(last); return [...all.slice(at + 1), ...all].find(id => a.includes(id)); }
     bag = bag.filter(id => a.includes(id) && id !== last);
     if (!bag.length) {
       bag = shuffle(a.slice(), Math.random);
@@ -167,13 +170,16 @@ const Sfx = (() => {
     }
     return bag.pop();
   }
+  let ready = [];
   async function fetchPiece(id) {
     if (!known().some(p => p.id === id)) await loadScript(Object.keys(FILES).find(f => idOf(f) === id));
     const p = known().find(q => q.id === id);
     if (!p) throw new Error(id);
-    return [p, await decode(p.data)];
+    if (ready[0] !== p) ready = [p, await decode(p.data)];        // beim Spulen und nach der Pause ohne neues Entpacken
+    return ready;
   }
   // Lied zum gerade geöffneten Spiel: beginnt sofort oder, falls die Musik noch nicht läuft, als erstes. Danach geht es zufällig weiter.
+  let fresh = true;                             // noch keine Eingabe, der Browser verbietet Ton
   let wanted = '', coming = '';                 // coming: wird gerade geladen
   function theme(game) {
     const id = THEMES[game] || '';
@@ -181,10 +187,13 @@ const Sfx = (() => {
     if (!id || !musicOn || !active().includes(id) || !(song || starting)) return;
     if (song && current.id === id) wanted = ''; else skip(id);
   }
-  async function startMusic(id = null) {
+  // Wo im Stück wir sind: begun ist die Zeit, zu der es am Anfang gestanden hätte; held merkt sich die Stelle in der Pause
+  let begun = 0, span = 0, held = null;
+  const position = () => (song && span ? Math.max(0, ctx.currentTime - begun) % span : 0);
+  async function startMusic(id = null, at = 0) {
     if (!musicOn || song) return;
     const mine = ++wish;                        // wird sie währenddessen umgeschaltet, gilt der letzte Wunsch
-    starting = true;
+    starting = true; fresh = false;
     try {
       wake();
       if (packState === null) await findPack();
@@ -202,9 +211,11 @@ const Sfx = (() => {
       songGain.gain.setValueAtTime(.0001, ctx.currentTime);
       songGain.gain.linearRampToValueAtTime(MUSIC_VOLUME, ctx.currentTime + (p.once ? .2 : 1.5));
       song.connect(songGain).connect(musicOut);
-      song.start(0, p.start);
       const len = p.end - p.start;
-      if (!p.once && (active().length > 1 || !active().includes(p.id))) later(len * Math.max(1, Math.round(PLAY_SEC / len)));
+      span = p.once ? len : len * Math.max(1, Math.round(PLAY_SEC / len));
+      if (p.id !== id || !(at < span - 1)) at = 0;
+      song.start(0, p.start + at % len); begun = ctx.currentTime - at;
+      if (!p.once && (active().length > 1 || !active().includes(p.id))) later(span - at);
       starting = false;
       changed();
     } catch (e) { changed(); /* ohne Musik weiterspielen; erst Aus- und Einschalten versucht es wieder */ }
@@ -220,7 +231,7 @@ const Sfx = (() => {
   }
   function stopMusic() { wish++; starting = false; fadeOut(.7); }
   // Ohne id: das nächste der Zufallsfolge
-  function skip(id = null) { stopMusic(); startMusic(id); changed(); }
+  function skip(id = null, at = 0) { held = null; stopMusic(); startMusic(id, at); changed(); }
   // Musik leiser, solange die Siegmelodie läuft
   function duck(sec) {
     if (!songGain) return;
@@ -229,11 +240,10 @@ const Sfx = (() => {
   }
   // Browser erlauben Ton erst nach einer Eingabe: Mit der ersten beginnt die Musik. Einen Wimpernschlag später, denn öffnet sie ein Spiel,
   // soll gleich dessen Lied kommen. Der Ton selbst muss noch während der Eingabe geweckt werden (Safari).
-  let fresh = true;
   for (const n of ['pointerup', 'click', 'keydown']) addEventListener(n, () => {
     if (!musicOn) return;
     try { wake(); } catch (e) { return; }
-    if (!song && !starting) setTimeout(() => { fresh = false; if (!song && !starting) startMusic(); }, 80);
+    if (!song && !starting) setTimeout(() => { if (!song && !starting) startMusic(); }, 80);
   }, { capture: true });
   // Fenster verdeckt, minimiert oder anderer Tab: Am Rechner spielt die Musik weiter, am Handy ist Ruhe (sonst spielt sie in der Tasche)
   const desk = matchMedia('(hover: hover) and (pointer: fine)');
@@ -246,7 +256,23 @@ const Sfx = (() => {
   }
   return {
     play, get on() { return on; }, set on(v) { on = !!v; Store.set('ton', on); },
-    get music() { return musicOn; }, set music(v) { musicOn = !!v; Store.set('musik', musicOn); if (musicOn) startMusic(); else stopMusic(); changed(); },
+    // Aus merkt sich die Stelle, An spielt dort weiter – außer man hat inzwischen ein Spiel mit eigenem Lied geöffnet
+    get music() { return musicOn; },
+    set music(v) {
+      if (!!v === musicOn) return;
+      musicOn = !!v; Store.set('musik', musicOn);
+      if (musicOn) { const h = held && !wanted && here().includes(held.id) ? held : { id: null, at: 0 }; held = null; startMusic(h.id, h.at); }
+      else { held = song ? { id: current.id, at: position() } : null; stopMusic(); }
+      changed();
+    },
+    // Für das Musikkino: Was läuft (oder pausiert) gerade, zu welchem Spiel gehört es, wo sind wir? Vor der ersten Eingabe (waiting) ist Ton verboten.
+    get now() {
+      const id = song ? current.id : held && held.id;
+      return id ? { id, name: nameOf(id), game: Object.keys(THEMES).find(g => THEMES[g] === id) || '', at: song ? position() : held.at, span } : null;
+    },
+    get waiting() { return musicOn && fresh; },
+    seek(sec) { const n = this.now; if (!n) return; const at = Math.max(0, Math.min(span - 1, sec)); if (song) skip(n.id, at); else held.at = at; changed(); },
+    get mixed() { return mixed; }, set mixed(v) { mixed = !!v; bag = []; Store.set('musik-zufall', mixed); changed(); },
     get volume() { return vol.ton; }, set volume(v) { setVolume('ton', v); },
     get musicVolume() { return vol.musik; }, set musicVolume(v) { setVolume('musik', v); },
     get playing() { return !!song; }, get loading() { return musicOn && (starting || fresh); },
@@ -258,11 +284,11 @@ const Sfx = (() => {
     get list() { return this.lists.includes(list) ? list : 'welt'; },
     set list(v) {
       if (!['welt', 'radio'].includes(v) || v === list) return;
-      list = v; bag = []; Store.set('musik-liste', v);
+      list = v; bag = []; held = null; Store.set('musik-liste', v);
       if (musicOn) skip(); else changed();
     },
     next() { if (musicOn && active().some(id => !song || id !== current.id)) skip(); },
-    pick(id) { if (!ids().includes(id)) return; musicOn = true; Store.set('musik', true); skip(id); },
+    pick(id) { if (!ids().includes(id)) return; musicOn = true; wanted = ''; Store.set('musik', true); skip(id); },
     choose(id, v) {
       const a = active();
       if (!ids().includes(id) || (!v && a.length === 1 && a[0] === id)) return;
@@ -270,7 +296,7 @@ const Sfx = (() => {
       Store.set('musik-aus', [...off]);
       if (!v && (song ? current.id === id : starting && coming === id)) return skip();
       // Wechsel neu planen: vielleicht gibt es jetzt erst ein nächstes Stück, oder keines mehr
-      if (song && !current.once) { const len = current.end - current.start; clearTimeout(nextTimer); if (active().some(k => k !== current.id)) later(len * Math.max(1, Math.round(PLAY_SEC / len))); }
+      if (song && !current.once) { clearTimeout(nextTimer); if (active().some(k => k !== current.id)) later(span - position()); }
       changed();
     },
     theme, packs: PACKS, findPack, set onchange(fn) { changed = fn; },
