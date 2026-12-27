@@ -19,7 +19,7 @@ no ads, no external libraries. The games are available in English: use the langu
 - **Online:** https://masa3418.github.io/kurzweil/
 - **Offline:** Unter [Releases](https://github.com/masa3418/kurzweil/releases/latest) die Datei `kurzweil-offline.html`
   herunterladen und doppelklicken. Leise Hintergrundmusik ist dabei; ausschalten lässt sie sich über den Lautsprecher
-  oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`, zwölf Lieder mit Gesang in `kurzweil-radio.paket`: ebenfalls herunterladen
+  oben rechts. Zwölf weitere Stücke stecken in `kurzweil-musik.paket`, fünfzehn Lieder mit Gesang in `kurzweil-radio.paket`: ebenfalls herunterladen
   und in denselben Ordner legen.
 - **Aus dem Quelltext:** Repository herunterladen und `index.html` doppelklicken.
 
@@ -60,7 +60,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Musik und T
 | `js/sfx.js` | Klänge und Musik (Web Audio) |
 | `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst mit der ersten Eingabe |
 | `musik/` | Zwölf weitere Musikstücke; online lädt jedes erst, wenn es an der Reihe ist, für die Offline-Fassung werden sie zum Musikpaket |
-| `radio/` | Zwölf Lieder mit Gesang für die Liste „Altes Radio“, mit [eigener Lizenz](radio/LIZENZ.md) |
+| `radio/` | Fünfzehn Lieder mit Gesang für die Liste „Altes Radio“, mit [eigener Lizenz](radio/LIZENZ.md) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
 | `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/bilder.js`, `js/doppelt.js`, `js/schiffe.js`, `js/wuerfel.js`, `js/schlange.js`, `js/rennen.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
@@ -107,10 +107,10 @@ Tasten: <kbd>Leertaste</kbd> Pause, <kbd>N</kbd> weiter, <kbd>P</kbd> zurück, <
 
 ### Altes Radio
 
-Die Standardmusik im Player: zwölf neue Lieder im Klang der Dreißiger- bis Fünfzigerjahre, zu jedem Spiel eines. Öffnest du ein Spiel, beginnt sein Lied,
+Die Standardmusik im Player: fünfzehn neue Lieder im Klang der Dreißiger- bis Fünfzigerjahre, zu jedem Spiel eines. Öffnest du ein Spiel, beginnt sein Lied,
 danach geht es zufällig weiter. Umschalten auf die ruhigere „Weltreise“ geht im Player.
 Musik und Gesang sind **mit KI erzeugt** ([Suno](https://suno.com/)), die Texte stammen von Claude.
-*Old Radio, the default music: twelve new songs in the sound of the 1930s to 50s, one for each game. Opening a game starts its song. Music and vocals were generated with AI (Suno), lyrics by Claude.*
+*Old Radio, the default music: fifteen new songs in the sound of the 1930s to 50s, one for each game. Opening a game starts its song. Music and vocals were generated with AI (Suno), lyrics by Claude.*
 
 | Lied | Spiel | Lied | Spiel |
 |---|---|---|---|
@@ -120,6 +120,8 @@ Musik und Gesang sind **mit KI erzeugt** ([Suno](https://suno.com/)), die Texte 
 | Double It, Baby | Verdoppeln | Seven Letters, Starts With F | Kreuzworträtsel |
 | You Sank My Heart | Schiffe versenken | Wo gehörst du hin? | Wörtergitter |
 | Longer Every Day | Schlange | A Million Little Lights | Lichtermeer |
+| Is It a Cat? | Bilderrätsel | Five Little Bones | Fünf Würfel |
+| I Just Went Out for Bread | Überholspur | | |
 
 ## Datenschutz
 

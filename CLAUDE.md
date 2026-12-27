@@ -43,7 +43,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Stufen sollen im Schnitt etwa 180, 212 und 235 Punkte schaffen (Test). Geschützte Namen bekannter Würfelspiele nicht verwenden.
 - **Überholspur:** Die Regeln rechnen in festen Schritten, Zufall kommt nur aus `seed` (Strecke) und `S.rng` (Hindernisse). Es muss immer ein Durchkommen geben: `busy` in `fill` verhindert, dass man
   einen Wagen genau dort einholt, wo schon etwas steht. Wer vorausschaut, kommt mehrere Kilometer weit, wer nicht lenkt, etwa einen (Test). Landschaften stehen in `SCENES`, eigene Farben.
-- **Lieder** haben diese drei noch nicht (im Test als Ausnahme eingetragen); dort läuft die Zufallsfolge weiter, im Musikkino kommen sie bei Stücken ohne eigenes Spiel dran.
+- **Motor** im Rennspiel: `Sfx.motor(v)` spielt die Aufnahme `motor` als leise Schleife, die Tonhöhe folgt dem Tempo; `null` hält ihn an (Pause, Ende, Fensterwechsel). Neue Aufnahme → `MOTOR.loop` anpassen.
 - **Schatzgräber:** Zufall kommt nur aus dem Erzeugen und aus `S.rng` (Tage `DAWN`, Kisten `CRATE`, Erdstöße, Fundstücke); `S.still` schaltet ihn für Musterlösung und
   Tests ab. Nach jedem Zug bewegt `tick` die Welt (Lunte, Geröll, Wasser, Lava, Erdstoß). Die kleine Welt ist die einfache Fassung ohne Gefahren, Rucksack und
   Fundstücke (`room(S)` = 0) und soll so bleiben. Größere Welten verwirft der Generator, wenn die Musterlösung (`solve`, kennt alle Felder) sie nicht schafft.
@@ -91,7 +91,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Stück nicht erreichbar, springt der Ersatz ein. Aufbau der Dateien: CONTRIBUTING.md; das Format beibehalten, damit neue Pakete auch mit
   älteren Offline-Fassungen laufen.
 - **Altes Radio** ist die Standardmusik (Wunsch des Nutzers): eine von zwei Listen im Player (`listOf`, `Sfx.list`). Beim Öffnen eines Spiels beginnt sein
-  Lied (`THEMES`, `theme`), danach geht es zufällig weiter. Zwölf Lieder mit Gesang in `radio/`, vom Nutzer mit Suno erzeugt (Bezahl-Abo), Texte von
+  Lied (`THEMES`, `theme`), danach geht es zufällig weiter. Fünfzehn Lieder mit Gesang in `radio/`, zu jedem Spiel eines, vom Nutzer mit Suno erzeugt (Bezahl-Abo), Texte von
   Claude. Sie laufen einmal durch (`once`), dann kommt das nächste. Eigene Lizenz (`radio/LIZENZ.md`, nicht MIT), der Vermerk „made with suno“ in den MP3s
   muss bleiben (Test). Offline ein eigenes Paket, damit `kurzweil-musik.paket` unverändert bleibt. Umwandeln: `tools/musik.py lied`.
   In neuen Texten und Titeln keine Künstler, fremden Liedzeilen oder fremden Spiele nennen.

@@ -52,11 +52,12 @@ const Wuerfel = (() => {
     api.sound('wuerfel'); api.save();
     if (calm.matches) { render(); if (then) then(); return; }
     let k = 0; const free = S.dice.map((_, i) => S.rolls === 1 || !S.hold[i]);
+    const show = () => { faces = S.dice.map((d, i) => (free[i] ? 1 + (d + (k + 1) * (i + 2)) % 6 : d)); render(); };
     spin = setInterval(() => {
       if (++k * 70 > ROLL_MS) { clearInterval(spin); spin = 0; faces = null; render(); if (then) then(); return; }
-      faces = S.dice.map((d, i) => (free[i] ? 1 + (d + k * (i + 2)) % 6 : d)); render();
+      show();
     }, 70);
-    render();
+    show();
   }
   function keep(i) { if (!mine() || spin || !R.keep(S, i)) return; api.sound('klick'); render(); api.save(); }
   function write(p, f) {
@@ -66,7 +67,7 @@ const Wuerfel = (() => {
   }
   function enter(f) {
     const p = S.turn, v = R.value(f, S.dice); R.write(S, f); sure = -1; last = { p, f, v };
-    api.sound(v >= 40 ? 'ziel' : v ? 'ablegen' : 'schieben'); render();
+    api.sound('stift'); if (v >= 40) api.sound('ziel'); render();
     if (over()) return finish();
     api.save(); next();
   }

@@ -15,11 +15,8 @@ const Sfx = (() => {
     ziel:     [[523, 0, .14, .12, 'triangle'], [659, .12, .14, .12, 'triangle'], [784, .24, .14, .12, 'triangle'], [1047, .36, .32, .12, 'triangle']],
     notiz:    [[700, 0, .03, .06, 'sine']],
     falsch:   [[190, 0, .14, .12, 'triangle', 140]],
-    wuerfel:  [[310, 0, .03, .13, 'triangle', 200], [260, .07, .03, .12, 'triangle', 170], [340, .13, .03, .12, 'triangle', 210], [240, .22, .035, .11, 'triangle', 160], [290, .33, .04, .13, 'triangle', 150]],
     ampel:    [[392, 0, .14, .09, 'triangle']],
     gruen:    [[784, 0, .3, .1, 'triangle']],
-    vorbei:   [[330, 0, .13, .06, 'triangle', 220]],
-    quietsch: [[880, 0, .28, .035, 'sawtooth', 620]],
   };
   // Aufnahmen: [Lautstärke, Namen in TOENE] – mehrere wechseln sich zufällig ab, nie zweimal dieselbe hintereinander
   const SAMPLES = {
@@ -42,6 +39,13 @@ const Sfx = (() => {
     graben:   [.45, 'graben-a', 'graben-b', 'graben-c'],
     truhe:    [.5, 'truhe'],
     happs:    [.4, 'biss'],
+    wuerfel:  [.5, 'wurf-a', 'wurf-b', 'wurf-c'],
+    stift:    [.32, 'stift'],
+    pinsel:   [.2, 'pinsel-a', 'pinsel-b', 'pinsel-c'],
+    rums:     [.55, 'crash-a', 'crash-b'],
+    quietsch: [.26, 'quietsch'],
+    vorbei:   [.24, 'vorbei-a', 'vorbei-b'],
+    ratsche:  [.6, 'ratsche'],
     gewonnen: [.55, 'sieg'],
     verloren: [.5, 'verloren'],
   };
@@ -75,11 +79,15 @@ const Sfx = (() => {
     'radio/seven-letters.js': ['Seven Letters, Starts With F', 'Seven Letters, Starts With F'],
     'radio/wo-gehoerst-du-hin.js': ['Wo gehörst du hin?', 'Wo gehörst du hin?'],
     'radio/million-little-lights.js': ['A Million Little Lights', 'A Million Little Lights'],
+    'radio/is-it-a-cat.js': ['Is It a Cat?', 'Is It a Cat?'],
+    'radio/five-little-bones.js': ['Five Little Bones', 'Five Little Bones'],
+    'radio/went-out-for-bread.js': ['I Just Went Out for Bread', 'I Just Went Out for Bread'],
   };
   // Welches Lied zu welchem Spiel gehört: Es beginnt, sobald man das Spiel öffnet
   const THEMES = {
     minen: 'watch-your-step', solitaer: 'solitaire-for-two', sudoku: 'nine-little-numbers', doppelt: 'double-it-baby', schiffe: 'you-sank-my-heart', schlange: 'longer-every-day',
     farbcode: 'maybe-red-maybe-blue', paare: 'seen-that-face', schatz: 'digging-for-you', kreuzwort: 'seven-letters', gitter: 'wo-gehoerst-du-hin', licht: 'million-little-lights',
+    bilder: 'is-it-a-cat', wuerfel: 'five-little-bones', rennen: 'went-out-for-bread',
   };
   const PACKS = [];
   const MUSIC_VOLUME = .45;
@@ -92,8 +100,8 @@ const Sfx = (() => {
   let song = null, songGain = null, wish = 0, starting = false, nextTimer = 0, current = null, changed = () => {};
   const buffers = {};
   // Melodien am Ende einer Partie warten, bis der Klang davor im Wesentlichen vorbei ist (Sekunden)
-  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5 };
-  const VARY = ['hacke', 'bruch', 'graben'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
+  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5, stift: .4, pinsel: .15, rums: .8 };
+  const VARY = ['hacke', 'bruch', 'graben', 'pinsel', 'vorbei'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
   let clear = 0;
   const lastOf = {};
 
@@ -134,6 +142,30 @@ const Sfx = (() => {
         g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
         o.connect(g).connect(soundOut); o.start(t); o.stop(t + len + .02);
       }
+    } catch (e) { /* ohne Ton weiterspielen */ }
+  }
+
+  // Motor (Rennspiel): läuft als leise Schleife, die Tonhöhe folgt dem Tempo. v von 0 bis etwa 1, null hält ihn an.
+  const MOTOR = { volume: .13, loop: 1.5622 };
+  let engine = null;
+  function motor(v) {
+    if (v === null || !on || document.hidden) {
+      if (engine) { const e = engine; engine = null; if (e.s) { e.g.gain.setTargetAtTime(0, ctx.currentTime, .06); e.s.stop(ctx.currentTime + .4); } }
+      return;
+    }
+    try {
+      if (!engine) {
+        const e = engine = { rate: 1 };
+        sample('motor').then(buffer => {
+          if (engine !== e) return;             // inzwischen schon wieder angehalten
+          e.s = ctx.createBufferSource(); e.g = ctx.createGain();
+          Object.assign(e.s, { buffer, loop: true, loopStart: .1, loopEnd: .1 + MOTOR.loop });
+          e.s.playbackRate.value = e.rate; e.g.gain.value = 0; e.g.gain.setTargetAtTime(MOTOR.volume, ctx.currentTime, .15);
+          e.s.connect(e.g).connect(soundOut); e.s.start(0, .1);
+        }).catch(() => {});
+      }
+      engine.rate = 1.05 + 1.35 * v;
+      if (engine.s) engine.s.playbackRate.setTargetAtTime(engine.rate, ctx.currentTime, .08);
     } catch (e) { /* ohne Ton weiterspielen */ }
   }
 
@@ -260,7 +292,7 @@ const Sfx = (() => {
     if (ctx) (key === 'ton' ? soundOut : musicOut).gain.setTargetAtTime(vol[key] / 70, ctx.currentTime, .03);
   }
   return {
-    play, get on() { return on; }, set on(v) { on = !!v; Store.set('ton', on); },
+    play, motor, get on() { return on; }, set on(v) { on = !!v; if (!on) motor(null); Store.set('ton', on); },
     // Aus merkt sich die Stelle, An spielt dort weiter – außer man hat inzwischen ein Spiel mit eigenem Lied geöffnet
     get music() { return musicOn; },
     set music(v) {

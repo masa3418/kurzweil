@@ -1033,7 +1033,7 @@ test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
   const mp3 = (name, data) => { const b = Buffer.from(data, 'base64'); ok(b.length > 800 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); };
   for (const [name, data] of Object.entries(TOENE)) mp3(name, data);
   for (const m of part('SAMPLES').matchAll(/'([\w-]+)'/g)) ok(TOENE[m[1]], 'Aufnahme ' + m[1]);
-  ok(read('js/toene.js').length < 360 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
+  ok(read('js/toene.js').length < 450 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
 });
 
 test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {
@@ -1042,8 +1042,7 @@ test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {
   eq(list[0], 'js/musik.js', 'Standard zuerst');
   eq(list.slice().sort(), files.sort(), 'FILES in sfx.js');
   const themes = vm.runInNewContext('(' + read('js/sfx.js').match(/const THEMES = (\{[^}]*\});/)[1] + ')'), games = read('js/app.js').match(/const GAMES = \[([^\]]+)\]/)[1].split(', ').map(g => read(`js/${g.toLowerCase()}.js`).match(/^\s+id: '(\w+)'/m)[1]);
-  // Diese drei haben noch kein eigenes Lied, dort läuft die Zufallsfolge weiter
-  const silent = ['bilder', 'wuerfel', 'rennen']; eq(Object.keys(themes).sort(), games.filter(g => !silent.includes(g)).sort(), 'jedes Spiel hat ein Lied');
+  eq(Object.keys(themes).sort(), games.sort(), 'jedes Spiel hat ein Lied');
   eq(Object.values(themes).map(id => `radio/${id}.js`).sort(), list.filter(f => f.startsWith('radio/')).sort(), 'jedes Lied gehört zu einem Spiel');
   for (const f of files) {
     const box = vm.createContext({}), id = f.replace(/^.*\//, '').replace(/\.js$/, '');
