@@ -55,9 +55,10 @@ const Gitter = (() => {
   }
 
   function render(focus) {
+    const there = R.placed(S);             // auch Wörter, die sich aus den kreuzenden ergeben
     const g = R.shown(S), mark = slot >= 0 ? cellsAt(slot) : [], len = slot >= 0 ? mark.length : 0;
     // Zu einem gewählten Wort: alle Plätze gleicher Länge andeuten
-    const could = new Set(word ? S.net.slots.flatMap((s, n) => (s.word.length === word.length && !S.place[n] ? cellsAt(n) : [])) : []);
+    const could = new Set(word ? S.net.slots.flatMap((s, n) => (s.word.length === word.length && !there[n] ? cellsAt(n) : [])) : []);
     const fixed = new Set(S.given.flatMap(cellsAt));
     cells.forEach((el, i) => {
       if (!used[i]) { el.className = 'no'; return; }
@@ -68,13 +69,13 @@ const Gitter = (() => {
     });
     if (focus && focusAt >= 0) cells[focusAt].focus({ preventScroll: true });
     chips.querySelectorAll('button').forEach(b => {
-      const w = b.dataset.w, at = S.place.indexOf(w);
+      const w = b.dataset.w, at = there.indexOf(w);
       b.className = (at >= 0 ? 'used ' : '') + (w === word ? 'sel ' : '') + (len && w.length === len && at < 0 ? 'can' : '');
       b.disabled = over() || S.given.includes(at);
       b.setAttribute('aria-label', w + (at >= 0 ? tt(', eingesetzt', ', placed') : ''));
       b.setAttribute('aria-pressed', w === word);
     });
-    api.facts([[S.place.filter(p => !p).length, tt('Offen', 'Left')]]);
+    api.facts([[there.filter(p => !p).length, tt('Offen', 'Left')]]);
     api.tools([
       { id: 'weg', icon: 'i-del', label: tt('Entfernen', 'Remove'), off: over() || slot < 0 || !S.place[slot] || S.given.includes(slot), run: remove },
       { id: 'tipp', icon: 'i-tip', label: tt('Tipp', 'Hint'), off: over(), run: showHint },
@@ -90,14 +91,14 @@ const Gitter = (() => {
       if (fit.length) { const w = word; word = ''; slot = fit.find(n => R.fits(S, n, w)) ?? fit[0]; return place(w); }
       word = '';
     }
-    slot = at.includes(slot) && at.length > 1 ? at.find(n => n !== slot) : at.includes(slot) ? slot : at.find(n => !S.place[n]) ?? at[0];
+    slot = at.includes(slot) && at.length > 1 ? at.find(n => n !== slot) : at.includes(slot) ? slot : at.find(n => !R.placed(S)[n]) ?? at[0];
     render(true);
   }
   function take(w) {
     if (over()) return;
-    if (slot >= 0 && !S.given.includes(slot) && S.net.slots[slot].word.length === w.length && S.place[slot] !== w) return place(w);
+    if (slot >= 0 && !S.given.includes(slot) && S.net.slots[slot].word.length === w.length && R.placed(S)[slot] !== w) return place(w);
     // sonst das Wort in die Hand nehmen; steht es schon im Gitter, dessen Platz zeigen
-    const at = S.place.indexOf(w);
+    const at = R.placed(S).indexOf(w);
     if (at >= 0) { slot = at; word = ''; } else { word = word === w ? '' : w; slot = -1; }
     render();
   }

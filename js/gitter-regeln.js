@@ -28,6 +28,13 @@ const GitterRegeln = (() => {
     S.net.slots.forEach((s, n) => { if (n !== without && S.place[n]) Wortnetz.cellsOf(S.net, s).forEach((i, k) => { g[i] = S.place[n][k]; }); });
     return g;
   }
+  // Wort je Platz, auch wenn es sich nur aus den Buchstaben der kreuzenden Wörter ergibt. S.place bleibt das, was man selbst eingesetzt hat:
+  // Nimmt man ein kreuzendes Wort heraus, ist der Platz von allein wieder offen.
+  function placed(S) {
+    const g = shown(S), all = new Set(S.net.slots.map(s => s.word)), out = S.place.slice();
+    S.net.slots.forEach((s, n) => { if (out[n]) return; const w = Wortnetz.cellsOf(S.net, s).map(i => g[i] || ' ').join(''); if (all.has(w) && !out.includes(w)) out[n] = w; });
+    return out;
+  }
   const words = S => S.net.slots.map(s => s.word).sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
   const fits = (S, n, word) => { const g = shown(S, n), s = S.net.slots[n]; return word.length === s.word.length && Wortnetz.cellsOf(S.net, s).every((i, k) => !g[i] || g[i] === word[k]); };
 
@@ -40,7 +47,7 @@ const GitterRegeln = (() => {
     if (old >= 0) S.place[old] = '';
     if (!fits(S, n, word)) { if (old >= 0) S.place[old] = word; return 'nein'; }
     S.place[n] = word; S.status = 'laeuft';
-    if (S.place.every(p => p)) S.status = 'gewonnen';
+    if (placed(S).every(p => p)) S.status = 'gewonnen';
     return 'ok';
   }
   function take(S, n) {
@@ -50,7 +57,7 @@ const GitterRegeln = (() => {
   }
   // Tipp: einen Platz richtig füllen (am liebsten den gewünschten). Was dem im Weg steht, fliegt raus. Liefert den Platz oder -1.
   function hint(S, want = -1) {
-    const open = S.net.slots.flatMap((s, n) => (S.place[n] === s.word ? [] : [n]));
+    const now = placed(S), open = S.net.slots.flatMap((s, n) => (now[n] === s.word ? [] : [n]));
     if (!playing(S) || !open.length) return -1;
     const n = open.includes(want) ? want : open[0], word = S.net.slots[n].word, cells = Wortnetz.cellsOf(S.net, S.net.slots[n]);
     S.place[n] = '';
@@ -63,9 +70,12 @@ const GitterRegeln = (() => {
     const net = Wortnetz.copy(raw.net), n = net.slots.length;
     if (!Array.isArray(raw.given) || !raw.given.length || !raw.given.every(k => isInt(k, 0, n - 1)) || !Array.isArray(raw.place) || raw.place.length !== n) return null;
     const S = { v: 1, level: raw.level, status: 'neu', t: raw.t, lang: raw.lang, net, given: raw.given.slice(), place: net.slots.map((s, k) => (raw.given.includes(k) ? s.word : '')) };
-    for (let k = 0; k < n; k++) if (raw.place[k] && !S.given.includes(k) && put(S, k, raw.place[k]) !== 'ok') return null;
+    // Das Gitter kann schon voll sein, bevor alle eingesetzten Wörter wiederholt sind: Die übrigen müssen dann dazu passen
+    for (let k = 0; k < n; k++) if (raw.place[k] && !S.given.includes(k)) {
+      if (S.status !== 'gewonnen') { if (put(S, k, raw.place[k]) !== 'ok') return null; } else if (placed(S)[k] !== raw.place[k]) return null; else S.place[k] = raw.place[k];
+    }
     if (S.status === 'neu' && raw.status === 'laeuft') S.status = 'laeuft';
     return S;
   }
-  return { LEVELS, create, shown, words, fits, put, take, hint, sanitize };
+  return { LEVELS, create, shown, placed, words, fits, put, take, hint, sanitize };
 })();

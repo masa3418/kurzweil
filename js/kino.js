@@ -262,7 +262,7 @@ const Kino = (() => {
       if (a.slip) { put(a.slip, 200); later(() => say('falsch', 1), 1600); }
       put(a.word, 700);
       // Lag das Wort durch einen Zufall woanders, rückt der Tipp des Spiels es zurecht
-      later(() => { if (T.place[a.slot] !== a.word && !over) { const t = tools.find(k => k.id === 'tipp'); all('.xgrid > *')[alone].click(); t.run(); } say('weiter', .15); }, 150);
+      later(() => { if (GitterRegeln.placed(T)[a.slot] !== a.word && !over) { const t = tools.find(k => k.id === 'tipp'); all('.xgrid > *')[alone].click(); t.run(); } say('weiter', .15); }, 150);
       return 200;
     },
     // Im Zeitraffer: Jeder Handgriff lässt eine Sekunde mehr vergehen
