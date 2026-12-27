@@ -20,6 +20,9 @@ body:
         - Kreuzworträtsel / Crossword
         - Wörtergitter / Word Grid
         - Lichtermeer / Sea of Lights
+        - Bilderrätsel / Picture Puzzle
+        - Fünf Würfel / Five Dice
+        - Überholspur / Passing Lane
         - Übersicht, Einstellungen, Sonstiges – Overview, settings, other
     validations:
       required: true

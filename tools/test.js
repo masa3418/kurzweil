@@ -9,11 +9,11 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const store = new Map([['kurzweil-lang', '"de"']]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: k => { store.delete(k); } };
 for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'schiffe-regeln', 'schlange-regeln', 'farbcode-regeln', 'paare-regeln', 'schatz-regeln',
-  'woerter', 'wortnetz', 'kreuzwort-regeln', 'gitter-regeln', 'licht-regeln', 'vorspieler']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
+  'woerter', 'wortnetz', 'kreuzwort-regeln', 'gitter-regeln', 'licht-regeln', 'bilder-regeln', 'wuerfel-regeln', 'rennen-regeln', 'vorspieler']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
 // const auf oberster Ebene eines Skripts landet nicht in globalThis – deshalb hier abholen
 const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, SchiffeRegeln: V, SchlangeRegeln: G, FarbcodeRegeln: F, PaareRegeln: P, SchatzRegeln: Z,
-  WOERTER, Wortnetz: N, KreuzwortRegeln: X, GitterRegeln: W, LichtRegeln: L, Vorspieler } =
-  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, SchiffeRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln, WOERTER, Wortnetz, KreuzwortRegeln, GitterRegeln, LichtRegeln, Vorspieler })');
+  WOERTER, Wortnetz: N, KreuzwortRegeln: X, GitterRegeln: W, LichtRegeln: L, BilderRegeln: B, WuerfelRegeln: Y, RennenRegeln: E, Vorspieler } =
+  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, SchiffeRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln, WOERTER, Wortnetz, KreuzwortRegeln, GitterRegeln, LichtRegeln, BilderRegeln, WuerfelRegeln, RennenRegeln, Vorspieler })');
 
 const only = (process.argv[2] || '').toLowerCase();
 let passed = 0, failed = 0;
@@ -919,6 +919,60 @@ test('Statistik: Bestzeit, Punkte und Zähler', () => {
   ok([...store.keys()].every(k => k.startsWith('kurzweil-')), 'alle Schlüssel mit Vorsilbe');
 });
 test('Zeitangaben', () => { eq([fmtTime(7), fmtTime(754), fmtTime(3723)], ['0:07', '12:34', '1:02:03'], 'Format'); });
+// ------------------------------------------------------------------ Bilderrätsel
+test('Bilderrätsel: jedes Bild hat das richtige Maß und ist ohne Raten eindeutig lösbar', () => {
+  for (const [level, { n }] of Object.entries(B.LEVELS)) for (const [p, rows] of Object.entries(B.PICS[level])) {
+    ok(rows.length === n && rows.every(r => /^[rpgbcynolkswv.]+$/.test(r) && r.length === n), `${p}: Maß und Farben`);
+    for (const flip of [0, 1]) eq(B.solve(B.clues(level, p, flip), n).map(v => (v === 1 ? 1 : 0)), B.colors(level, p, flip).map(c => (c ? 1 : 0)), p);
+    ok(!B.solve(B.clues(level, p, 0), n).includes(0), p + ' ganz gelöst');
+  }
+});
+test('Bilderrätsel: Schluss aus einer Linie', () => {
+  eq(B.deduce([8], new Array(10).fill(0)), [0, 0, 1, 1, 1, 1, 1, 1, 0, 0], 'Mitte sicher'); eq(B.deduce([], [0, 0]), [2, 2], 'leer');
+  eq(B.deduce([1, 1], [0, 1, 0, 0]), [2, 1, 2, 1], 'Nachbarn'); eq(B.deduce([3], [1, 2, 0, 0]), null, 'unmöglich'); eq(B.runs([1, 1, 0, 2, 1]), [2, 1], 'Gruppen');
+});
+test('Bilderrätsel: malen, zurück, Tipp, Album und Speicherprüfung', () => {
+  const S = B.create('klein', makeRand(4)), want = B.goal(S), wrong = want.indexOf(0);
+  ok(B.paint(S, [wrong], 1) && !B.paint(S, [wrong], 1), 'gemalt'); eq(B.hint(S), { wrong }, 'Fehler zuerst'); eq(B.sanitize(clone(S)), { ...S, undo: [] }, 'gültig');
+  ok(B.undo(S) && !B.undo(S) && S.val.every(v => !v), 'zurück'); let n = 0; for (; S.status !== 'gewonnen' && n < 60; n++) { const h = B.hint(S); B.paint(S, h.cells, 1); B.paint(S, h.off, 2); }
+  ok(S.status === 'gewonnen' && !B.paint(S, [0], 0) && B.sanitize(clone(S)), 'allein mit Tipps gelöst');
+  const all = Object.keys(B.PICS.klein); eq(B.create('klein', makeRand(1), all.slice(1)).pic, all[0], 'erst die fehlenden Bilder'); ok(B.create('klein', makeRand(1), all).pic, 'danach wieder alle');
+  for (const bad of [{ pic: 'nix' }, { pic: 'toString' }, { flip: 2 }, { val: [1] }, { status: 'neu' }]) eq(B.sanitize({ ...clone(S), ...bad }), null, 'ungültig');
+});
+// ------------------------------------------------------------------ Fünf Würfel
+test('Fünf Würfel: Werte der Felder', () => {
+  const all = d => [...Array(13).keys()].map(f => Y.value(f, d));
+  eq(all([3, 3, 3, 5, 5]), [0, 0, 9, 0, 10, 0, 19, 0, 25, 0, 0, 0, 19], 'volles Haus'); eq(all([2, 3, 4, 5, 6]).slice(6), [0, 0, 0, 30, 40, 0, 20], 'Straße');
+  eq(all([4, 4, 4, 4, 4]).slice(6), [20, 20, 25, 0, 0, 50, 20], 'Fünfling'); eq(all([1, 2, 3, 4, 4])[9], 30, 'kleine Straße mit Paar'); eq(all([1, 2, 3, 5, 6])[9], 0, 'Lücke');
+  const sheet = [3, 6, 9, 12, 15, 18, ...new Array(7).fill(0)]; eq([Y.upper(sheet), Y.score(sheet), Y.score([2, ...sheet.slice(1)])], [63, 98, 62], 'Bonus');
+});
+test('Fünf Würfel: Ablauf eines Zugs und Speicherprüfung', () => {
+  const r = makeRand(3), S = Y.create('zuzweit', r); ok(!Y.write(S, 0) && !Y.keep(S, 0), 'erst würfeln'); Y.roll(S, r); const d = S.dice.slice(); Y.keep(S, 1); Y.keep(S, 3); Y.roll(S, r); eq([S.dice[1], S.dice[3]], [d[1], d[3]], 'bleibt liegen');
+  eq(Y.sanitize(clone(S)), S, 'gültig'); ok(Y.roll(S, r) && !Y.roll(S, r) && !Y.keep(S, 0), 'höchstens drei'); ok(Y.write(S, 12) && S.turn === 2 && !S.rolls && !Y.canWrite(S, 12), 'der andere ist dran');
+  for (const bad of [{ dice: [1, 2, 3, 4, 7] }, { rolls: 4 }, { turn: 3 }, { sheet: [[], []] }, { status: 'gewonnen' }]) eq(Y.sanitize({ ...clone(S), ...bad }), null, 'ungültig');
+});
+test('Fünf Würfel: der Computer ist gestaffelt, würfelt aber wie alle', () => {
+  const game = (a, b, seed) => { const r = makeRand(seed), S = Y.create('zuzweit', r); S.turn = seed % 2 + 1; for (let n = 0; S.status !== 'gewonnen' && n < 200; n++) { const p = Y.plan(S, [a, b][S.turn - 1]); ok(p.write !== undefined ? Y.write(S, p.write) : (S.hold = p.hold, Y.roll(S, r)), 'erlaubt'); } ok(Y.sanitize(clone(S)), 'gültig'); return S.sheet.map(Y.score); };
+  const mean = [0, 0, 0]; let easy = 0; for (let k = 1; k <= 60; k++) { const [a, b] = game(2, 0, k), [c] = game(1, 1, k); mean[2] += a / 60; mean[0] += b / 60; mean[1] += c / 60; if (a > b) easy++; }
+  ok(easy > 40 && mean[0] < mean[1] - 12 && mean[1] < mean[2] - 6, 'Staffelung: ' + mean.map(Math.round).join(' ')); ok(!/rand|Math\.random/.test(Y.plan.toString()), 'plan würfelt nicht');
+});
+// ------------------------------------------------------------------ Überholspur
+// Fahrer mit Verzögerung: sieht, wohin er müsste, erst lag Sekunden später
+const race = (level, seed, lag, max = 200) => { const S = E.create(level, makeRand(seed)), seen = []; for (let t = 0; S.status !== 'verloren' && t < max; t += 1 / 60) { if (lag !== null) seen.push(E.aim(S)); const d = lag !== null && seen.length > lag * 60 ? seen.shift() - S.x : 0; E.step(S, Math.abs(d) < .07 ? 0 : Math.sign(d), 1 / 60); } return S; };
+test('Überholspur: wer vorausschaut, kommt weit, wer nicht lenkt, nicht', () => {
+  for (const level of Object.keys(E.LEVELS)) {
+    const mid = list => list.sort((a, b) => a - b)[2], good = mid([1, 2, 3, 4, 5].map(k => race(level, k, .4).pos)), lazy = mid([1, 2, 3, 4, 5].map(k => race(level, k, null).pos));
+    ok(good > 4000 && lazy < 2500 && good > lazy * 3, `${level}: ${Math.round(good)} m und ${Math.round(lazy)} m`);
+  }
+});
+test('Überholspur: Treffer, Öl, Werkzeug, Kurven und Speicherprüfung', () => {
+  const S = E.create('flott', makeRand(2)); S.things = []; S.next = 9e5; const run = (T, sec, steer = 0) => { const out = []; for (let k = 0; k < sec * 60; k++) out.push(...E.step(T, steer, 1 / 60)); return out; };
+  run(S, 5); ok(S.speed > 40 && Math.abs(S.x) < .2, 'fährt von selbst'); const put = (kind, speed = 0) => { const T = clone(S); T.next = T.pos + 1000; T.x = 0; T.things = [{ kind, x: 0, z: T.pos + 30, speed, done: 0 }]; return T; };
+  let T = put('reifen'); eq([run(T, 1.2), T.lives], [['treffer'], 2], 'Treffer'); ok(T.speed < S.speed, 'gebremst'); T = put('oel'); eq([run(T, 1), T.lives], [['oel'], 3], 'Öl'); T = put('werkzeug'); T.lives = 1; eq([run(T, 1), T.lives], [['werkzeug'], 2], 'repariert');
+  T = put('wagen', 20); T.x = .8; eq([run(T, 2.5), T.passed, T.points >= E.PASS], [['vorbei'], 1, true], 'überholt'); T = put('laster'); T.lives = 1; eq([run(T, 2), T.status], [['treffer', 'ende'], 'verloren'], 'Ende'); ok(E.sanitize(clone(T)) && !E.step(T, 1, .1).length, 'vorbei ist vorbei');
+  S.next = S.pos + 500; eq(E.sanitize(clone(S)), S, 'gültig'); const A = race('rasant', 7, .4, 40), Q = race('rasant', 7, .4, 40); eq(A, Q, 'gleiche Partie, gleiches Rennen'); eq(E.sanitize(clone(A)), A, 'unterwegs gültig');
+  for (const bad of [{ lives: 9 }, { pos: -1 }, { x: NaN }, { things: [{}] }, { things: [{ kind: 'toString', x: 0, z: 1, speed: 0, done: 0 }] }, { lives: 0 }]) eq(E.sanitize({ ...clone(S), ...bad }), null, 'ungültig');
+});
 // ------------------------------------------------------------------ Musikkino
 // Jeder Handgriff des Vorspielers muss erlaubt sein, und jede Partie muss ein Ende finden
 const HAND = {
@@ -933,6 +987,9 @@ const HAND = {
   schatz: (S, a) => Vorspieler.schatz.play(S, a),
   kreuzwort: (S, a) => { N.cellsOf(S.net, S.net.slots[a.slot]).forEach((i, k) => X.put(S, i, a.word[k])); return !a.slip || (a.slip !== a.word && a.slip.length === a.word.length); },
   gitter: (S, a) => (!a.slip || !W.fits(S, a.slot, a.slip)) && W.put(S, a.slot, a.word) === 'ok',
+  bilder: (S, a) => B.paint(S, [a.i], a.v),
+  wuerfel: (S, a, r) => { const go = p => (p.write !== undefined ? Y.write(S, p.write) : (S.hold = p.hold, Y.roll(S, r))); return a.wait ? go(Y.plan(S)) : a.roll ? Y.roll(S, r) : a.write !== undefined ? Y.write(S, a.write) : Y.keep(S, a.keep); },
+  rennen: (S, a) => { for (let k = 0; k < 3; k++) E.step(S, a.steer, 1 / 60); return [-1, 0, 1].includes(a.steer); },
   licht: (S, a) => {
     try { return !a.target || follow(L, S, a) || (a.target === 'pull' && S.wax < 1); } finally { L.tick(S, 1); }
   },
@@ -943,13 +1000,13 @@ function show(id, seed) {
   for (; n < 6000 && (S.status === 'neu' || S.status === 'laeuft'); n++) { const a = Vorspieler[id].next(S, mind, r); if (!a) break; ok(HAND[id](S, a, r), `${id} ${seed}: Handgriff ${n} erlaubt: ${JSON.stringify(a)}`); }
   return { S, n };
 }
-test('Musikkino: der Vorspieler spielt alle zwölf Spiele nach den Regeln', () => {
+test('Musikkino: der Vorspieler spielt alle fünfzehn Spiele nach den Regeln', () => {
   eq(Object.keys(Vorspieler).sort(), Object.keys(HAND).sort(), 'alle Spiele');
   const runs = Object.fromEntries(Object.keys(HAND).map(id => [id, (id === 'doppelt' ? [1] : [1, 2]).map(k => show(id, k))]));
-  for (const id of ['solitaer', 'sudoku', 'farbcode', 'paare', 'kreuzwort', 'gitter', 'licht']) ok(runs[id].every(q => q.S.status === 'gewonnen'), id + ' geht auf');
-  for (const id of ['minen', 'schiffe', 'schlange', 'doppelt']) ok(runs[id].every(q => ['gewonnen', 'verloren'].includes(q.S.status)), id + ' geht zu Ende');
+  for (const id of ['solitaer', 'sudoku', 'farbcode', 'paare', 'kreuzwort', 'gitter', 'licht', 'bilder']) ok(runs[id].every(q => q.S.status === 'gewonnen'), id + ' geht auf');
+  for (const id of ['minen', 'schiffe', 'schlange', 'doppelt', 'wuerfel']) ok(runs[id].every(q => ['gewonnen', 'verloren'].includes(q.S.status)), id + ' geht zu Ende');
   ok(runs.schatz.some(q => q.S.status === 'gewonnen'), 'schatz findet etwas');
-  ok(runs.schlange.every(q => q.S.points >= 40) && Math.max(...runs.doppelt[0].S.cells) >= 512, 'sehenswert');
+  ok(runs.schlange.every(q => q.S.points >= 40) && Math.max(...runs.doppelt[0].S.cells) >= 512 && runs.rennen.every(q => q.S.pos > 1500), 'sehenswert');
 });
 test('Musikkino: Zwischentitel für jedes Spiel, und das Kino fasst Partien und Statistik nicht an', () => {
   const box = vm.createContext({ tt: (de, en) => { eq([Array.isArray(de), de.length], [Array.isArray(en), en.length], 'beide Sprachen'); return de; } }), code = read('js/kino.js');
@@ -985,7 +1042,8 @@ test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {
   eq(list[0], 'js/musik.js', 'Standard zuerst');
   eq(list.slice().sort(), files.sort(), 'FILES in sfx.js');
   const themes = vm.runInNewContext('(' + read('js/sfx.js').match(/const THEMES = (\{[^}]*\});/)[1] + ')'), games = read('js/app.js').match(/const GAMES = \[([^\]]+)\]/)[1].split(', ').map(g => read(`js/${g.toLowerCase()}.js`).match(/^\s+id: '(\w+)'/m)[1]);
-  eq(Object.keys(themes).sort(), games.sort(), 'jedes Spiel hat ein Lied');
+  // Diese drei haben noch kein eigenes Lied, dort läuft die Zufallsfolge weiter
+  const silent = ['bilder', 'wuerfel', 'rennen']; eq(Object.keys(themes).sort(), games.filter(g => !silent.includes(g)).sort(), 'jedes Spiel hat ein Lied');
   eq(Object.values(themes).map(id => `radio/${id}.js`).sort(), list.filter(f => f.startsWith('radio/')).sort(), 'jedes Lied gehört zu einem Spiel');
   for (const f of files) {
     const box = vm.createContext({}), id = f.replace(/^.*\//, '').replace(/\.js$/, '');

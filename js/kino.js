@@ -95,6 +95,27 @@ const Kino = (() => {
       falsch: tt(['Passt nicht. Auch nicht mit Drücken.', 'Besetzt, Verzeihung.'], ['Does not fit. Not even if you push.', 'Sorry, this seat is taken.']),
       gewonnen: tt(['Alle sitzen. Das Licht kann ausgehen.'], ['Everyone is seated. Dim the lights.']),
     },
+    bilder: {
+      los: tt(['Ein leeres Blatt und ein paar Zahlen. Mehr braucht Kunst nicht.'], ['A blank sheet and a few numbers. Art needs nothing more.']),
+      weiter: tt(['Sieht das schon nach etwas aus?', 'Ein Kreuz ist auch eine Meinung.', 'Das wird entweder ein Tier oder ein Unfall.'], ['Does it look like anything yet?', 'A cross is an opinion too.', 'This will be an animal or an accident.']),
+      gewonnen: tt(['Ach, das war es!', 'Bitte nicht berühren, frisch gemalt.'], ['Oh, so that is what it was!', 'Please do not touch, wet paint.']),
+    },
+    wuerfel: {
+      los: tt(['Fünf Würfel, ein Blatt und viel Selbstvertrauen.'], ['Five dice, one sheet and plenty of confidence.']),
+      wurf: tt(['Komm schon, eine Sechs!', 'Alles Übung aus dem Handgelenk.', 'Pusten hilft. Angeblich.'], ['Come on, a six!', 'It is all in the wrist.', 'Blowing on them helps. Allegedly.']),
+      null: tt(['Das streichen wir. Und reden nicht mehr darüber.'], ['We scratch that one. And never speak of it again.']),
+      viel: tt(['Genau so war das geplant!'], ['Exactly as planned!']),
+      gewonnen: tt(['Können. Reines Können.'], ['Skill. Pure skill.']),
+      verloren: tt(['Die Würfel waren schuld.', 'Glück im Spiel wird überschätzt.'], ['The dice are to blame.', 'Luck is overrated.']),
+    },
+    rennen: {
+      los: tt(['Anschnallen. Eine Bremse gibt es nicht.', 'Nur kurz Brötchen holen.'], ['Buckle up. There are no brakes.', 'Just popping out for some bread.']),
+      vorbei: tt(['Schönen Tag noch!', 'Links ist da, wo Platz ist.', 'Der wollte bestimmt gerade einparken.'], ['Have a nice day!', 'Left is wherever there is room.', 'He was surely just about to park.']),
+      treffer: tt(['Das war vorher schon kaputt.', 'Wer stellt denn so etwas auf die Straße?'], ['It was like that before.', 'Who puts a thing like that on the road?']),
+      oel: tt(['Eine Pirouette, für die Haltungsnoten.'], ['A pirouette, for the judges.']),
+      szene: tt(['Hübsche Gegend. Schon vorbei.'], ['Lovely scenery. There it goes.']),
+      verloren: tt(['Den Rest gehen wir zu Fuß.', 'Die Werkstatt freut sich.'], ['We will walk the rest.', 'The garage will be delighted.']),
+    },
     licht: {
       los: tt(['Es beginnt mit einer einzigen Kerze.'], ['It all starts with a single candle.']),
       kerze: tt(['Noch eine Kerze.', 'Es wird schon ein bisschen heller.'], ['Another candle.', 'It is getting a little brighter.']),
@@ -141,7 +162,7 @@ const Kino = (() => {
     if (over) return;
     over = true; queue = [];
     const list = LINES[G.id][how] || LINES[G.id].gewonnen, line = list[Math.floor(rand() * list.length)];
-    caption(text ? `${line}\n${text}` : line, true);
+    if (G.id === 'bilder') caption(`${text}. ${line}`); else caption(text ? `${line}\n${text}` : line, true);      // das fertige Bild nicht verdecken
     plan(BREAK_MS);
   }
 
@@ -265,6 +286,31 @@ const Kino = (() => {
       later(() => { if (GitterRegeln.placed(T)[a.slot] !== a.word && !over) { const t = tools.find(k => k.id === 'tipp'); all('.xgrid > *')[alone].click(); t.run(); } say('weiter', .15); }, 150);
       return 200;
     },
+    bilder(a) {
+      const b = all('.bi-grid button')[a.i], o = { bubbles: true, cancelable: true, pointerId: 1, button: a.v === 2 ? 2 : 0 };
+      for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, o));
+      say('weiter', .02);
+      return a.v === 1 ? 105 : 50;
+    },
+    wuerfel(a) {
+      if (a.wait) return 250;
+      if (a.roll) { one('.roll').click(); say('wurf', .12); return 1250; }
+      if (a.keep !== undefined) { all('.dice button')[a.keep].click(); return 380; }
+      const b = all('.sheet button.p1')[a.write], v = WuerfelRegeln.value(a.write, T.dice);
+      b.click(); if (!v) b.click();
+      if (!over) say(v ? 'viel' : 'null', v >= 30 ? .8 : v ? 0 : 1);
+      return 900;
+    },
+    // Der Wagen fährt von selbst; gelenkt wird zwanzigmal in der Sekunde
+    rennen(a) {
+      if (!M.on) { M.on = true; Object.assign(M, { lives: T.lives, passed: T.passed, part: 0 }); }
+      Rennen.go();                          // beim ersten Mal und nach einer Pause
+      Rennen.drive(a.steer);
+      if (T.lives < M.lives) say('treffer', 1); else if (T.passed > M.passed) say('vorbei', .1); else if (T.spin > 0 && !M.spin) say('oel', .8);
+      const part = Math.floor(T.pos / RennenRegeln.SCENE); if (part > M.part) { M.part = part; say('szene', .5); }
+      M.lives = T.lives; M.passed = T.passed; M.spin = T.spin > 0;
+      return 50;
+    },
     // Im Zeitraffer: Jeder Handgriff lässt eine Sekunde mehr vergehen
     licht(a) {
       const L = LichtRegeln, t = a.target;
@@ -278,7 +324,7 @@ const Kino = (() => {
       return t === 'pull' ? 170 : 420;
     },
   };
-  const LIMIT = { schatz: 3000, licht: 9000, doppelt: 4000, schlange: 9000 };      // so viele Handgriffe höchstens, falls sich einer verrennt
+  const LIMIT = { schatz: 3000, licht: 9000, doppelt: 4000, schlange: 9000, rennen: 9000 };      // so viele Handgriffe höchstens, falls sich einer verrennt
 
   // ---------------------------------------------------------------- Ablauf: ein Handgriff nach dem anderen
   function plan(ms) { clearTimeout(timer); if (running) timer = setTimeout(step, ms); }
@@ -384,7 +430,7 @@ const Kino = (() => {
       } else {
         clearTimeout(timer);
         if (G && G.halt) G.halt();
-        if (G && G.id === 'licht') { G.stop(); frozen = true; }       // sonst liefe die Zeit im Lichtermeer weiter
+        if (G && ['licht', 'wuerfel'].includes(G.id)) { G.stop(); frozen = true; }       // sonst liefe die Zeit im Lichtermeer weiter, und der Computer würfelte
       }
       awake(go);
     }

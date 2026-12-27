@@ -1,0 +1,112 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// Überholspur – Regeln (ohne Oberfläche, geprüft in tools/test.js)
+// Der Wagen beschleunigt von selbst, man lenkt nur. pos: gefahrene Meter, x: Lage auf der Straße (-1 linker, 1 rechter Rand), speed in m/s.
+// things: was vor einem liegt oder fährt, nach Entfernung sortiert. Strecke, Kurven und Hügel ergeben sich allein aus dem Startwert seed,
+// jeder Zufall beim Aufstellen kommt aus S.rng: Gleiche Partie, gleiche Lenkung – gleiches Rennen.
+// ---------------------------------------------------------------------------
+const RennenRegeln = (() => {
+  // Tempo am Anfang und Höchsttempo (m/s), Abstand zwischen zwei Hindernissen am Anfang und später (Sekunden Fahrt)
+  const LEVELS = { gemuetlich: { from: 34, top: 50, gap: 2.1, end: 1.35 }, flott: { from: 44, top: 68, gap: 1.75, end: 1.05 }, rasant: { from: 58, top: 90, gap: 1.5, end: .85 } };
+  const LIVES = 3, SECTION = 260, FULL = 9000, SCENE = 1500, SCENES = 5, VIEW = 340;
+  const WIDTH = { wagen: .4, laster: .54, kegel: .16, reifen: .3, oel: .34, werkzeug: .26 }, CAR = .36;      // Breite, die Straße ist 2 breit
+  const LONG = 4.6, STEER = 1.75, GRASS = 1.06, SPIN = 1.1, SAFE = 2.4;
+  const PASS = 5, FIX = 10;                      // Punkte fürs Überholen und für Werkzeug, das man nicht mehr braucht
+  const playing = S => S.status === 'neu' || S.status === 'laeuft';
+  function roll(S) { const r = makeRand(S.rng)(); S.rng = Math.floor(r * 4294967296); return r; }
+
+  // ---------------------------------------------------------------- Strecke
+  const part = (S, k, n) => makeRand((S.seed + k * 7919 + n * 104729) >>> 0)();
+  // Kurve (negativ = links): am Anfang geradeaus, jede Strecke für sich weich auslaufend
+  function curve(S, z) {
+    const k = Math.floor(z / SECTION); if (k < 1) return 0;
+    const u = z / SECTION - k, r = part(S, k, 1), s = r < .22 ? 0 : (part(S, k, 2) < .5 ? -1 : 1) * (.35 + .65 * (r - .22) / .78);
+    return s * Math.sin(Math.PI * u) ** 2;
+  }
+  const peak = (S, k) => (k < 1 ? 0 : (part(S, k, 3) - .5) * 26);
+  function height(S, z) { const k = Math.floor(z / SECTION), u = z / SECTION - k, e = (1 - Math.cos(Math.PI * u)) / 2; return peak(S, k) + (peak(S, k + 1) - peak(S, k)) * e; }
+  // Bis FULL Meter wird es deutlich schwerer, danach langsam weiter – irgendwann erwischt es jeden
+  const more = z => Math.min(2, Math.max(0, z / FULL - 1));
+  const target = S => { const L = LEVELS[S.level]; return L.from + (L.top - L.from) * Math.min(1, S.pos / FULL) ** .8 + 4 * more(S.pos); };
+
+  function create(level, rand) {
+    const S = { v: 1, level, status: 'neu', t: 0, seed: Math.floor(rand() * 4294967296), rng: Math.floor(rand() * 4294967296), pos: 0, x: 0, speed: 0, lives: LIVES, spin: 0, safe: 0, passed: 0, extra: 0, points: 0, next: 170, things: [] };
+    fill(S);
+    return S;
+  }
+  // Wo man ein Hindernis einholt, wenn es so weitergeht (fahrende Wagen erst viel später)
+  const meet = (S, z, speed) => S.pos + (z - S.pos) / (1 - speed / target(S));
+  // Neues aufstellen. Zwischen zwei Reihen liegt immer genug Fahrzeit, und jede Reihe lässt eine Lücke, durch die man bequem passt.
+  // busy: Kein Wagen darf gerade dort eingeholt werden, wo schon etwas im Weg steht, sonst gäbe es manchmal kein Durchkommen.
+  function fill(S) {
+    while (S.next < S.pos + VIEW) {
+      const L = LEVELS[S.level], far = Math.min(1, S.next / FULL), r = roll(S), busy = at => S.things.some(o => !o.done && Math.abs(meet(S, o.z, o.speed) - at) < target(S) * .8);
+      let z = S.next; const lanes = [-.66, 0, .66], free = Math.floor(roll(S) * 3);
+      const put = (kind, x, speed = 0) => S.things.push({ kind, x, z, speed, done: 0 });
+      if (r >= .62 || r < .05) while (busy(z)) z += 10;
+      if (S.next > 1200 && r < .05) put('werkzeug', lanes[free]);
+      else if (r < .62) { const slow = .42 + roll(S) * .16, k = (free + 1 + Math.floor(roll(S) * 2)) % 3, v = target(S) * slow; if (!busy(meet(S, z, v))) put(roll(S) < .25 ? 'laster' : 'wagen', lanes[k], v); }
+      else if (r < .8) lanes.forEach((x, k) => { if (k !== free && (roll(S) < .5 + .3 * far || k === (free + 1) % 3)) put(roll(S) < .6 ? 'kegel' : 'reifen', x + (roll(S) - .5) * .2); });
+      else put(roll(S) < .6 ? 'oel' : 'reifen', lanes[free] + (roll(S) - .5) * .25);
+      S.next = z + (L.gap + (L.end - L.gap) * far - .14 * more(S.next)) * (.85 + roll(S) * .5) * Math.max(L.from, target(S));
+    }
+  }
+
+  // Ein Zeitschritt mit Lenkung steer (-1 … 1). Liefert, was passiert ist: Liste aus 'treffer', 'oel', 'vorbei', 'werkzeug', 'szene', 'ende'
+  function step(S, steer, dt) {
+    const news = []; if (!playing(S)) return news;
+    S.status = 'laeuft';
+    const was = S.pos, off = Math.abs(S.x) > GRASS, goal = target(S) * (S.spin > 0 ? .45 : off ? .5 : 1);
+    S.speed += (goal > S.speed ? Math.min(goal - S.speed, (S.speed < 25 ? 16 : 8) * dt) : Math.max(goal - S.speed, -30 * dt));
+    S.pos += S.speed * dt;
+    const pace = S.speed / LEVELS[S.level].top;
+    // Kurven drücken nach außen, bei hohem Tempo mehr; wer sich dreht, lenkt kaum
+    S.x += (Math.max(-1, Math.min(1, steer)) * STEER * (S.spin > 0 ? .25 : 1) * Math.min(1, S.speed / 20) - curve(S, S.pos) * .72 * pace * pace) * dt;
+    S.x = Math.max(-1.35, Math.min(1.35, S.x));
+    S.spin = Math.max(0, S.spin - dt); S.safe = Math.max(0, S.safe - dt);
+    for (const o of S.things) {
+      o.z += o.speed * dt;
+      if (o.done) continue;
+      const near = o.z - S.pos;
+      if (near < LONG && near > -LONG / 2 && Math.abs(o.x - S.x) < (WIDTH[o.kind] + CAR) / 2) {
+        if (o.kind === 'werkzeug') { o.done = 2; if (S.lives < LIVES) S.lives++; else S.extra += FIX; news.push('werkzeug'); }
+        else if (!S.safe) {
+          o.done = o.speed ? 1 : 2; S.spin = o.kind === 'oel' ? .7 : SPIN; S.safe = SAFE;
+          if (o.kind === 'oel') news.push('oel');
+          else { S.lives--; S.speed *= .4; news.push('treffer'); if (!S.lives) { S.status = 'verloren'; news.push('ende'); } }
+        }
+      } else if (near < -LONG / 2) { o.done = 1; if (o.speed) { S.passed++; news.push('vorbei'); } }
+    }
+    S.things = S.things.filter(o => o.done !== 2 && o.z > S.pos - 12);
+    S.points = Math.floor(S.pos / 100) + S.passed * PASS + S.extra;
+    if (Math.floor(was / SCENE) !== Math.floor(S.pos / SCENE)) news.push('szene');
+    fill(S);
+    return news;
+  }
+
+  // Wohin ein umsichtiger Fahrer lenkt: Mitte der Lücke, die am nächsten liegt (Vorspieler und Test). skill: wie weit er vorausschaut (Sekunden)
+  function aim(S, skill = 1.5) {
+    const spots = []; for (let x = -.8; x <= .81; x += .1) spots.push(x);
+    const ahead = S.things.filter(o => o.kind !== 'werkzeug' && !o.done && o.z > S.pos - LONG && (o.z - S.pos) / Math.max(6, S.speed - o.speed) < skill), tool = S.things.find(o => o.kind === 'werkzeug' && !o.done && o.z > S.pos);
+    const cost = x => ahead.reduce((n, o) => { const room = Math.abs(o.x - x) - (WIDTH[o.kind] + CAR) / 2, t = (o.z - S.pos) / Math.max(6, S.speed - o.speed); return n + (room < .05 ? 8 : room < .16 ? 1.5 : 0) / (.35 + t); }, 0)
+      + Math.abs(x - S.x) * .7 + Math.abs(x) * .25 - (tool && Math.abs(tool.x - x) < .12 ? 1.2 : 0);
+    return spots.reduce((a, x) => (cost(x) < cost(a) ? x : a));
+  }
+  function advise(S, to = aim(S)) {
+    const drift = curve(S, S.pos) * .72 * (S.speed / LEVELS[S.level].top) ** 2 / STEER;
+    return Math.max(-1, Math.min(1, (to - S.x) * 7 + drift));
+  }
+
+  function sanitize(raw) {
+    const num = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+    if (!baseOk(raw, LEVELS) || !isInt(raw.seed, 0, 4294967295) || !isInt(raw.rng, 0, 4294967295) || !isInt(raw.lives, 0, LIVES) || !isInt(raw.passed, 0, 1e6) || !isInt(raw.extra, 0, 1e6)) return null;
+    if (!num(raw.pos, 0, 1e8) || !num(raw.x, -1.4, 1.4) || !num(raw.speed, 0, 200) || !num(raw.spin, 0, 5) || !num(raw.safe, 0, 5) || !num(raw.next, raw.pos, raw.pos + 2000)) return null;
+    if (!Array.isArray(raw.things) || raw.things.length > 60 || !raw.things.every(o => o && Object.hasOwn(WIDTH, o.kind) && num(o.x, -1.2, 1.2) && num(o.z, 0, 1e8) && num(o.speed, 0, 200) && isInt(o.done, 0, 1))) return null;
+    if ((raw.lives === 0) !== !playing(raw)) return null;
+    const S = create(raw.level, Math.random);
+    for (const k of Object.keys(S)) S[k] = k === 'things' ? raw.things.map(({ kind, x, z, speed, done }) => ({ kind, x, z, speed, done })) : raw[k];
+    S.points = Math.floor(S.pos / 100) + S.passed * PASS + S.extra;
+    return S;
+  }
+  return { LEVELS, LIVES, SECTION, SCENE, SCENES, VIEW, WIDTH, CAR, PASS, curve, height, target, create, step, aim, advise, sanitize };
+})();
