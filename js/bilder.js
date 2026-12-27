@@ -79,7 +79,7 @@ const Bilder = (() => {
     if (fresh) api.started();
     render();
     if (over()) { collect(); shelf(); reveal(); return api.won(NAMES[S.pic]); }
-    api.sound(v === 1 ? 'klick' : 'notiz'); api.save();
+    api.sound(v === 1 ? 'pinsel' : 'notiz'); api.save();
   }
   // Das fertige Bild bekommt seine Farben, von oben nach unten
   function reveal() { R.colors(S.level, S.pic, S.flip).forEach((c, i) => { cells[i].style.transitionDelay = Math.floor(i / n) * (420 / n) + 'ms'; cells[i].style.background = c ? INK[c] : 'var(--canvas)'; }); }

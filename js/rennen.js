@@ -44,6 +44,7 @@ const Rennen = (() => {
     resize(); info();
   }
   function stop() {
+    if (run) api.motor(null);
     run = false; cancelAnimationFrame(frame); removeEventListener('keyup', release);
     const st = box && box.parentElement; if (st) st.onpointerdown = st.onpointermove = st.onpointerup = st.onpointercancel = null;
   }
@@ -58,16 +59,16 @@ const Rennen = (() => {
   }
   function pause() {
     if (!run) return;
-    run = false; cancelAnimationFrame(frame); want = turn = 0; held = []; start0 = 0;
+    run = false; cancelAnimationFrame(frame); api.motor(null); want = turn = 0; held = []; start0 = 0;
     api.save(); info(); draw();
   }
-  let lamp = -1;
+  let lamp = -1, off = false;
   function loop(now) {
     if (!run) return;
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     if (now < start0) {
       const n = Math.floor((start0 - now) / BLINK); if (n !== lamp) { lamp = n; api.sound('ampel'); }
-      draw(); frame = requestAnimationFrame(loop); return;
+      api.motor(.08); draw(); frame = requestAnimationFrame(loop); return;
     }
     if (start0) { start0 = 0; api.sound('gruen'); }
     sum += dt;
@@ -78,16 +79,18 @@ const Rennen = (() => {
       R.step(S, turn, STEP).forEach(happen);
     }
     bump = Math.max(0, bump - dt); pops = pops.filter(p => (p.t += dt) < 1);
-    if (run) { draw(); info(true); frame = requestAnimationFrame(loop); }
+    if (Math.abs(S.x) > 1.06 && !off && run) api.sound('wackelt');      // auf den Grünstreifen geraten
+    off = Math.abs(S.x) > 1.06;
+    if (run) { api.motor(S.speed / 90); draw(); info(true); frame = requestAnimationFrame(loop); }
   }
   function happen(what) {
-    if (what === 'treffer') { api.sound('treffer'); bump = .45; if (navigator.vibrate && !api.show) navigator.vibrate(60); }
+    if (what === 'treffer') { api.sound('rums'); bump = .45; if (navigator.vibrate && !api.show) navigator.vibrate(60); }
     else if (what === 'oel') { api.sound('quietsch'); bump = .2; }
     else if (what === 'vorbei') { api.sound('vorbei'); pops.push({ t: 0, text: '+' + R.PASS }); }
-    else if (what === 'werkzeug') { api.sound('fund'); pops.push({ t: 0, text: tt('Repariert!', 'Repaired!') }); }
+    else if (what === 'werkzeug') { api.sound('ratsche'); pops.push({ t: 0, text: tt('Repariert!', 'Repaired!') }); }
     else if (what === 'szene') { api.save(); }
     if (what !== 'ende') return;
-    run = false; draw(); info();
+    run = false; api.motor(null); draw(); info();
     api.finished(tt('Der Wagen ist hin.', 'The car is wrecked.'), tt(`${S.points} Punkte · ${km()} km · ${S.passed} überholt`, `${S.points} points · ${km()} km · ${S.passed} overtaken`));
   }
   const km = () => (S.pos / 1000).toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
