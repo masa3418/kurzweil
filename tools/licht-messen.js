@@ -63,7 +63,7 @@ function land(L, makeRand, level, seed, { road = 'hinweis', way = [], repair = t
       // ring: überschüssiges Geld in zweite Wege stecken, bevor der nächste Sturm kommt
       if (S.phase !== 2) break;
       if (ring && a.id !== 'flicken') {
-        const on = L.linked(S), k = [...S.map.roads.keys()].filter(q => !S.map.roads[q][2] && S.map.roads[q].slice(0, 2).every(i => on.has(i)) && S.map.roads[q].slice(0, 2).some(i => S.map.roads.filter(r => r[2] === 1 && r.includes(i)).length === 1)).sort((x, y) => L.roadCost(S, x) - L.roadCost(S, y))[0];
+        const on = L.linked(S), k = [...S.map.roads.keys()].filter(q => !S.map.roads[q][2] && S.map.roads[q].slice(0, 2).every(i => on.has(i)) && S.map.roads[q].slice(0, 2).some(i => S.map.roads.filter(r => r[2] === 1 && r.slice(0, 2).includes(i)).length === 1)).sort((x, y) => L.roadCost(S, x) - L.roadCost(S, y))[0];
         if (k !== undefined && L.roadCost(S, k) < S.money * .8 && L.wire(S, k)) { count('zweite'); n++; continue; }
       }
       if (!a.target || a.have < a.want || (a.id === 'flicken' && !repair) || (a.id === 'sichern' && !secure) || (delay && a.id === 'flicken' && sec % delay)) break;

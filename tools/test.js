@@ -779,8 +779,23 @@ test('Lichtermeer: Leitungen, Strom, Stürme und Bitten', () => {
   ok(torn > 8 && torn < 20, 'Stürme reißen oft, aber nicht immer: ' + torn);
   M.nextWish = 0; L.tick(S, 1); const w = M.wish; ok(w && !L.linked(S).has(w.place), 'ein Ort bittet'); eq(L.sanitize(clone(S)), S, 'gültig');
   const late = clone(S); late.map.wish.until = 0; let news = null; L.tick(late, .25); news = late.news; eq([late.map.wish, news.done], [null, false], 'zu spät');
-  const r = M.roads.findIndex((q, n) => q.includes(w.place) && L.canWire(S, n)), was = S[w.pay]; L.wire(S, r); const left = S[w.pay]; L.tick(S, .25); ok(S.news.done && S[w.pay] > left && S.kept > 0, 'Dank');
+  const r = M.roads.findIndex((q, n) => q.slice(0, 2).includes(w.place) && L.canWire(S, n)), was = S[w.pay]; L.wire(S, r); const left = S[w.pay]; L.tick(S, .25); ok(S.news.done && S[w.pay] > left && S.kept > 0, 'Dank');
   for (const bad of [{ ...M, places: [] }, { ...M, roads: [[0, 0, 0]] }, { ...M, zone: 1e4 }, { ...M, wish: { place: 99 } }, { ...M, home: -1 }, 7]) eq(L.sanitize({ ...clone(S), map: bad }), null, 'ungültig'); eq(L.sanitize({ ...clone(S), map: null }), null, 'Land ohne Karte');
+});
+test('Lichtermeer: Orte bitten nur um das, was auch geht', () => {
+  let two = 0, one = 0; const ways = new Array(15).fill(0);
+  for (let seed = 1; seed <= 40; seed++) {
+    const S = realm(seed), M = S.map, at = i => M.roads.filter(r => r.slice(0, 2).includes(i)); M.storm = 9e8; let was = null;
+    M.places.forEach((p, i) => { ways[i] += at(i).length / 40; });
+    for (let t = 0; t < 1200 && S.phase === 2; t += 2) {
+      S.money = 1e7; M.storm = 9e8; L.tick(S, 2); const w = M.wish, on = L.linked(S);
+      if (w && w !== was) { was = w; if (w.two) { two++; ok(at(w.place).length > 1 && at(w.place).some(r => !r[2]), `Karte ${seed}: zweite Leitung möglich`); } else { one++; ok(at(w.place).some(r => on.has(r[0]) || on.has(r[1])), `Karte ${seed}: erreichbar`); } }
+      if (t % 20 === 0) { const k = M.roads.findIndex((r, n) => !r[2] && L.canWire(S, n) && !r.slice(0, 2).every(i => on.has(i))); if (k >= 0) L.wire(S, k); }
+    }
+  }
+  ok(two > 40 && one > 40 && Math.min(...ways) > 1.8, `kommt vor: ${two}, ${one}, Strecken ${Math.min(...ways).toFixed(1)}`);
+  const S = realm(3), M = S.map, i = M.places.findIndex((p, n) => n !== M.home), k = M.roads.findIndex(r => r.slice(0, 2).includes(i)); M.wish = { place: i, two: 1, pay: 'money', until: 9e8, time: 60 };
+  ok(L.sanitize(clone(S)).map.wish, 'mögliche Bitte bleibt'); const T = clone(S); T.map.roads = T.map.roads.filter((r, n) => n === k || !r.slice(0, 2).includes(i)); const U = L.sanitize(T); ok(U && U.map.wish === null, 'unmögliche Bitte aus älteren Partien verfällt');
 });
 test('Lichtermeer: auf der Karte zählen Entscheidungen', () => {
   const mean = opt => sum([1, 2, 3, 4, 5, 6].map(k => land(L, makeRand, 'kurz', k, opt).min)) / 6, base = mean({});
