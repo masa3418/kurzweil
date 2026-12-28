@@ -30,7 +30,7 @@ const Wuerfel = (() => {
     { title: tt('So ein Pech', 'Bad luck'), text: tt('Drei Würfe vorbei, nichts passt. Eintragen musst du trotzdem. Opfere etwas, das selten viel bringt: Nimm die <u>Einser</u> für 1 Punkt.', 'Three rolls gone, nothing fits. You still have to enter something. Give up a box that is rarely worth much: take <u>Ones</u> for 1 point.'), write: 0 },
   ];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let S, api, box, msg, go, dice = [], rows = [], sums = [], timer = 0, spin = 0, faces = null, sure = -1, last = null, lesson = null, tipTimer = 0;
+  let S, api, box, msg, go, dice = [], rows = [], sums = [], timer = 0, spin = 0, faces = null, lead = 0, sure = -1, last = null, lesson = null, tipTimer = 0;
   const over = () => S.status !== 'neu' && S.status !== 'laeuft';
   const mine = () => !over() && (R.two(S) || S.turn === 1);
   const who = p => (R.two(S) ? (p === 1 ? tt('Gelb', 'Yellow') : tt('Violett', 'Purple')) : p === 1 ? tt('Du', 'You') : 'Computer');
@@ -64,25 +64,28 @@ const Wuerfel = (() => {
     sheet.append(t); const below = row.offsetTop + row.offsetHeight + 4; t.style.top = (below + t.offsetHeight <= sheet.clientHeight ? below : Math.max(2, row.offsetTop - t.offsetHeight - 4)) + 'px';
   }
 
+  // Kleine Gesichter für Schild und Spaltenkopf: Mensch oder Computer
+  const face = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p === 2 && !R.two(S) ? '<path d="M12 3v3M4 12v4M20 12v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="6" y="7" width="12" height="12" rx="3" fill="currentColor"/><circle cx="12" cy="3" r="1.6" fill="currentColor"/><path d="M9.6 11.500v1.500M14.4 11.500v1.500M9.5 16h5" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/>' : '<circle cx="12" cy="8" r="4.3" fill="currentColor"/><path d="M4 20.500c0-9 16-9 16 0z" fill="currentColor"/>'}</svg>`;
+
   function start(stage, a, state, course = null) {
     stop();
     lesson = course;
     S = state; api = a;
     if (!lesson && !a.show && state.status === 'neu' && !Store.get('wuerfel-einfuehrung') && !LEVEL_KEYS.some(l => Stats.of('wuerfel', l).played)) { Store.set('wuerfel-einfuehrung', true); return start(stage, a, Object.assign(R.create('leicht', Math.random), { status: 'laeuft', turn: 1 }), { step: 0, real: state, stage }); } sure = -1; last = null; faces = null;
-    box = document.createElement('div'); box.className = 'wu' + (R.two(S) ? ' two' : '') + (lesson ? ' teach' : '');
-    box.innerHTML = `<div class="play"><p class="msg" role="status"></p><div class="dice"></div><button class="primary roll"></button></div><div class="sheet" role="group" aria-label="${tt('Punkteblatt', 'Score sheet')}"></div>`;
+    box = document.createElement('div'); box.className = 'wu' + (R.two(S) ? ' two' : ' solo') + (lesson ? ' teach' : '');
+    box.innerHTML = `<div class="play"><p class="turn"></p><p class="msg" role="status"></p><div class="dice"></div><button class="primary roll"></button></div><div class="sheet" role="group" aria-label="${tt('Punkteblatt', 'Score sheet')}"></div>`;
     msg = box.querySelector('.msg'); go = box.querySelector('.roll'); go.onclick = throwDice;
     dice = S.dice.map((_, i) => { const b = document.createElement('button'); b.onclick = () => keep(i); box.querySelector('.dice').append(b); return b; });
     const help = (e, f) => { e.classList.add('ask'); e.onpointerenter = q => { if (q.pointerType === 'mouse') explain(f, e); }; e.onpointerleave = q => { if (q.pointerType === 'mouse') explain(null); }; e.onclick = q => { if (q.pointerType !== 'mouse') { explain(f, e); tipTimer = setTimeout(() => explain(null), 7000); } }; };
     const sheet = box.querySelector('.sheet'), put = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; sheet.append(e); return e; };
     rows = []; sums = [];
-    put('span', 'nm'); [1, 2].forEach(p => put('b', 'who p' + p, who(p)));
+    put('span', 'nm'); [1, 2].forEach(p => put('b', 'who p' + p, face(p) + who(p)));
     FIELDS.forEach(([name, what], f) => {
       if (f === 6) { help(put('span', 'nm sub', tt(`Ab ${R.NEED} oben: ${R.BONUS} extra`, `${R.NEED} or more above: +${R.BONUS}`)), -1); sums.push([1, 2].map(() => put('span', 'pt sub'))); }
       const nm = put('span', 'nm', `${f < 6 ? `<i>${die(f + 1)}</i>` : ''}${name}`); nm.setAttribute('aria-label', `${name}: ${what}`); help(nm, f);
       rows.push([1, 2].map(p => { const b = put('button', 'pt p' + p); b.onclick = () => write(p, f); return b; }));
     });
-    put('span', 'nm sum', tt('Summe', 'Total')); sums.push([1, 2].map(() => put('span', 'pt sum')));
+    put('span', 'nm sum', tt('Summe', 'Total')); sums.push([1, 2].map(p => { const e = put('span', 'pt sum p' + p, '<b></b>'); return e; })); lead = 0;
     stage.replaceChildren(box);
     resize(); render(); next();
   }
@@ -156,7 +159,10 @@ const Wuerfel = (() => {
 
   function render() {
     const show = faces || S.dice, me = mine(), rolled = S.rolls > 0;
-    box.classList.toggle('p2', !over() && S.turn === 2);
+    box.classList.toggle('p2', !over() && S.turn === 2); box.classList.toggle('live', !over() && !lesson);
+    // Schild über den Würfeln: Wer ist dran? Tisch und Würfel wechseln dazu die Farbe
+    const sign = box.querySelector('.turn'), title = over() || lesson ? '' : R.two(S) ? tt(`${who(S.turn)} ist dran`, `${who(S.turn)}'s turn`) : S.turn === 1 ? tt('Du bist dran', 'Your turn') : tt('Der Computer ist dran', 'The computer\'s turn');
+    sign.hidden = !title; if (sign.dataset.t !== title) { sign.dataset.t = title; sign.innerHTML = title ? face(S.turn) + title : ''; }
     dice.forEach((b, i) => {
       const held = rolled && !!S.hold[i], key = show[i] + '|' + rolled;
       if (b.dataset.key !== key) { b.dataset.key = key; b.innerHTML = die(show[i]); }
@@ -167,20 +173,27 @@ const Wuerfel = (() => {
     });
     const left = R.ROLLS - S.rolls, kept = S.hold.filter(h => h).length;
     go.disabled = !me || !left || !!faces || (rolled && kept === 5);
-    go.textContent = !left ? tt('Wähl ein Feld', 'Choose a box') : !rolled ? tt('Würfeln', 'Roll') : tt(`Noch einmal würfeln (${left})`, `Roll again (${left})`);
-    msg.textContent = over() ? '' : last && !rolled ? tt(`${who(last.p)}: ${last.v} für ${FIELDS[last.f][0]}. ${me ? (R.two(S) ? who(S.turn) + ' ist dran.' : 'Du bist dran.') : ''}`, `${who(last.p)}: ${last.v} for ${FIELDS[last.f][0]}. ${me ? (R.two(S) ? who(S.turn) + '\'s turn.' : 'Your turn.') : ''}`)
-      : !me ? tt('Der Computer ist dran.', 'The computer\'s turn.') : !rolled ? (R.two(S) ? tt(`${who(S.turn)} ist dran.`, `${who(S.turn)}'s turn.`) : tt('Du bist dran.', 'Your turn.')) : left ? tt('Tipp Würfel an, die liegen bleiben sollen.', 'Tap the dice you want to keep.') : tt('Trag das Ergebnis in ein freies Feld ein.', 'Enter the result in a free box.');
+    go.textContent = !me && !over() ? tt('Der Computer würfelt …', 'The computer is rolling …') : !left ? tt('Wähl ein Feld', 'Choose a box') : !rolled ? tt('Würfeln', 'Roll') : tt(`Noch einmal würfeln (${left})`, `Roll again (${left})`);
+    msg.textContent = over() ? '' : last && !rolled ? tt(`${who(last.p)}: ${last.v} für ${FIELDS[last.f][0]}.`, `${who(last.p)}: ${last.v} for ${FIELDS[last.f][0]}.`)
+      : !rolled ? (me ? tt('Los geht’s mit dem ersten Wurf.', 'Start with the first roll.') : '') : !me ? tt(`Wurf ${S.rolls} von ${R.ROLLS}`, `Roll ${S.rolls} of ${R.ROLLS}`) : left ? tt('Tipp Würfel an, die liegen bleiben sollen.', 'Tap the dice you want to keep.') : tt('Trag das Ergebnis in ein freies Feld ein.', 'Enter the result in a free box.');
     rows.forEach((pair, f) => pair.forEach((b, k) => {
       const v = S.sheet[k][f], open = v === null, can = open && me && S.turn === k + 1 && rolled && !faces, now = can ? R.value(f, S.dice) : 0;
       b.disabled = !can; b.className = `pt p${k + 1}` + (open ? '' : ' set') + (can ? now ? ' can' : ' zero' : '') + (sure === f && can ? ' sure' : '') + (last && last.p === k + 1 && last.f === f ? ' new' : '');
       const t = !open ? String(v) : can ? String(now) : ''; if (b.textContent !== t) b.textContent = t;
       b.setAttribute('aria-label', `${FIELDS[f][0]}, ${who(k + 1)}: ${!open ? v : can ? tt(`${now} eintragen`, `enter ${now}`) : tt('frei', 'free')}`);
     }));
-    [0, 1].forEach(k => { const up = R.upper(S.sheet[k]); sums[0][k].textContent = up >= R.NEED ? '+' + R.BONUS : `${up}/${R.NEED}`; sums[1][k].textContent = R.score(S.sheet[k]); });
+    [0, 1].forEach(k => { const up = R.upper(S.sheet[k]); sums[0][k].textContent = up >= R.NEED ? '+' + R.BONUS : `${up}/${R.NEED}`; sums[1][k].firstChild.textContent = R.score(S.sheet[k]); });
+    leader();
     if (lesson) return guideStep();
     const round = Math.min(R.FIELDS, S.sheet[0].filter(v => v !== null).length + (S.sheet[0].filter(v => v !== null).length <= S.sheet[1].filter(v => v !== null).length ? 1 : 0));
     api.facts([[`${round}/${R.FIELDS}`, tt('Runde', 'Round')]]);
     api.tools([{ id: 'einf', icon: 'i-help', label: tt('Einführung', 'Introduction'), run: teach }]);
+  }
+  // Die Summe des Führenden wackelt ab und zu, beim Wechsel der Führung einmal kräftig; bei Gleichstand und in der Einführung keine
+  function leader() {
+    const [a, b] = S.sheet.map(R.score), now = lesson || a === b ? 0 : a > b ? 1 : 2, took = now && now !== lead && lead !== 0;
+    sums[1].forEach((e, k) => { const on = now === k + 1; e.classList.toggle('lead', on); e.title = on ? tt('liegt vorn', 'in the lead') : ''; if (on && took && !calm.matches) e.firstChild.animate([0, -16, 14, -11, 8, 0].map((r, i) => ({ transform: `rotate(${r}deg) scale(${i && i < 5 ? 1.45 : 1})` })), 900); });
+    if (now) lead = now;
   }
   function guideStep() {
     const L = LESSON[lesson.step], n = LESSON.length;
@@ -193,7 +206,7 @@ const Wuerfel = (() => {
   function resize() {
     const st = box.parentElement, W = st.clientWidth - 20, H = st.clientHeight - 20, tall = W < 700;
     box.classList.toggle('tall', tall);
-    box.style.setProperty('--row', Math.max(25, Math.min(34, Math.floor((H - (tall ? (lesson ? 236 : 168) : 8)) / 16.5))) + 'px');
+    box.style.setProperty('--row', Math.max(25, Math.min(34, Math.floor((H - (tall ? (lesson ? 236 : 196) : 8)) / 16.5))) + 'px');
     box.style.setProperty('--d', (tall ? Math.min(62, Math.floor((W - 54) / 5)) : 74) + 'px');
   }
   function key(e) {

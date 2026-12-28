@@ -16,7 +16,8 @@ const Rennen = (() => {
     { sky: ['#8fb4d6', '#f4e3e2'], land: ['#f3f6f9', '#e8eef3'], road: ['#7d8590', '#78808a'], edge: ['#d63a30', '#f8f8f8'], line: '#f8f8f8', far: '#a9bfd2', side: ['tanne', 'tanne', 'tanne', 'fels'] },
   ];
   const PAINT = ['#2f74d0', '#f0b429', '#2f9e6b', '#8a4fc0', '#e8e8ec', '#ef7d2d'];
-  let S, api, box, cv, g, note, W = 0, H = 0, f = 0, camH = 3, hz = 0, run = false, frame = 0, last = 0, sum = 0, start0 = 0, want = 0, turn = 0, held = [], pops = [], bump = 0, board = null, place = 0, flash = null;
+  let S, api, box, cv, g, note, W = 0, H = 0, f = 0, camH = 3, hz = 0, run = false, frame = 0, last = 0, sum = 0, start0 = 0, want = 0, turn = 0, held = [], pops = [], bump = 0, board = null, place = 0, flash = null, tally = 0, glow = 0,      // tally: Punkte im Fahrbild, zählen den echten nach
+    ghost = null, lead = null, leadAt = 0;      // ghost: Bestzeiten beim Start der Fahrt; lead: Abstand dazu, viermal je Sekunde neu
   const over = () => S.status !== 'neu' && S.status !== 'laeuft';
   const scene = z => SCENES[Math.floor(Math.max(0, z) / R.SCENE) % R.SCENES];
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -30,10 +31,10 @@ const Rennen = (() => {
 
   function start(stage, a, state) {
     stop();
-    S = state; api = a; W = 0; want = turn = 0; held = []; pops = []; bump = 0; start0 = 0;
+    S = state; api = a; W = 0; want = turn = 0; held = []; pops = []; bump = 0; start0 = 0; tally = S.points; glow = 0;
     box = document.createElement('div'); box.className = 'rn';
     box.innerHTML = `<canvas role="img" aria-label="${tt('Rennstrecke von hinten gesehen', 'Race track seen from behind the car')}"></canvas><div class="note"></div><div class="best" hidden></div>`;
-    [cv, note] = box.children; place = 0; flash = null; board = api.show ? R.tidy(null) : load(); g = cv.getContext('2d');
+    [cv, note] = box.children; place = 0; flash = null; board = api.show ? R.tidy(null) : load(); ghost = structuredClone(board); lead = null; leadAt = -1; g = cv.getContext('2d');
     stage.replaceChildren(box);
     // Finger oder Maus: linke Hälfte lenkt nach links, rechte nach rechts, solange man drückt
     const sideOf = e => { const r = stage.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? -1 : 1; };
@@ -90,8 +91,9 @@ const Rennen = (() => {
       sum -= STEP;
       // Die Lenkung geht weich auf und zu, dann lassen sich auch kleine Korrekturen tippen
       turn += Math.max(-STEP * 9, Math.min(STEP * 9, want - turn));
-      R.step(S, turn, STEP).forEach(happen);
+      const was = S.pos, news = R.step(S, turn, STEP); R.trace(board, S, was); news.forEach(happen);
     }
+    if (S.points - tally > 1.5) glow = .5; tally = Math.min(S.points, tally + Math.max(9, (S.points - tally) * 5) * dt); glow = Math.max(0, glow - dt);
     bump = Math.max(0, bump - dt); if (flash && (flash.t += dt) > 3.2) flash = null; pops = pops.filter(p => (p.t += dt) < 1);
     if (Math.abs(S.x) > 1.06 && !off && run) api.sound('wackelt');      // auf den Grünstreifen geraten
     off = Math.abs(S.x) > 1.06;
@@ -268,6 +270,12 @@ const Rennen = (() => {
     // Uhr und Kilometer in der Mitte; nach jedem Kilometer groß die Zwischenzeit mit dem Unterschied zur Bestzeit
     const write = (t, x, y, size, col = '#fff', al = 'center') => { g.font = `800 ${size}px system-ui, sans-serif`; g.textAlign = al; g.lineWidth = Math.max(3, size * .2); g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
     write(clock(S.time), W / 2, u * 1.9, u * 1.35); write(`${(S.pos / 1000).toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`, W - u * .7, u * 3.4, u * .95, '#fff', 'right');
+    // Neben der Uhr der Abstand zur Bestzeit an genau dieser Stelle: grün = schneller, rot = langsamer
+    if (Math.floor(S.time * 4) !== leadAt) { leadAt = Math.floor(S.time * 4); lead = S.pos ? R.gap(ghost, S) : null; }
+    if (lead !== null) { const v = Math.round(lead * 10) / 10; write((v < 0 ? '–' : v > 0 ? '+' : '±') + Math.abs(v).toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), W / 2 + u * 2.7, u * 1.9, u * .95, v < 0 ? '#7dff9a' : v > 0 ? '#ffb3a8' : '#fff', 'left'); }
+    // Links unter den Wagen die Punkte: Sie zählen sichtbar hoch, blitzen bei Extrapunkten auf und bleiben golden, sobald der Rekord fällt
+    const best = api.top(), beat = best > 0 && S.points > best, size = u * 1.75 * (calm.matches ? 1 : 1 + glow * .4), count = String(over() || calm.matches ? S.points : Math.floor(tally));
+    write(count, u * .8, u * 4.4, size, beat || glow > 0 ? '#ffe14d' : '#fff', 'left'); const wide = g.measureText(count).width; write(beat ? tt('Rekord!', 'Record!') : tt('Punkte', 'points'), u * 1.2 + wide, u * 4.4, u * .85, beat ? '#ffe14d' : '#fff', 'left');
     if (S.boost > 0) { const w = u * 5; g.fillStyle = 'rgba(0,0,0,.45)'; box2(W / 2 - w / 2, u * 2.5, w, u * .5, u * .25); g.fillStyle = '#ffe14d'; box2(W / 2 - w / 2, u * 2.5, Math.max(u * .5, w * Math.min(1, S.boost / 3)), u * .5, u * .25); }
     if (flash) { g.globalAlpha = Math.min(1, (3.2 - flash.t) * 2, flash.t * 6); const y = H * .2, z = Math.min(34, W * .075); write(`${flash.km} km  ·  ${clock(flash.time)}`, W / 2, y, z); if (flash.d !== null) write(`${flash.d < 0 ? '–' : '+'}${Math.abs(flash.d).toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s` + (flash.d < 0 ? tt('  Bestzeit!', '  Best time!') : ''), W / 2, y + z * 1.05, z * .72, flash.d < 0 ? '#7dff9a' : '#ffb3a8'); else if (!api.show) write(tt('Erste Zeit auf dieser Strecke', 'First time at this distance'), W / 2, y + z, z * .55); g.globalAlpha = 1; }
     if (!start0) return;
@@ -297,7 +305,7 @@ const Rennen = (() => {
       <p>Der Wagen fährt von selbst und wird immer schneller. Du musst nur <b>lenken</b>: an anderen Wagen vorbei und um alles herum, was auf der Straße liegt.</p>
       <ul><li>Je 100 Meter gibt es einen Punkt, für jedes Überholen ${R.PASS}. Fährst du <b>ganz knapp</b> vorbei, gibt es ${R.PASS + R.CLOSE} und einen kurzen Schub.</li>
       <li>Die blauen Felder mit gelben Pfeilen geben <b>Turbo</b>. Sie liegen gern da, wo es eng ist.</li>
-      <li>Nach jedem Kilometer siehst du deine <b>Zwischenzeit</b> und den Abstand zu deiner Bestzeit. Die <b>Bestenliste</b> (Pokal) merkt sich je Stufe deine zehn besten Fahrten, nur in diesem Browser.</li>
+      <li>Nach jedem Kilometer siehst du deine <b>Zwischenzeit</b> und den Abstand zu deiner Bestzeit. Neben der Uhr läuft er ständig mit: grün heißt schneller, rot langsamer. Die <b>Bestenliste</b> (Pokal) merkt sich je Stufe deine zehn besten Fahrten, nur in diesem Browser.</li>
       <li>Nach <b>${R.LIVES} Zusammenstößen</b> ist das Rennen vorbei. Direkt nach einem Treffer blinkt der Wagen und ist kurz geschützt.</li>
       <li><b>Kurven</b> tragen dich nach außen: Lenk dagegen. Neben der Straße wirst du langsam, und dort liegen Felsen.</li>
       <li><b>Öl</b> kostet kein Leben, aber der Wagen dreht sich.</li>
@@ -310,7 +318,7 @@ const Rennen = (() => {
       <p>The car drives on its own and keeps getting faster. All you do is <b>steer</b>: past other cars and around everything lying on the road.</p>
       <ul><li>You score one point per 100 metres and ${R.PASS} for every car you overtake. Pass <b>really close</b> and you get ${R.PASS + R.CLOSE} and a short push.</li>
       <li>Blue fields with yellow arrows give you <b>turbo</b>. They like to lie where it is tight.</li>
-      <li>After every kilometre you see your <b>split time</b> and the gap to your best. The <b>leaderboard</b> (cup) keeps your ten best runs per level, only in this browser.</li>
+      <li>After every kilometre you see your <b>split time</b> and the gap to your best. Next to the clock it keeps running: green means faster, red slower. The <b>leaderboard</b> (cup) keeps your ten best runs per level, only in this browser.</li>
       <li>After <b>${R.LIVES} crashes</b> the race is over. Right after a hit the car flashes and is safe for a moment.</li>
       <li><b>Bends</b> carry you outwards, so steer against them. Off the road you slow down, and there are rocks.</li>
       <li><b>Oil</b> doesn't cost a life, but it makes the car spin.</li>

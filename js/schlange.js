@@ -32,6 +32,7 @@ const Schlange = (() => {
     resize(); info();
   }
   function stop() {
+    if (run) api.motor(null);
     run = false; cancelAnimationFrame(frame);
     const st = box && box.parentElement;
     if (st) st.onpointerdown = st.onpointermove = st.onpointerup = st.onpointercancel = null;
@@ -47,7 +48,7 @@ const Schlange = (() => {
   }
   function pause() {
     if (!run) return;
-    run = false; cancelAnimationFrame(frame);
+    run = false; cancelAnimationFrame(frame); api.motor(null);
     api.save(); info(); draw(1);
   }
   function loop(now) {
@@ -56,14 +57,16 @@ const Schlange = (() => {
     sum += Math.min(now - last, 3 * ms);          // nach einer Stockung nicht mehrere Felder auf einmal springen
     last = now;
     while (sum >= ms && run) { sum -= ms; step(); }
-    if (run) { draw(sum / ms); frame = requestAnimationFrame(loop); }
+    // Leises Gleiten im Gras, bei höherem Tempo etwas heller
+    if (run) { api.motor(Math.max(0, Math.min(1, (190 - ms) / 125)), 'kriechen'); draw(sum / ms); frame = requestAnimationFrame(loop); }
   }
   function step() {
-    const before = S.snake[S.snake.length - 1], what = R.step(S, Math.random);
+    const before = S.snake[S.snake.length - 1], dir = S.dir, what = R.step(S, Math.random);
+    if (S.dir !== dir && what === 'weiter') api.sound('wende');
     tail = what === 'weiter' ? before : -1;
     if (what === 'frisst') { api.sound('happs'); api.save(); info(); }
     if (what !== 'ende') return;
-    run = false; tail = -1;
+    run = false; tail = -1; api.motor(null);
     draw(1); info(); if (S.status !== 'gewonnen') api.sound('bums');
     api.finished(S.status === 'gewonnen' ? tt('Das ganze Feld ist voll!', 'You filled the whole board!') : tt('Angestoßen!', 'You crashed!'), tt(`${S.points} gefressen`, `${S.points} eaten`), S.status === 'gewonnen');
     if (S.status === 'gewonnen') Feier.run(() => Feier.works(box, ['#ffd54a', '#ff5a45', '#ff9ec4', '#fff'], 14, { shape: 'schnipsel', size: 6, count: 60 }));

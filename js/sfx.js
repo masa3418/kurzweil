@@ -36,7 +36,8 @@ const Sfx = (() => {
     winter:   [.55, 'winter'],
     graben:   [.45, 'graben-a', 'graben-b', 'graben-c'],
     truhe:    [.5, 'truhe'],
-    happs:    [.4, 'biss'],
+    happs:    [.42, 'happs-a', 'happs-b', 'happs-c'],
+    wende:    [.13, 'wende-a', 'wende-b', 'wende-c'],
     feld:     [.28, 'feld-a', 'feld-b', 'feld-c'],
     flaeche:  [.4, 'flaeche'],
     fahne:    [.3, 'fahne-a', 'fahne-b'],
@@ -46,7 +47,7 @@ const Sfx = (() => {
     gleiten:  [.2, 'gleiten-a', 'gleiten-b'],
     klack:    [.34, 'klack-a', 'klack-b', 'klack-c'],
     glocke:   [.3, 'glocke'],
-    bums:     [.22, 'bums'],
+    bums:     [.4, 'bums'],
     stecken:  [.24, 'stecken-a', 'stecken-b', 'stecken-c'],
     steine:   [.28, 'steine-a', 'steine-b', 'steine-c'],
     wachs:    [.26, 'wachs-a', 'wachs-b', 'wachs-c'],
@@ -121,8 +122,8 @@ const Sfx = (() => {
   let song = null, songGain = null, wish = 0, starting = false, nextTimer = 0, current = null, changed = () => {};
   const buffers = {};
   // Melodien am Ende einer Partie warten, bis der Klang davor im Wesentlichen vorbei ist (Sekunden)
-  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5, stift: .4, pinsel: .15, rums: .8, bums: .35, feld: .2, flaeche: .35, strich: .15, steine: .2, stern: .6 };
-  const VARY = ['hacke', 'bruch', 'graben', 'pinsel', 'vorbei', 'feld', 'strich', 'gleiten', 'klack', 'wachs'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
+  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5, stift: .4, pinsel: .15, rums: .8, bums: .6, feld: .2, flaeche: .35, strich: .15, steine: .2, stern: .6 };
+  const VARY = ['hacke', 'bruch', 'graben', 'pinsel', 'vorbei', 'feld', 'strich', 'gleiten', 'klack', 'wachs', 'happs', 'wende'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
   let clear = 0;
   const lastOf = {};
 
@@ -167,26 +168,28 @@ const Sfx = (() => {
     } catch (e) { /* ohne Ton weiterspielen */ }
   }
 
-  // Motor (Rennspiel): läuft als leise Schleife, die Tonhöhe folgt dem Tempo. v von 0 bis etwa 1, null hält ihn an.
-  const MOTOR = { volume: .13, loop: 1.5622 };
+  // Fahrgeräusche: laufen als leise Schleife, die Tonhöhe folgt dem Tempo. v von 0 bis etwa 1, null hält an.
+  // motor = Rennspiel, kriechen = Schlange im Gras; loop: Länge der Schleife ab .1 s, rate: Abspieltempo bei Stillstand und Zuwachs bis v = 1
+  const LOOPS = { motor: { volume: .13, loop: 1.5622, rate: [1.05, 1.35] }, kriechen: { volume: .1, loop: 1.2, rate: [.85, .5] } };
   let engine = null;
-  function motor(v) {
+  function motor(v, name = 'motor') {
+    if (engine && engine.name !== name && v !== null) motor(null);
     if (v === null || !on || document.hidden) {
       if (engine) { const e = engine; engine = null; if (e.s) { e.g.gain.setTargetAtTime(0, ctx.currentTime, .06); e.s.stop(ctx.currentTime + .4); } }
       return;
     }
     try {
       if (!engine) {
-        const e = engine = { rate: 1 };
-        sample('motor').then(buffer => {
+        const e = engine = { name, rate: 1 }, L = LOOPS[name];
+        sample(name).then(buffer => {
           if (engine !== e) return;             // inzwischen schon wieder angehalten
           e.s = ctx.createBufferSource(); e.g = ctx.createGain();
-          Object.assign(e.s, { buffer, loop: true, loopStart: .1, loopEnd: .1 + MOTOR.loop });
-          e.s.playbackRate.value = e.rate; e.g.gain.value = 0; e.g.gain.setTargetAtTime(MOTOR.volume, ctx.currentTime, .15);
+          Object.assign(e.s, { buffer, loop: true, loopStart: .1, loopEnd: .1 + L.loop });
+          e.s.playbackRate.value = e.rate; e.g.gain.value = 0; e.g.gain.setTargetAtTime(L.volume, ctx.currentTime, .15);
           e.s.connect(e.g).connect(soundOut); e.s.start(0, .1);
         }).catch(() => {});
       }
-      engine.rate = 1.05 + 1.35 * v;
+      engine.rate = LOOPS[name].rate[0] + LOOPS[name].rate[1] * v;
       if (engine.s) engine.s.playbackRate.setTargetAtTime(engine.rate, ctx.currentTime, .08);
     } catch (e) { /* ohne Ton weiterspielen */ }
   }
