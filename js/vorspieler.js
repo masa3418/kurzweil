@@ -49,10 +49,15 @@ const Vorspieler = (() => {
       }
       return R.create('eins', seed);
     },
-    next(S, M) {
+    next(S, M, rand) {
       const R = SolitaerRegeln;
       M.n = (M.n || 0) + 1;
-      return M.n > 500 ? null : R.canFinish(S) ? { finish: true } : R.hint(S);
+      if (M.n > 500) return null;
+      if (R.canFinish(S)) return { finish: true };
+      const h = R.hint(S);
+      // Hin und wieder übersieht er den besten Zug und zieht lieber eine Karte
+      if (h && !h.draw && S.stock.length && (M.miss || 0) < 4 && rand() < .07) { M.miss = (M.miss || 0) + 1; return { draw: true, oops: true }; }
+      return h;
     },
   };
 
@@ -110,7 +115,12 @@ const Vorspieler = (() => {
         if (S.status === 'laeuft') { S.prev = null; return S; }
       }
     },
-    next(S) { const b = think(S.cells, S.n, S.cells.filter(v => !v).length > 5 ? 1 : 2); return b && { dir: b.dir }; },
+    next(S, M, rand) {
+      const b = think(S.cells, S.n, S.cells.filter(v => !v).length > 5 ? 1 : 2);
+      // Ab und zu rutscht der Finger in die falsche Richtung
+      if (b && rand() < .012) { const other = ['links', 'rechts', 'hoch', 'runter'].filter(d => d !== b.dir && DoppeltRegeln.move(JSON.parse(JSON.stringify(S)), d, () => 0)); if (other.length) return { dir: any(other, rand), oops: true }; }
+      return b && { dir: b.dir };
+    },
   };
 
   // ---------------------------------------------------------------- Schiffe versenken: dieselbe Rechnung wie der Computergegner auf „Schwer“
@@ -172,7 +182,12 @@ const Vorspieler = (() => {
   // ---------------------------------------------------------------- Farbcode: eine Folge, die zu allen Antworten passt
   const farbcode = {
     create: (narrow, rand) => FarbcodeRegeln.create(any(['mittel', 'schwer', 'schwer'], rand), rand),
-    next(S, M, rand) { const h = FarbcodeRegeln.hint(S, rand); return h.guess && { guess: h.guess, left: h.left }; },
+    next(S, M, rand) {
+      const h = FarbcodeRegeln.hint(S, rand), L = FarbcodeRegeln.LEVELS[S.level];
+      // Einmal je Partie rät er drauflos, obwohl die Antworten längst dagegen sprechen
+      if (!M.oops && S.rows.length > 1 && S.rows.length < 5 && h.left > 1 && rand() < .45) { M.oops = true; return { guess: S.code.map(() => Math.floor(rand() * L.colors)), left: h.left, oops: true }; }
+      return h.guess && { guess: h.guess, left: h.left };
+    },
   };
 
   // ---------------------------------------------------------------- Paare finden: Gelb merkt sich viel, Violett ist zerstreut
@@ -285,10 +300,12 @@ const Vorspieler = (() => {
   // ---------------------------------------------------------------- Lichtermeer: tut, was der Ratgeber rät. target ist sein nächster Handgriff
   const licht = {
     create: (narrow, rand) => LichtRegeln.create('kurz', rand),
-    next(S) {
+    next(S, M, rand) {
       const L = LichtRegeln;
       if (S.status === 'neu' || (S.phase === 1 && S.machine < 6)) { const a = L.advice(S); if (!a.target || a.target === 'pull' || a.have < a.want) return { target: 'pull' }; }
       const a = L.advice(S);
+      // Manchmal verschläft er einen Sturm oder einen Schatten, das entscheidet sich je Gefahr nur einmal
+      if (['guard', 'shade'].includes(a.target)) { const id = a.target === 'guard' ? S.map.storm : S.heaven.shade.until; if (M.danger !== id) { M.danger = id; M.asleep = rand() < .35; } if (M.asleep) { const L2 = L.advice({ ...S, map: S.map && { ...S.map, safe: 1 }, heaven: S.heaven && { ...S.heaven, shade: null } }); return L2.target && L2.have >= L2.want ? { target: L2.target } : { wait: true }; } }
       return a.target && a.have >= a.want ? { target: a.target } : { wait: true };
     },
   };
@@ -296,9 +313,15 @@ const Vorspieler = (() => {
   // ---------------------------------------------------------------- Bilderrätsel: immer die Linie, aus der am meisten folgt, Feld für Feld
   const bilder = {
     create: (narrow, rand) => BilderRegeln.create(any(['mittel', 'gross', 'gross'], rand), rand),
-    next(S, M) {
+    next(S, M, rand) {
+      // Verzählt: ein Feld zu viel ausgemalt. Beim nächsten Handgriff fällt es ihm auf
+      if (M.wrong !== undefined) { const i = M.wrong; delete M.wrong; return { i, v: 0, fix: true }; }
+      if (M.todo && M.todo.length > 2 && (M.slips || 0) < 4 && rand() < .03) {
+        const want = BilderRegeln.goal(S), n = BilderRegeln.size(S), near = [M.at - 1, M.at + 1, M.at - n, M.at + n].filter(i => i >= 0 && i < n * n && !want[i] && !S.val[i]);
+        if (near.length) { M.slips = (M.slips || 0) + 1; M.wrong = any(near, rand); return { i: M.wrong, v: 1, slip: true }; }
+      }
       if (!M.todo || !M.todo.length) { const h = BilderRegeln.hint(S); if (!h) return null; M.todo = [...h.cells.map(i => ({ i, v: 1 })), ...h.off.map(i => ({ i, v: 2 }))]; }
-      return M.todo.shift();
+      const a = M.todo.shift(); if (a.v === 1) M.at = a.i; return a;
     },
   };
 
@@ -309,10 +332,16 @@ const Vorspieler = (() => {
       for (let done = 0; done < 12;) { const p = R.plan(S); if (p.write !== undefined) { R.write(S, p.write); done++; } else { S.hold = p.hold; R.roll(S, rand); } }
       return S;
     },
-    next(S) {
+    next(S, M, rand) {
+      const R = WuerfelRegeln;
       if (S.turn === 2) return { wait: true };
-      if (!S.rolls) return { roll: true };
-      const p = WuerfelRegeln.plan(S, 2); if (p.write !== undefined) return { write: p.write };
+      if (!S.rolls) { M.bet = null; M.had = 0; return { roll: true }; }
+      let p = R.plan(S, 2);
+      // Übermut: Ein gutes Ergebnis liegt da, aber er will den Fünfling
+      if (!M.bet && p.write !== undefined && S.rolls < R.ROLLS && rand() < .5) { const n = d => S.dice.filter(x => x === d).length, d = [6, 5, 4, 3, 2, 1].reduce((a, x) => (n(x) > n(a) ? x : a)); if (n(d) < 5) { M.bet = d; M.had = R.value(p.write, S.dice); M.shout = true; } }
+      if (M.bet && S.rolls < R.ROLLS) p = { hold: S.dice.map(x => (x === M.bet ? 1 : 0)) };
+      if (M.shout) { M.shout = false; return { think: true }; }
+      if (p.write !== undefined) return { write: p.write, lost: !!M.bet && R.value(p.write, S.dice) < M.had };
       const i = S.hold.findIndex((h, k) => h !== p.hold[k]);
       return i >= 0 ? { keep: i } : { roll: true };
     },

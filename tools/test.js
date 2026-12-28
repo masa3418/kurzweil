@@ -1008,8 +1008,8 @@ const HAND = {
   schatz: (S, a) => Vorspieler.schatz.play(S, a),
   kreuzwort: (S, a) => { N.cellsOf(S.net, S.net.slots[a.slot]).forEach((i, k) => X.put(S, i, a.word[k])); return !a.slip || (a.slip !== a.word && a.slip.length === a.word.length); },
   gitter: (S, a) => (!a.slip || !W.fits(S, a.slot, a.slip)) && W.put(S, a.slot, a.word) === 'ok',
-  bilder: (S, a) => B.paint(S, [a.i], a.v),
-  wuerfel: (S, a, r) => { const go = p => (p.write !== undefined ? Y.write(S, p.write) : (S.hold = p.hold, Y.roll(S, r))); return a.wait ? go(Y.plan(S)) : a.roll ? Y.roll(S, r) : a.write !== undefined ? Y.write(S, a.write) : Y.keep(S, a.keep); },
+  bilder: (S, a) => B.paint(S, [a.i], a.v) && (!a.slip || !B.goal(S)[a.i]),
+  wuerfel: (S, a, r) => { if (a.think) return true; const go = p => (p.write !== undefined ? Y.write(S, p.write) : (S.hold = p.hold, Y.roll(S, r))); return a.wait ? go(Y.plan(S)) : a.roll ? Y.roll(S, r) : a.write !== undefined ? Y.write(S, a.write) : Y.keep(S, a.keep); },
   rennen: (S, a) => { for (let k = 0; k < 3; k++) E.step(S, a.steer, 1 / 60); return [-1, 0, 1].includes(a.steer); },
   licht: (S, a) => {
     try { return !a.target || follow(L, S, a) || (a.target === 'pull' && S.wax < 1); } finally { L.tick(S, 1); }
@@ -1028,6 +1028,10 @@ test('Musikkino: der Vorspieler spielt alle fünfzehn Spiele nach den Regeln', (
   for (const id of ['minen', 'schiffe', 'schlange', 'doppelt', 'wuerfel']) ok(runs[id].every(q => ['gewonnen', 'verloren'].includes(q.S.status)), id + ' geht zu Ende');
   ok(runs.schatz.some(q => q.S.status === 'gewonnen'), 'schatz findet etwas');
   ok(runs.schlange.every(q => q.S.points >= 40) && Math.max(...runs.doppelt[0].S.cells) >= 512 && runs.rennen.every(q => q.S.pos > 1500), 'sehenswert');
+});
+test('Musikkino: niemand spielt dort perfekt, Patzer kommen vor', () => {
+  const seen = {}, note = (id, tries, key) => { for (let k = 1; k <= tries && !seen[id]; k++) { const r = makeRand(k * 31), S = Vorspieler[id].create(false, r), M = {}; for (let n = 0; n < 700 && ['neu', 'laeuft'].includes(S.status); n++) { const a = Vorspieler[id].next(S, M, r); if (!a) break; if (a[key]) { seen[id] = true; break; } HAND[id](S, a, r); } } ok(seen[id], id); };
+  note('doppelt', 3, 'oops'); note('solitaer', 5, 'oops'); note('farbcode', 8, 'oops'); note('bilder', 5, 'slip'); note('wuerfel', 6, 'think'); note('sudoku', 3, 'slip'); note('gitter', 4, 'slip');
 });
 test('Musikkino: Zwischentitel für jedes Spiel, und das Kino fasst Partien und Statistik nicht an', () => {
   const box = vm.createContext({ tt: (de, en) => { eq([Array.isArray(de), de.length], [Array.isArray(en), en.length], 'beide Sprachen'); return de; } }), code = read('js/kino.js');
