@@ -259,10 +259,18 @@ function showHelp() {
     <div class="btns"><button class="primary" data-close>${tt('Schließen', 'Close')}</button></div>`);
 }
 function showSettings() {
+  const link = (file, name) => `<a href="https://github.com/masa3418/kurzweil/blob/main/${file}" target="_blank" rel="noopener">${name}</a>`;
   const t = Store.get('farben', 'auto'), opt = (v, n) => `<option value="${v}"${v === t ? ' selected' : ''}>${n}</option>`;
   dialog(`<h2>${tt('Einstellungen', 'Settings')}</h2>
     <label class="row">${tt('Farben', 'Colours')}<select id="sTheme">${opt('auto', tt('Wie das Gerät', 'Match device'))}${opt('hell', tt('Hell', 'Light'))}${opt('dunkel', tt('Dunkel', 'Dark'))}</select></label>
     <div class="row"><span>${tt('Partien, Statistik und Einstellungen', 'Games, statistics and settings')}</span><button id="sReset">${tt('Alles löschen', 'Delete all')}</button></div>
+    <div class="note about"><h3>${tt('Lizenz und KI', 'License and AI')}</h3>
+      <p>${tt('Kurzweil ist <b>mit KI entstanden</b>, Musik, Gesang und Aufnahmen sind <b>mit KI erzeugt</b>:', 'Kurzweil was <b>made with AI</b>; music, vocals and recordings were <b>generated with AI</b>:')}</p>
+      <ul><li><b>Claude</b> (Anthropic): ${tt('Programmierung und Liedtexte', 'programming and song lyrics')}</li>
+      <li><b>Stable Audio</b> (Stability AI): ${tt('Geräusche, Melodien am Partieende und Hintergrundmusik', 'sounds, closing jingles and background music')}</li>
+      <li><b>Suno</b>: ${tt('Musik und Gesang im Alten Radio', 'music and vocals of the Old Radio')}</li></ul>
+      <p>${tt('Alle Grafiken zeichnet das Programm selbst, während du spielst. In den Spielen steckt keine einzige Bilddatei.', 'All graphics are drawn by the program itself while you play. There is not a single image file in the games.')}</p>
+      <p>${tt(`Kurzweil steht unter der ${link('LICENSE', 'MIT-Lizenz')}. Ausgenommen sind die Lieder im Alten Radio, für sie gilt eine ${link('radio/LIZENZ.md', 'eigene Lizenz')}: spielen und mit Kurzweil weitergeben ja, anderswo verwenden nein.`, `Kurzweil is released under the ${link('LICENSE', 'MIT license')}. The Old Radio songs are the exception, they have ${link('radio/LIZENZ.md', 'their own license')}: play them and share them with Kurzweil, but do not use them elsewhere.`)}</p></div>
     <p class="note">Kurzweil ${VERSION} · <a href="https://github.com/masa3418/kurzweil" target="_blank" rel="noopener" style="color:inherit">${tt('Quelltext auf GitHub', 'Source on GitHub')}</a></p>
     <div class="btns"><button class="primary" data-close>${tt('Schließen', 'Close')}</button></div>`);
   $('sTheme').onchange = e => { Store.set('farben', e.target.value); applyTheme(); };

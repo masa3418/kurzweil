@@ -115,6 +115,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   03a, 04b, 05a, 06b, 07f, 08f, 09f, 10b, 11f, 12d. Zum Tauschen die Datei ohne Nummer nach `musik/` legen (`koto.js`), Stil im README anpassen.
 - **Herkunft der Klänge:** Die Aufnahmen stammen aus Stable Audio 3.0 (API, 8 Credits je Ton); der Hinweis „mit KI
   erzeugt“ im README ist nach deren Bedingungen nötig, wenn man nicht das Gegenteil behaupten will – stehen lassen.
+  Derselbe Hinweis samt Lizenzen steht in den Einstellungen (Wunsch des Nutzers, Test).
 - **Verweise** auf Archipel und Rechtsdrall stehen in `index.html` (`#links`) und im README.
 - **Namen:** „Vier gewinnt“, „Minesweeper“, „Tetris“, „Memory“, „Mastermind“, „Minecraft“, „Universal Paperclips“ usw. nicht verwenden, auch nicht die typische Farbgebung der Originale.
 - **Wischtests mit Playwright:** Touch-Bewegungen mit kleinen Pausen senden. Bei einer Bewegung ohne Zeitabstand verschluckt Chromium den

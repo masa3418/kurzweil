@@ -3,54 +3,48 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
-## Unveröffentlicht
+## 0.8.0
 
-- **Neues Spiel „Bilderrätsel“:** Zahlen am Rand verraten, welche Felder du ausmalst, bis ein Bild erscheint. 90 Bilder in drei Größen, viele auch gespiegelt, und 20 Zeichen aus fremden Schriften, alle ohne Raten lösbar, dazu ein Album, eine kurze Einführung und Erklärungen zu jeder Zahl.
-- **Neues Spiel „Fünf Würfel“:** Pasch, Straße oder Fünfling, gegen den Computer in drei Stufen oder zu zweit, mit Einführung und Beispielen zu jedem Feld.
-  Tisch und Würfel zeigen in eigener Farbe, wer dran ist, und die Summe des Führenden wackelt.
-- **Neues Spiel „Überholspur“:** Rennspiel im Stil der Neunziger. Der Wagen fährt von selbst, du lenkst, überholst und weichst aus. Punkte, die im Fahrbild hochzählen, ein laufender Vergleich zur Bestzeit, Turbo, knappes Überholen, Zwischenzeiten
-  je Kilometer und eine Bestenliste je Stufe sorgen für Ehrgeiz. Scheinwerfer, Laternen, Abendsonne und Schatten tauchen jede Landschaft in ihr eigenes Licht.
-- **Drei neue Lieder** im Alten Radio, zu jedem neuen Spiel eines, dazu eigene Klänge: fallende Würfel, Stifte, Motor, Reifen und Blechschäden.
-- **Schlange klingt neu:** leises Gleiten durchs Gras, Rascheln beim Abbiegen, wechselnde Bisse mit Schlucker und ein weicherer Aufprall.
-- **Echte Geräusche auch in den älteren Spielen**, wo bisher nur ein künstlicher Klick war: Bleistift und Radiergummi, Holzklötze, Schiffsglocke, Kerzenwachs, Sturm, Sterne und mehr.
-- **Siegfeiern:** Wer gewinnt, bekommt jetzt zu sehen, was zum Spiel passt: Karten springen davon, auf den Minen wachsen Blumen, über der Flotte steigt ein Feuerwerk.
-  Danach geht es auf Wunsch gleich in der nächsten Stufe weiter.
-- **Musikkino:** Alle Spiele zeigen jetzt kleine Patzer, vom verzählten Feld bis zum verzockten Wurf, mit passenden Sprüchen.
+Drei neue Spiele, drei neue Lieder, und fast alles, was schon da war, klingt, leuchtet und feiert schöner.
 
-*English:* three new games: Picture Puzzle (fill squares by numbers until a picture appears), Five Dice (against the computer or for two) and Passing Lane (steer, overtake and dodge), each with its own song and recorded sounds. Every win now ends with a small celebration that suits the game, and the next level is one click away. The older games have gained recorded sounds too.
+**Neue Spiele**
 
-- **Schatzgräber, Fundstücke:** Ab der mittleren Welt liegen in jeder Truhe zwei Fundstücke zur Wahl, etwa Federstiefel, Seilwinde oder Wünschelrute. Sie helfen
-  bis zum Ende der Partie. Zwölf gibt es, manchmal bietet auch ein Händler am Zelt eines an.
-- **Schatzgräber, Überraschungen:** Jeder Tag bringt etwas anderes (Regen, Beben, Markttag, Händler, guter Schlaf). Unten warten Höhlen und alte Kisten. Grollt es
-  im Berg, bricht gleich ein Stück des Rückwegs ein.
-- **Schatzgräber, Expedition:** neue Welt ohne festes Ende. Drei Truhen öffnen das Tor zur nächsten Schicht. Heimkehren und alles sichern oder tiefer gehen
-  und die Hälfte riskieren?
-- Nach einem Sieg im Schatzgräber geht es auf Wunsch gleich in der nächsten Welt weiter.
-- Mittlere und große Welt sind tiefer, Truhen stecken in Fels, und auch in der mittleren kommt nach sieben Tagen der Winter. Angefangene Partien laufen weiter.
+- **Bilderrätsel:** Zahlen am Rand verraten, welche Felder du ausmalst, bis ein Bild erscheint. 90 Bilder in drei Größen, viele auch gespiegelt, und 20 Zeichen aus fremden
+  Schriften, alle ohne Raten lösbar. Fertige kommen ins Album, eine kurze Einführung erklärt die Regel.
+- **Fünf Würfel:** Pasch, Straße oder Fünfling, gegen den Computer in drei Stufen oder zu zweit, mit Einführung und Beispielen zu jedem Feld.
+- **Überholspur:** Rennspiel im Stil der Neunziger. Der Wagen fährt von selbst, du lenkst, überholst und weichst aus, durch Wiese, Strand, Abendrot, Nacht und Schnee.
+  Turbo, knappes Überholen, ein laufender Vergleich zur Bestzeit und eine Bestenliste sorgen für Ehrgeiz.
 
-- **Lichtermeer, neue Werkstatt:** Im ersten Abschnitt gibt es jetzt echte Entscheidungen. Du wählst eine Stadt, ziehst einfache Kerzen (viel Licht) oder feine
-  (viel Geld), entscheidest dich an drei Scheidewegen für eine von zwei Erfindungen und nimmst Aufträge mit Frist an. Welcher Weg der beste ist, hängt an der Stadt.
-  Angefangene Partien laufen weiter.
-- **Lichtermeer, Landkarte:** Im zweiten Abschnitt legst du Leitungen von Ort zu Ort und siehst das Land hell werden, statt nur Lampenwerke zu kaufen. Sechs besondere
-  Orte helfen dir, Stürme reißen Leitungen ab, wenn du sie nicht sicherst, und Orte bitten um Licht. Jede Partie hat eine neue Karte, dazu zwei Scheidewege.
-- **Lichtermeer, Himmel:** Im dritten Abschnitt zeichnest du die Sternbilder selbst, Stern für Stern. Jeder kostet Lichtboten, und die vermehren sich am schnellsten, wenn die
-  Rakete halb voll ist. Doppelsterne, Riesen, Pulsare und Nebel haben eigene Wirkungen, Schatten greifen nach hellen Sternen, dazu kommen zwei Scheidewege.
-- **Wörtergitter, Fehler behoben:** Ein Wort, das sich allein durch die kreuzenden Wörter ergibt, wird jetzt abgehakt und zählt zum Sieg.
-- **Worträtsel, Sprache:** Nach dem Umschalten zwischen Deutsch und Englisch kommt sofort ein Rätsel in der neuen Sprache. Ein angefangenes bleibt erhalten, mit einem Knopf für ein neues.
-- **Worträtsel am Handy:** Die Gitter ragen nicht mehr über den rechten Rand. Die Vorschaubilder zeigen echte Wörter.
-- **Englisch durchgesehen:** Geldbeträge mit vorangestelltem €, einige Rätselfragen klarer.
+**Lichtermeer und Schatzgräber**
 
-*English:* Sea of Lights: the workshop stage now holds real decisions. Pick a town, switch between plain candles (light) and fine ones (money), choose one of two inventions
-at three crossroads and take on orders with a deadline. In the second stage you light up a new map every game: lay lines from place to place, reach
-special places, brace for storms and answer calls for light. In the sky you draw the constellations yourself, star by star, and time it well: light bearers
-multiply fastest when the rocket is half full.
+- **Lichtermeer, Werkstatt:** Du wählst eine Stadt, ziehst einfache Kerzen (viel Licht) oder feine (viel Geld), entscheidest dich an drei Scheidewegen für eine von zwei
+  Erfindungen und nimmst Aufträge mit Frist an.
+- **Lichtermeer, Landkarte:** Du legst Leitungen von Ort zu Ort und siehst das Land hell werden. Besondere Orte helfen dir, Stürme reißen Leitungen ab, Orte bitten um Licht.
+- **Lichtermeer, Himmel:** Du zeichnest die Sternbilder selbst, Stern für Stern. Lichtboten vermehren sich am schnellsten, wenn die Rakete halb voll ist.
+- **Schatzgräber, Fundstücke:** Ab der mittleren Welt liegen in jeder Truhe zwei Fundstücke zur Wahl, etwa Federstiefel, Seilwinde oder Wünschelrute.
+- **Schatzgräber, Überraschungen:** Jeder Tag bringt etwas anderes, unten warten Höhlen und alte Kisten, und ein Beben kann den Rückweg versperren. Mittlere und große Welt sind tiefer.
+- **Schatzgräber, Expedition:** neue Welt ohne festes Ende. Heimkehren und alles sichern oder tiefer gehen und die Hälfte riskieren?
 
-*English:* Word Grid fix: a word that is filled in completely by the words crossing it is now ticked off and counts towards the win. After switching languages, both word puzzles
-now start in the new language; a puzzle you have begun is kept, with a button for a new one. Their grids no longer stick out on phones. The English texts have been reviewed.
+**Für alle Spiele**
 
-*English:* Treasure Digger has grown. From the medium world on, chests hold keepsakes to choose from, every day brings something different, and tremors can
-block your way home. The new Expedition has no fixed end: go home with all your loot, or go one layer deeper and risk half of it? After a win you can go straight on
-to the next world.
+- **Siegfeiern:** Jeder Sieg zeigt etwas, das zum Spiel passt: Karten springen davon, auf den Minen wachsen Blumen, über der Flotte steigt ein Feuerwerk. Danach geht es auf
+  Wunsch gleich in der nächsten Stufe weiter.
+- **Klänge:** Echte Geräusche, wo bisher nur ein künstlicher Klick war: Bleistift, Holzklötze, Schiffsglocke, Kerzenwachs, Sturm und mehr. Die Schlange gleitet jetzt hörbar durchs Gras.
+- **Altes Radio:** drei neue Lieder, zu jedem neuen Spiel eines.
+- **Musikkino:** Die Vorspieler patzen jetzt überall ein wenig, mit passenden Sprüchen.
+
+**Verbessert und behoben**
+
+- **Wörtergitter:** Ein Wort, das sich allein durch die kreuzenden Wörter ergibt, wird jetzt abgehakt und zählt zum Sieg.
+- **Worträtsel:** Nach dem Umschalten der Sprache kommt sofort ein Rätsel in der neuen Sprache, ein angefangenes bleibt erhalten. Die Gitter ragen am Handy nicht mehr über den Rand.
+- **Einstellungen:** Dort steht jetzt, welche KI woran beteiligt war, wie die Grafiken entstehen und welche Lizenz gilt.
+- Die englischen Texte sind durchgesehen. Angefangene Partien laufen weiter.
+
+*English:* three new games: Picture Puzzle (fill squares by numbers until a picture appears), Five Dice (against the computer or for two) and Passing Lane (steer, overtake and
+dodge, from sunny meadows into the night). Sea of Lights now holds real decisions in the workshop, a map to light up and constellations you draw yourself. Treasure Digger has gained
+keepsakes, a surprise every day and an expedition without a fixed end. Every win ends with a small celebration that suits the game, and the next level is one click away. Recorded sounds
+in the older games, three new songs, and small blunders in the Music Cinema. Fixed: in Word Grid, a word completed by crossing words now counts; word puzzles follow
+the language switch and no longer stick out on phones. Your saved games carry on.
 
 ## 0.7.0
 
