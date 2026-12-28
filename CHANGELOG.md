@@ -9,7 +9,7 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - **Neues Spiel „Fünf Würfel“:** Pasch, Straße oder Fünfling, gegen den Computer in drei Stufen oder zu zweit, mit Einführung und Beispielen zu jedem Feld.
   Tisch und Würfel zeigen in eigener Farbe, wer dran ist, und die Summe des Führenden wackelt.
 - **Neues Spiel „Überholspur“:** Rennspiel im Stil der Neunziger. Der Wagen fährt von selbst, du lenkst, überholst und weichst aus. Punkte, die im Fahrbild hochzählen, ein laufender Vergleich zur Bestzeit, Turbo, knappes Überholen, Zwischenzeiten
-  je Kilometer und eine Bestenliste je Stufe sorgen für Ehrgeiz.
+  je Kilometer und eine Bestenliste je Stufe sorgen für Ehrgeiz. Scheinwerfer, Laternen, Abendsonne und Schatten tauchen jede Landschaft in ihr eigenes Licht.
 - **Drei neue Lieder** im Alten Radio, zu jedem neuen Spiel eines, dazu eigene Klänge: fallende Würfel, Stifte, Motor, Reifen und Blechschäden.
 - **Schlange klingt neu:** leises Gleiten durchs Gras, Rascheln beim Abbiegen, wechselnde Bisse mit Schlucker und ein weicherer Aufprall.
 - **Echte Geräusche auch in den älteren Spielen**, wo bisher nur ein künstlicher Klick war: Bleistift und Radiergummi, Holzklötze, Schiffsglocke, Kerzenwachs, Sturm, Sterne und mehr.
