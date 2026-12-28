@@ -37,7 +37,7 @@ Drei neue Spiele, drei neue Lieder, und fast alles, was schon da war, klingt, le
 
 - **Wörtergitter:** Ein Wort, das sich allein durch die kreuzenden Wörter ergibt, wird jetzt abgehakt und zählt zum Sieg.
 - **Worträtsel:** Nach dem Umschalten der Sprache kommt sofort ein Rätsel in der neuen Sprache, ein angefangenes bleibt erhalten. Die Gitter ragen am Handy nicht mehr über den Rand.
-- **Einstellungen:** Dort steht jetzt, welche KI woran beteiligt war, wie die Grafiken entstehen und welche Lizenz gilt.
+- **Einstellungen:** Dort steht jetzt, welche KI woran beteiligt war, wie die Grafiken entstehen, welche Lizenz gilt und wo deine Daten bleiben.
 - Die englischen Texte sind durchgesehen. Angefangene Partien laufen weiter.
 
 *English:* three new games: Picture Puzzle (fill squares by numbers until a picture appears), Five Dice (against the computer or for two) and Passing Lane (steer, overtake and
