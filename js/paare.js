@@ -97,6 +97,8 @@ const Paare = (() => {
     if (fresh) api.started();
     render();
     if (S.status === 'gewonnen') {
+      // Die Paare hüpfen gemeinsam, eines nach dem anderen
+      const order = [...new Set(S.cards)]; Feier.run(() => Feier.hop(cards, k => order.indexOf(S.cards[k]) * 130, { up: .2, ms: 700, turn: 360 }));
       if (!R.two(S)) return api.won(tt(`${S.moves} Züge`, `${S.moves} moves`));
       const [a, z] = R.score(S);
       return api.finished(a > z ? tt('Gelb gewinnt!', 'Yellow wins!') : tt('Violett gewinnt!', 'Purple wins!'), `${Math.max(a, z)} : ${Math.min(a, z)}`, true);

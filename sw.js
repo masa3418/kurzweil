@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------
 const CACHE = 'kurzweil-v1';
 const CORE = ['./', 'index.html', 'favicon.svg', 'manifest.webmanifest',
-  'js/data.js', 'js/toene.js', 'js/sfx.js', 'js/minen-regeln.js', 'js/solitaer-regeln.js', 'js/sudoku-regeln.js',
+  'js/data.js', 'js/toene.js', 'js/sfx.js', 'js/feier.js', 'js/minen-regeln.js', 'js/solitaer-regeln.js', 'js/sudoku-regeln.js',
   'js/doppelt-regeln.js', 'js/schiffe-regeln.js', 'js/schlange-regeln.js',
   'js/farbcode-regeln.js', 'js/paare-regeln.js', 'js/schatz-regeln.js', 'js/bilder-regeln.js', 'js/wuerfel-regeln.js', 'js/rennen-regeln.js',
   'js/woerter.js', 'js/wortnetz.js', 'js/kreuzwort-regeln.js', 'js/gitter-regeln.js', 'js/licht-regeln.js',

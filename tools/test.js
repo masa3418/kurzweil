@@ -1046,6 +1046,12 @@ test('Musikkino: Zwischentitel für jedes Spiel, und das Kino fasst Partien und 
   for (const [id, l] of Object.entries(lines)) ok(l.los && (l.gewonnen || l.verloren) && Object.values(l).flat().every(t => typeof t === 'string' && t.length > 4 && t.length < 80), id);
   ok(!/Store\.|Stats\./.test(code), 'speichert nichts');
 });
+test('Siegfeier: jedes Spiel feiert, und nichts bleibt liegen', () => {
+  for (const f of ['minen', 'solitaer', 'sudoku', 'doppelt', 'schiffe', 'schlange', 'farbcode', 'paare', 'schatz', 'kreuzwort', 'gitter', 'licht', 'wuerfel']) ok(/Feier\.run\(/.test(read(`js/${f}.js`)), f + ' feiert');
+  for (const f of ['bilder', 'rennen']) ok(/api\.party\(\)/.test(read(`js/${f}.js`)), f + ' lässt Konfetti fallen');
+  const src = read('js/feier.js'); ok(/if \(!calm\.matches\)/.test(src), 'achtet auf „weniger Bewegung“'); ok(/pointer-events:none/.test(src), 'fängt keine Klicks ab');
+  ok(/hideResult = \(\) => \{ Feier\.stop\(\)/.test(read('js/app.js')), 'neue Partie räumt auf'); eq((read('js/kino.js').match(/Feier\.stop\(\)/g) || []).length, 2, 'Musikkino räumt auf');
+});
 test('Dateien: Skripte stehen in index.html und in sw.js (CORE)', () => {
   // musik.js wird erst bei Bedarf nachgeladen (sfx.js)
   const files = fs.readdirSync(path.join(root, 'js')).map(f => 'js/' + f).filter(f => f !== 'js/musik.js').sort();

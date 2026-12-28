@@ -169,7 +169,7 @@ const Schatz = (() => {
   function finish(r) {
     plan = finger = null;
     const lost = S.status === 'verloren', text = trip() ? tt(`Schicht ${S.layer} · ${S.points} Punkte${lost ? ' (die Hälfte)' : ''}`, `Layer ${S.layer} · ${S.points} points${lost ? ' (half)' : ''}`) : tt(`${S.points} Punkte · Tag ${S.day}`, `${S.points} points · day ${S.day}`);
-    if (!lost) api.finished(trip() ? tt('Heil zurück, mit der ganzen Beute!', 'Safely home with all the loot!') : vault() ? tt('Du hast die Schatzkammer geöffnet!', 'You opened the vault!') : tt('Alle drei Truhen gefunden!', 'You found all three chests!'), text, true);
+    if (!lost) { api.finished(trip() ? tt('Heil zurück, mit der ganzen Beute!', 'Safely home with all the loot!') : vault() ? tt('Du hast die Schatzkammer geöffnet!', 'You opened the vault!') : tt('Alle drei Truhen gefunden!', 'You found all three chests!'), text, true); Feier.run(() => Feier.sparks(box, [0, .35, .7, 1.05, 1.4].map(t => [t, .5, .3]), { shape: 'muenze', colors: ['#ffd23f', '#ffe27a', '#f0b429'], size: 8, count: 22, up: 260, speed: 240, gravity: 620, life: 2.2 })); }
     else {
       if (r.winter) api.sound('winter');
       api.finished(r.winter ? tt('Der Winter ist da.', 'Winter has come.') : blame ? tt(`Deine Kraft ist aufgebraucht (${blame}).`, `You ran out of strength (${blame}).`) : tt('Deine Kraft ist aufgebraucht.', 'You ran out of strength.'), text);

@@ -172,7 +172,7 @@ const Schiffe = (() => {
     if (over()) {
       resize();
       const shots = S.sides[1].shots.reduce((a, b) => a + b, 0);
-      if (S.status === 'gewonnen') api.won(tt(`${shots} Schüsse`, `${shots} shots`)); else api.lost(tt('Deine Flotte ist versenkt.', 'Your fleet has been sunk.'));
+      if (S.status === 'gewonnen') { api.won(tt(`${shots} Schüsse`, `${shots} shots`)); Feier.run(() => { Feier.works(box, ['#ffd54a', '#ff6b57', '#7ee0ff', '#fff', '#8dff9e'], 11); Feier.hop(box.querySelectorAll('.own .ship'), i => 300 + i * 160, { up: .16, ms: 900, times: 2 }); }); } else api.lost(tt('Deine Flotte ist versenkt.', 'Your fleet has been sunk.'));
       return;
     }
     api.save(); computer();

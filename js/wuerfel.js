@@ -129,8 +129,17 @@ const Wuerfel = (() => {
   }
   function finish() {
     const [a, b] = S.sheet.map(R.score), text = `${a} : ${b}`;
-    if (R.two(S)) return api.finished(a === b ? tt('Unentschieden!', 'A draw!') : tt(`${who(a > b ? 1 : 2)} gewinnt!`, `${who(a > b ? 1 : 2)} wins!`), text, true);
+    if (R.two(S)) return api.finished(a === b ? tt('Unentschieden!', 'A draw!') : tt(`${who(a > b ? 1 : 2)} gewinnt!`, `${who(a > b ? 1 : 2)} wins!`), text, true), cheer(a > b ? 1 : 2);
     api.finished(a > b ? tt('Gewonnen!', 'You win!') : a === b ? tt('Unentschieden', 'A draw') : tt('Der Computer gewinnt.', 'The computer wins.'), text, a > b);
+    if (a > b) cheer(1);
+  }
+  // Die Würfel tanzen, und bei der Summe des Siegers regnet es Schnipsel
+  function cheer(p) {
+    Feier.run(() => {
+      Feier.hop(dice, i => i * 110, { up: .5, turn: 360, ms: 800, times: 3 });
+      const a = sums[1][p - 1].getBoundingClientRect(), b = box.getBoundingClientRect(), k = box.offsetWidth / (b.width || 1), at = [(a.left + a.width / 2 - b.left) * k, (a.top - b.top) * k];
+      Feier.sparks(box, [[.1, ...at], [.6, ...at], [1.1, ...at]], { px: true, shape: 'schnipsel', colors: ['#ffd54a', '#4f8a5b', '#d8392f', '#4a7fe0', '#f59bb0'], size: 5, up: 260, gravity: 480, life: 1.9, count: 26 });
+    });
   }
   // Der Computer ist dran: würfeln, zeigen, was liegen bleibt, eintragen
   function next() {

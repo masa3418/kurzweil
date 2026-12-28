@@ -83,7 +83,7 @@ const Sudoku = (() => {
   function changed(fresh, sound) {
     if (fresh) api.started();
     tip = -1; render();
-    if (S.status === 'gewonnen') api.won(); else { api.sound(sound); api.save(); }
+    if (S.status === 'gewonnen') { api.won(); const x = sel % 9, y = Math.floor(sel / 9); Feier.run(() => Feier.hop(cells, i => 75 * Math.hypot(i % 9 - x, Math.floor(i / 9) - y), { tint: 'var(--hint)' })); } else { api.sound(sound); api.save(); }
   }
   function enter(d, asNote) {
     const fresh = S.status === 'neu', had = S.val[sel];

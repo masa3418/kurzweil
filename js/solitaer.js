@@ -104,7 +104,12 @@ const Solitaer = (() => {
   function after(sound, fresh) {
     if (fresh) api.started();
     api.sound(sound); clearTip(); layout();
-    if (S.status === 'gewonnen') { stop(); layout(); api.won(tt(`${S.moves} Züge`, `${S.moves} moves`)); } else api.save();
+    if (S.status === 'gewonnen') { stop(); layout(); api.won(tt(`${S.moves} Züge`, `${S.moves} moves`)); Feier.run(goodbye); } else api.save();
+  }
+  // Die fertigen Stapel springen davon, Karte für Karte
+  function goodbye() {
+    const stage = box.parentElement, r = stage.getBoundingClientRect(), k = stage.offsetWidth / (r.width || 1), kings = [...box.querySelectorAll('.card')].filter(c => c.classList.contains('up')).map(c => c.getBoundingClientRect()).filter((q, i, all) => all.findIndex(z => Math.abs(z.left - q.left) < 3) === i).sort((a, b) => a.left - b.left).slice(0, 4);
+    if (kings.length === 4) Feier.cards(stage, kings.map(q => ({ x: (q.left - r.left) * k, y: (q.top - r.top) * k })), kings[0].width * k, kings[0].height * k, RANKS);
   }
   function doMove(from, to) {
     const fresh = S.status === 'neu';

@@ -19,12 +19,13 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 
 - **Gemeinsamer Speicher:** Auf `masa3418.github.io` teilen sich Kurzweil und Archipel localStorage und Cache. Schlüssel nur über
   `Store` (Vorsilbe `kurzweil-`), Caches ebenso benennen, nie Fremdes löschen.
-- **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `toene.js`, `sfx.js`, Regeln, Spiele, `app.js`.
+- **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `toene.js`, `sfx.js`, `feier.js`, Regeln, Spiele, `app.js`.
   Nach den Spielen kommen `vorspieler.js` und `kino.js`. Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Schiffe`, `Schlange`, `Farbcode`, `Paare`,
   `Schatz`, `Kreuzwort`, `Gitter`, `Licht`, `Bilder`, `Wuerfel`, `Rennen`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
 - **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
   Ändert sich der Aufbau unverträglich: `v` erhöhen, `sanitize` verwirft dann alte Partien.
-- **Sieg:** Melodie und Ergebnisfenster kommen vom Rahmen; `api.party()` lässt Konfetti fallen (bisher nur beim vollen Bilderalbum). Bei Spielen mit Gegner bleibt der Ausgang der Titel, ein Rekord steht daneben.
+- **Sieg:** Melodie und Ergebnisfenster kommen vom Rahmen; `api.party()` lässt Konfetti fallen (volles Bilderalbum, neue beste Fahrt).
+  Jedes Spiel feiert mit eigenem Material über `Feier.run(…)` (`feier.js`): nie Klicks abfangen, das Ergebnis lesbar lassen, bei „weniger Bewegung“ nichts. `hideResult` räumt auf. Die nächste Stufe bietet der Rahmen nach jedem Sieg an (`nextLevel`). Bei Spielen mit Gegner bleibt der Ausgang der Titel, ein Rekord steht daneben.
 - **Statistik:** „gespielt“ zählt beim ersten Zug (`api.started()`), nicht beim Öffnen. Welche Spalten ein Spiel hat, steht in seinem
   Feld `stats`; bei Punktespielen hält der Rahmen die Punkte auch fest, wenn eine Partie aufgegeben wird (`settle`).
 - **Texte** werden beim Laden festgelegt; ein Sprachwechsel lädt die Seite neu.
@@ -59,7 +60,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Nach jeder Änderung an Kraft, Preisen, Fundstücken oder Gefahren `node tools/schatz-messen.js 60` laufen lassen; Ziel für den umsichtigen Testspieler: klein 100 %,
   mittel etwa 70 bis 80, groß etwa 50, Abgrund etwa 30 bis 35 % Siege; mit `TIEF=99` (kehrt nie heim) endet die Expedition meist in Schicht 6 bis 8.
   Eingaben werden zu einem `plan`, den `loop` abarbeitet; Treffer, Warnungen und frisch gelockertes Geröll brechen ihn ab. Neue Felder der Partie auch in `fresh` und
-  `sanitize` eintragen, mit Vorgabe für ältere Partien. `climb` am Spiel bietet nach einem Sieg die nächste Stufe an (bisher nur hier).
+  `sanitize` eintragen, mit Vorgabe für ältere Partien. `climb` am Spiel macht die nächste Stufe nach einem Sieg zum Hauptknopf (hier und beim vollen Bilderalbum).
 - **Worträtsel:** Kreuzworträtsel und Wörtergitter teilen sich `woerter.js` (Listen je Sprache, nur A–Z, keine Umlaute, auch kein SS für ß) und `wortnetz.js`.
   Die Partie merkt sich ihre Sprache (`lang`); ein unberührtes Rätsel in der anderen Sprache ersetzt `openGame`, zu einem angefangenen zeigt `#other` einen Hinweis; gespeicherte Rätsel brauchen ihre Wörter weiter in der Liste – entfernte Wörter machen
   angefangene Partien ungültig. Unerwünschte Wörter deshalb nicht löschen, sondern in `WOERTER_ALT` eintragen. In der deutschen Liste nur Wörter,

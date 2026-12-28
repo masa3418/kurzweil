@@ -55,8 +55,18 @@ const Minen = (() => {
     if (fresh) api.started();
     render();
     if (S.status === 'verloren') { api.sound('boom'); api.lost(tt('Das war eine Mine.', 'That was a mine.'), true); }
-    else if (S.status === 'gewonnen') api.won();
+    else if (S.status === 'gewonnen') { api.won(); bloom(i); }
     else { api.sound(n > 3 ? 'flaeche' : 'feld'); api.save(); }
+  }
+  // Geschafft: Auf jeder Mine wächst eine Blume, vom letzten Feld aus nach außen
+  const FLOWERS = ['#f06a8a', '#ffb21e', '#8d6be8', '#4a9ee8', '#ff7a45'];
+  function bloom(from) {
+    const far = i => Math.hypot(i % S.w - from % S.w, Math.floor(i / S.w) - Math.floor(from / S.w));
+    Feier.run(() => S.mine.forEach((m, i) => { if (m) Feier.later(() => {
+      const c = FLOWERS[i % FLOWERS.length], b = cells[i]; if (!b) return;
+      b.className = 'o'; b.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 13v10M12 20q-5 0-6-4 5 0 6 4M12 21q5 0 6-4-5 0-6 4" fill="#4f9d4a" stroke="#4f9d4a" stroke-width="1.6"/><g fill="${c}">${[0, 1, 2, 3, 4].map(k => `<circle cx="${(12 + 4.6 * Math.sin(k * 1.257)).toFixed(1)}" cy="${(8.5 - 4.6 * Math.cos(k * 1.257)).toFixed(1)}" r="3.5"/>`).join('')}</g><circle cx="12" cy="8.5" r="2.7" fill="#ffe27a"/></svg>`;
+      b.firstChild.animate([{ transform: 'scale(0) rotate(-60deg)' }, { transform: 'scale(1.25)', offset: .7 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
+    }, far(i) * 95); }));
   }
   function flag(i) {
     if (!R.toggleFlag(S, i)) return false;

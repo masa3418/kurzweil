@@ -225,6 +225,8 @@ const Licht = (() => {
     stop(); box.querySelector('.tip').hidden = true;      // es gibt keinen nächsten Schritt mehr
     const n = atlas().length;
     api.won(tt(`Der ganze Himmel leuchtet · Sternenatlas ${n} von 12${n < 12 ? ': hilft dir in der nächsten Partie' : ', vollständig!'}`, `The whole sky is shining · star atlas ${n} of 12${n < 12 ? ': it helps you in the next game' : ', complete!'}`));
+    // Zum Schluss ein Feuerwerk aus Licht über dem fertigen Himmel
+    Feier.run(() => Feier.works(box.querySelector('.hero'), ['#ffd98a', '#fff4cf', '#ffb35c', '#a9c8ff'], 22, { count: 55, speed: 190, gravity: 90, size: 2.2, life: 1.5 }));
   }
   // Jeder Handgriff: ausführen, Partie als begonnen melden, sofort anzeigen
   function act(fn, sound = 'klick') {
