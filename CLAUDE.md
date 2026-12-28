@@ -39,7 +39,8 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Schlange:** startet nach dem Laden immer in Pause; `halt()` ruft der Rahmen bei Fensterwechsel und Dialogen auf. Farben liest sie aus den
   CSS-Variablen (`recolor`).
 - **Bilderrätsel:** `PICS` sind von Hand gezeichnet, je Zeichen ein Feld in seiner Farbe. Jedes muss sich allein aus einzelnen Linien lösen lassen (`deduce`, Test), dann ist es
-  eindeutig. Das Album liegt unter `kurzweil-bilder-album`; `create` nimmt erst Bilder, die dort fehlen.
+  eindeutig. Das Album liegt unter `kurzweil-bilder-album`; `create` nimmt erst Bilder, die dort fehlen, danach die
+  Spiegelbilder, die noch fehlen (gelöste Fassungen unter `kurzweil-bilder-fassungen`, `twins`).
   Die Regel erklärt sich nicht von selbst (Rückmeldung des Nutzers): Beim ersten Öffnen kommt die Einführung (`LESSON`, `teach`), Zahlen werden rot, wenn ihre Linie nicht mehr aufgehen kann (`possible`).
 - **Fünf Würfel:** Der Computer entscheidet nur (`plan`), gewürfelt wird für alle mit `roll` – so lassen. „Schwer“ rechnet die Züge durch und verschenkt keine Felder unter `PAR`; die
   Stufen sollen im Schnitt etwa 180, 212 und 235 Punkte schaffen (Test). Geschützte Namen bekannter Würfelspiele nicht verwenden.

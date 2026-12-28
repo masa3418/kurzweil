@@ -126,10 +126,19 @@ const BilderRegeln = (() => {
   const possible = (S, k, all = clue(S)) => deduce(all[k], lines(size(S))[k].map(i => S.val[i])) !== null;
 
   const playing = S => S.status === 'neu' || S.status === 'laeuft';
-  // seen: schon fertige Bilder dieser Stufe – erst wenn alle dran waren, kommen sie wieder
-  function create(level, rand, seen = []) {
-    const all = Object.keys(PICS[level]), fresh = all.filter(p => !seen.includes(p)), list = fresh.length ? fresh : all;
-    return { v: 1, level, status: 'neu', t: 0, pic: list[Math.floor(rand() * list.length)], flip: rand() < .5 ? 1 : 0, val: new Array(LEVELS[level].n ** 2).fill(0), undo: [] };
+  // Sind die ausgemalten Felder gespiegelt dieselben? Dann wäre es dasselbe Rätsel noch einmal, die Farben zählen dabei nicht
+  const even = (level, pic) => PICS[level][pic].every(r => { const f = r.replace(/[^.]/g, 'x'); return f === [...f].reverse().join(''); });
+  const key = (pic, flip) => pic + ':' + flip;
+  // Bilder, von denen es zwei Fassungen gibt, und wie viele davon in beiden gelöst sind (done: Liste aus key)
+  function twins(level, done) { const all = Object.keys(PICS[level]).filter(p => !even(level, p)); return { all, both: all.filter(p => done.includes(key(p, 0)) && done.includes(key(p, 1))) }; }
+  // seen: schon fertige Bilder dieser Stufe, done: gelöste Fassungen, last: zuletzt gemaltes Bild. Erst kommen neue Bilder, dann die Spiegelbilder,
+  // die noch fehlen, dann alles wieder, nur nicht zweimal dasselbe hintereinander
+  function create(level, rand, seen = [], done = [], last = '') {
+    const any = list => list[Math.floor(rand() * list.length)], all = Object.keys(PICS[level]), fresh = all.filter(p => !seen.includes(p));
+    let pick = null;
+    if (!fresh.length) { const open = twins(level, done).all.flatMap(p => [0, 1].filter(f => !done.includes(key(p, f))).map(f => [p, f])), other = open.filter(([p]) => p !== last); if (open.length) pick = any(other.length ? other : open); }
+    const [pic, flip] = pick || [any(fresh.length ? fresh : all.filter(p => p !== last)), rand() < .5 ? 1 : 0];
+    return { v: 1, level, status: 'neu', t: 0, pic, flip, val: new Array(LEVELS[level].n ** 2).fill(0), undo: [] };
   }
   const clue = S => clues(S.level, S.pic, S.flip);
   const goal = S => colors(S.level, S.pic, S.flip).map(c => (c ? 1 : 0));
@@ -169,5 +178,5 @@ const BilderRegeln = (() => {
   }
   const forSave = S => ({ ...S, undo: [] });
 
-  return { LEVELS, PICS, size, colors, lines, runs, clues, clue, lesson, possible, goal, deduce, solve, create, done, paint, undo, hint, sanitize, forSave };
+  return { LEVELS, PICS, size, colors, lines, runs, clues, clue, lesson, possible, even, key, twins, goal, deduce, solve, create, done, paint, undo, hint, sanitize, forSave };
 })();

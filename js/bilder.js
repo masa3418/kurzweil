@@ -21,7 +21,13 @@ const Bilder = (() => {
   let S, api, box, grid, side, corner, cells = [], heads = [], all = [], clue = [], n = 8, cross = false, stroke = null, tip = null, focusAt = 0, typing = false, lesson = null;
   const over = () => S.status === 'gewonnen';
   const album = level => { const a = Store.get('bilder-album'), l = a && typeof a === 'object' ? a[level] : null; return Array.isArray(l) ? l.filter(p => Object.hasOwn(R.PICS[level], p)) : []; };
+  // Gelöste Fassungen (Store „bilder-fassungen“): jedes Bild gibt es auch gespiegelt
+  const versions = level => { const a = Store.get('bilder-fassungen'), l = a && typeof a === 'object' ? a[level] : null; return Array.isArray(l) ? l.filter(k => typeof k === 'string') : []; };
   function collect() {
+    if (!api.show) {
+      const a = Store.get('bilder-fassungen'), next = a && typeof a === 'object' && !Array.isArray(a) ? a : {}, k = R.key(S.pic, S.flip);
+      if (!versions(S.level).includes(k)) { next[S.level] = [...versions(S.level), k]; Store.set('bilder-fassungen', next); }
+    }
     const list = album(S.level); if (api.show || list.includes(S.pic)) return;
     const a = Store.get('bilder-album'), next = a && typeof a === 'object' && !Array.isArray(a) ? a : {};
     next[S.level] = [...list, S.pic]; Store.set('bilder-album', next);
@@ -171,10 +177,11 @@ const Bilder = (() => {
   // Fertig: Bild ins Album; ist die letzte Lücke gefüllt, wird gefeiert
   const count = level => [album(level).length, Object.keys(R.PICS[level]).length], full = level => { const [a, b] = count(level); return a === b; };
   function finish() {
-    const was = full(S.level); collect(); shelf(); reveal();
+    const was = full(S.level), had = R.twins(S.level, versions(S.level)).both.length; collect(); shelf(); reveal();
     const [a, b] = count(S.level), fresh = !was && full(S.level) && !api.show, all = Object.keys(R.PICS).every(full), total = Object.keys(R.PICS).reduce((n, l) => n + count(l)[1], 0);
-    if (fresh) api.party();
-    api.won(api.show ? NAMES[S.pic] : `${NAMES[S.pic]} · ` + (fresh ? all ? tt(`Unglaublich: Du hast alle ${total} Bilder gefunden!`, `Incredible: you have found all ${total} pictures!`) : tt(`Album voll, alle ${b} Bilder gefunden!`, `Album complete, all ${b} pictures found!`) : tt(`Album ${a} von ${b}`, `Album ${a} of ${b}`)));
+    const { all: pairs, both } = R.twins(S.level, versions(S.level)), done = was && both.length === pairs.length && had < pairs.length;
+    if (fresh || done) api.party();
+    api.won(api.show ? NAMES[S.pic] : `${NAMES[S.pic]} · ` + (fresh ? all ? tt(`Unglaublich: Du hast alle ${total} Bilder gefunden!`, `Incredible: you have found all ${total} pictures!`) : tt(`Album voll, alle ${b} Bilder gefunden! Jetzt kommen die Spiegelbilder.`, `Album complete, all ${b} pictures found! Now for the mirror images.`) : done ? tt('Auch alle Spiegelbilder gefunden!', 'All the mirror images found too!') : was && both.length < pairs.length ? tt(`Spiegelbilder ${both.length} von ${pairs.length}`, `Mirror images ${both.length} of ${pairs.length}`) : tt(`Album ${a} von ${b}`, `Album ${a} of ${b}`)));
   }
   // Das fertige Bild bekommt seine Farben, von oben nach unten
   function reveal() { R.colors(S.level, S.pic, S.flip).forEach((c, i) => { cells[i].style.transitionDelay = Math.floor(i / n) * (420 / n) + 'ms'; cells[i].style.background = c ? INK[c] : 'var(--canvas)'; }); }
@@ -221,8 +228,8 @@ const Bilder = (() => {
   // Album: fertige Bilder dieser Stufe, die übrigen als Fragezeichen
   function shelf() {
     if (api.show) { side.hidden = true; return; }
-    const list = album(S.level), pics = Object.keys(R.PICS[S.level]);
-    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf${list.length === pics.length ? ' gold' : ''}">${pics.map(p => (list.includes(p) ? `<span title="${NAMES[p]}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div><button class="again">${tt('Einführung ansehen', 'Show the introduction')}</button>`;
+    const list = album(S.level), pics = Object.keys(R.PICS[S.level]), { all: pairs, both } = R.twins(S.level, versions(S.level)), whole = list.length === pics.length;
+    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf${whole ? ' gold' : ''}">${pics.map(p => (list.includes(p) ? `<span class="${both.includes(p) ? 'both' : ''}" title="${NAMES[p]}${both.includes(p) ? tt(', auch gespiegelt', ', mirrored too') : ''}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div>${whole ? `<p class="twin">${tt(`Spiegelbilder: ${both.length} von ${pairs.length}`, `Mirror images: ${both.length} of ${pairs.length}`)}</p>` : ''}<button class="again">${tt('Einführung ansehen', 'Show the introduction')}</button>`;
     side.querySelector('.again').onclick = () => { api.save(); teach(box.parentElement); };
   }
 
@@ -265,7 +272,7 @@ const Bilder = (() => {
       <li>Kreuze Felder an, die leer bleiben müssen. Das hilft beim Weiterdenken, nötig ist es nicht.</li>
       <li><b>Blasse</b> Zahlen: Die Anzahl stimmt, die Lage muss noch zur anderen Richtung passen. <b>Rote</b> Zahlen: So kann es nicht mehr aufgehen.</li>
       <li>Unter dem Album kannst du dir die Einführung noch einmal ansehen.</li>
-      <li>Jedes Rätsel geht ohne Raten auf. Fertige Bilder kommen in dein <b>Album</b>.</li></ul>
+      <li>Jedes Rätsel geht ohne Raten auf. Fertige Bilder kommen in dein <b>Album</b>. Ist es voll, warten noch die Spiegelbilder.</li></ul>
       <h3>Bedienung</h3>
       <ul><li><b>Maus:</b> links ausmalen, rechts ankreuzen, mit gedrückter Taste gleich mehrere Felder</li>
       <li><b>Finger:</b> tippen oder in einer Linie streichen. Mit „Ankreuzen“ setzt du Kreuze.</li>
@@ -278,7 +285,7 @@ const Bilder = (() => {
       <li>Cross out squares that must stay empty. It helps you think ahead, but you don't have to.</li>
       <li><b>Faded</b> numbers: the count is right, but the position must still fit the other direction. <b>Red</b> numbers: it cannot work out like this.</li>
       <li>You can watch the introduction again below the album.</li>
-      <li>Every puzzle works out without guessing. Finished pictures go into your <b>album</b>.</li></ul>
+      <li>Every puzzle works out without guessing. Finished pictures go into your <b>album</b>. Once it is full, the mirror images are waiting.</li></ul>
       <h3>Controls</h3>
       <ul><li><b>Mouse:</b> left to fill, right to cross out, hold the button to do several squares</li>
       <li><b>Touch:</b> tap or draw along a line. With “Cross out” on, you place crosses.</li>
@@ -292,8 +299,7 @@ const Bilder = (() => {
       return `<svg viewBox="0 0 312 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${o}</svg>`;
     },
     picbg: 'var(--paper)',
-    // Volles Album: Dann kommt alles wieder, nur nicht zweimal dasselbe Bild hintereinander
-    create: level => R.create(level, Math.random, full(level) ? [S && S.pic] : album(level)),
+    create: level => R.create(level, Math.random, album(level), versions(level), S ? S.pic : ''),
     climb: S => full(S.level),
     sanitize: R.sanitize, forSave: R.forSave, start, resize, key,
     stop() { lesson = null; clearTimeout(tipTimer); }, idle: () => !!lesson,

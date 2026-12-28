@@ -945,7 +945,11 @@ test('Bilderrätsel: malen, zurück, Tipp, Album und Speicherprüfung', () => {
   ok(B.paint(S, [wrong], 1) && !B.paint(S, [wrong], 1), 'gemalt'); eq(B.hint(S), { wrong }, 'Fehler zuerst'); eq(B.sanitize(clone(S)), { ...S, undo: [] }, 'gültig');
   ok(B.undo(S) && !B.undo(S) && S.val.every(v => !v), 'zurück'); let n = 0; for (; S.status !== 'gewonnen' && n < 60; n++) { const h = B.hint(S); B.paint(S, h.cells, 1); B.paint(S, h.off, 2); }
   ok(S.status === 'gewonnen' && !B.paint(S, [0], 0) && B.sanitize(clone(S)), 'allein mit Tipps gelöst');
-  const all = Object.keys(B.PICS.klein); eq(B.create('klein', makeRand(1), all.slice(1)).pic, all[0], 'erst die fehlenden Bilder'); ok(B.create('klein', makeRand(1), all).pic, 'danach wieder alle');
+  const all = Object.keys(B.PICS.klein); eq(B.create('klein', makeRand(1), all.slice(1)).pic, all[0], 'erst die fehlenden Bilder');
+  // Album voll: Jetzt kommt jede Fassung, die noch fehlt, genau einmal, danach alles wieder, nie zweimal dasselbe hintereinander
+  const { all: pairs } = B.twins('klein', []), done = [], rr = makeRand(6); let last = ''; ok(pairs.length > 5 && pairs.length < all.length && B.even('klein', 'baum') && !B.even('klein', 'ente'), 'Spiegelbilder: ' + pairs.length);
+  for (let k = 0; k < pairs.length * 2; k++) { const N2 = B.create('klein', rr, all, done, last), id = B.key(N2.pic, N2.flip); ok(!done.includes(id) && pairs.includes(N2.pic), 'neue Fassung ' + id); done.push(id); last = N2.pic; }
+  eq(B.twins('klein', done).both.length, pairs.length, 'alle in beiden Fassungen'); for (let k = 0; k < 40; k++) { const N2 = B.create('klein', rr, all, done, last); ok(N2.pic !== last, 'Abwechslung'); last = N2.pic; }
   for (const bad of [{ pic: 'nix' }, { pic: 'toString' }, { flip: 2 }, { val: [1] }, { status: 'neu' }]) eq(B.sanitize({ ...clone(S), ...bad }), null, 'ungültig');
 });
 // ------------------------------------------------------------------ Fünf Würfel
