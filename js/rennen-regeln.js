@@ -78,14 +78,14 @@ const RennenRegeln = (() => {
       if (near < LONG && near > -LONG / 2 && Math.abs(o.x - S.x) < (WIDTH[o.kind] + CAR) / 2) {
         if (o.kind === 'werkzeug') { o.done = 2; if (S.lives < LIVES) S.lives++; else S.extra += FIX; news.push('werkzeug'); }
         else if (o.kind === 'turbo') { o.done = 2; S.boost = TURBO; S.turbos++; news.push('turbo'); }
+        else if (o.kind === 'oel') { if (!S.safe && !S.spin) { o.done = 2; S.spin = .7; news.push('oel'); } }      // Schleudern schützt nicht: Wer dabei etwas rammt, verliert ein Leben
         else if (!S.safe) {
-          o.done = o.speed ? 1 : 2; S.spin = o.kind === 'oel' ? .7 : SPIN; S.safe = SAFE;
-          if (o.kind === 'oel') news.push('oel');
-          else { S.lives--; S.speed *= .4; news.push('treffer'); if (!S.lives) { S.status = 'verloren'; news.push('ende'); } }
+          o.done = o.speed ? 1 : 2; S.spin = SPIN; S.safe = SAFE;
+          S.lives--; S.speed *= .4; news.push('treffer'); if (!S.lives) { S.status = 'verloren'; news.push('ende'); }
         }
       } else if (near < -LONG / 2) { o.done = 1; if (o.speed) {
           S.passed++;
-          const tight = Math.abs(o.x - S.x) - (WIDTH[o.kind] + CAR) / 2 < NEAR && !S.safe && !off;
+          const tight = Math.abs(o.x - S.x) - (WIDTH[o.kind] + CAR) / 2 < NEAR && !S.safe && !S.spin && !off;
           if (tight) { S.close++; S.extra += CLOSE; S.boost = Math.min(TURBO, S.boost + PUSH); }
           news.push(tight ? 'knapp' : 'vorbei');
         }
