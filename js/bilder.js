@@ -193,6 +193,20 @@ const Bilder = (() => {
     if (fresh || done) api.party();
     api.won(api.show ? NAMES[S.pic] : `${NAMES[S.pic]} · ` + (fresh ? all ? tt(`Unglaublich: Du hast alle ${total} Bilder und Zeichen gefunden!`, `Incredible: you have found all ${total} pictures and characters!`) : tt(`Album voll, alle ${b} gefunden!`, `Album complete, all ${b} found!`) + (pairs.length ? tt(' Jetzt kommen die Spiegelbilder.', ' Now for the mirror images.') : '') : done ? tt('Auch alle Spiegelbilder gefunden!', 'All the mirror images found too!') : was && both.length < pairs.length ? tt(`Spiegelbilder ${both.length} von ${pairs.length}`, `Mirror images ${both.length} of ${pairs.length}`) : tt(`Album ${a} von ${b}`, `Album ${a} of ${b}`)));
   }
+  // Was es geworden ist: steht über dem fertigen Bild, wo vorher die Zahlen waren, und beim Darüberfahren
+  function caption() {
+    grid.title = NAMES[S.pic];
+    let c = grid.querySelector('.bi-name');
+    if (!c) { c = document.createElement('div'); c.className = 'bi-name'; c.textContent = NAMES[S.pic].replace(/ \(.*$/, ''); grid.append(c); }
+    c.style.left = cells[0].offsetLeft + 'px'; c.style.bottom = grid.clientHeight - cells[0].offsetTop + 'px';
+  }
+  // Name eines Bilds im Album: Maus darüber oder antippen
+  let nameTimer = 0;
+  function nameTip(span) {
+    clearTimeout(nameTimer); const old = side.querySelector('.bi-tip'); if (old) old.remove(); if (!span) return;
+    const t = document.createElement('div'); t.className = 'bi-tip'; t.setAttribute('role', 'tooltip'); t.textContent = span.dataset.name; side.append(t);
+    t.style.left = Math.max(0, Math.min(span.offsetLeft + span.offsetWidth / 2 - t.offsetWidth / 2, side.clientWidth - t.offsetWidth)) + 'px'; t.style.top = span.offsetTop - t.offsetHeight - 5 + 'px';
+  }
   // Das fertige Bild bekommt seine Farben, von oben nach unten
   function reveal() { R.colors(S.level, S.pic, S.flip).forEach((c, i) => { cells[i].style.transitionDelay = Math.floor(i / n) * (420 / n) + 'ms'; cells[i].style.background = c ? INK[c] : 'var(--canvas)'; }); }
 
@@ -209,7 +223,7 @@ const Bilder = (() => {
     });
     heads.forEach((h, k) => { const ok = R.done(S, k, clue); h.classList.toggle('ok', ok); h.classList.toggle('no', !ok && !R.possible(S, k, clue)); h.classList.toggle('ln', !!tip && tip.line === k); });
     corner.textContent = stroke && stroke.span > 1 ? stroke.span : '';
-    if (over()) reveal();
+    if (over()) { reveal(); caption(); }
     const need = R.goal(S).filter(v => v).length, got = S.val.filter(v => v === 1).length;
     api.facts([[`${got}/${need}`, tt('Felder', 'Squares')]]);
     api.tools([
@@ -239,7 +253,8 @@ const Bilder = (() => {
   function shelf() {
     if (api.show) { side.hidden = true; return; }
     const list = album(S.level), pics = Object.keys(R.PICS[S.level]), { all: pairs, both } = R.twins(S.level, versions(S.level)), whole = list.length === pics.length;
-    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf${whole ? ' gold' : ''}">${pics.map(p => (list.includes(p) ? `<span class="${both.includes(p) ? 'both' : ''}" title="${NAMES[p]}${both.includes(p) ? tt(', auch gespiegelt', ', mirrored too') : ''}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div>${whole && pairs.length ? `<p class="twin">${tt(`Spiegelbilder: ${both.length} von ${pairs.length}`, `Mirror images: ${both.length} of ${pairs.length}`)}</p>` : ''}<button class="again">${tt('Einführung ansehen', 'Show the introduction')}</button>`;
+    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf${whole ? ' gold' : ''}">${pics.map(p => (list.includes(p) ? `<span class="${both.includes(p) ? 'both' : ''}" data-name="${NAMES[p]}${both.includes(p) ? tt(', auch gespiegelt', ', mirrored too') : ''}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div>${whole && pairs.length ? `<p class="twin">${tt(`Spiegelbilder: ${both.length} von ${pairs.length}`, `Mirror images: ${both.length} of ${pairs.length}`)}</p>` : ''}<button class="again">${tt('Einführung ansehen', 'Show the introduction')}</button>`;
+    side.querySelectorAll('.shelf [data-name]').forEach(q => { q.onpointerenter = e => { if (e.pointerType === 'mouse') nameTip(q); }; q.onpointerleave = e => { if (e.pointerType === 'mouse') nameTip(null); }; q.onclick = e => { if (e.pointerType !== 'mouse') { nameTip(q); nameTimer = setTimeout(() => nameTip(null), 4000); } }; });
     side.querySelector('.again').onclick = () => { api.save(); teach(box.parentElement); };
   }
 
@@ -252,6 +267,7 @@ const Bilder = (() => {
     for (; s > 15; s--) { const f = Math.max(11, s * .56); if (s * n + deep(0) * f * .98 + 12 <= room && s * n + deep(n) * f * 1.12 + 8 <= H - (tall ? 8 : 0)) break; }
     const f = Math.max(11, s * .56);
     grid.style.cssText = `--s:${s}px;--f:${f.toFixed(1)}px;grid-template-columns:${Math.ceil(deep(0) * f * .98 + 10)}px repeat(${n}, ${s}px);grid-template-rows:${Math.ceil(deep(n) * f * 1.12 + 6)}px repeat(${n}, ${s}px)`;
+    if (over()) caption();
   }
   function key(e) {
     if (lesson) return false;
@@ -314,6 +330,6 @@ const Bilder = (() => {
     create: level => R.create(level, Math.random, album(level), versions(level), S ? S.pic : ''),
     climb: S => full(S.level),
     sanitize: R.sanitize, forSave: R.forSave, start, resize, key,
-    stop() { lesson = null; clearTimeout(tipTimer); }, idle: () => !!lesson,
+    stop() { lesson = null; clearTimeout(tipTimer); clearTimeout(nameTimer); }, idle: () => !!lesson,
   };
 })();
