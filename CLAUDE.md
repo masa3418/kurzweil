@@ -46,11 +46,12 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
 - **Fünf Würfel:** Der Computer entscheidet nur (`plan`), gewürfelt wird für alle mit `roll` – so lassen. „Schwer“ rechnet die Züge durch und verschenkt keine Felder unter `PAR`; die
   Stufen sollen im Schnitt etwa 180, 212 und 235 Punkte schaffen (Test). Geschützte Namen bekannter Würfelspiele nicht verwenden.
   Einführung (`LESSON`, feste Würfe auf einem eigenen Blatt) und Erklärung je Feld (`MORE`): Der Nutzer fand es für Anfänger zu komplex.
+  Wer dran ist, muss man sofort sehen (Wunsch des Nutzers): Schild, Tisch und Würfel wechseln die Farbe (`p2`), nur ankreuzbare Felder sehen aus wie Knöpfe, die Spalte des Computers ist reine Anzeige. `leader` lässt die Summe des Führenden wackeln.
 - **Überholspur:** Die Regeln rechnen in festen Schritten, Zufall kommt nur aus `seed` (Strecke) und `S.rng` (Hindernisse). Es muss immer ein Durchkommen geben: `busy` in `fill` verhindert, dass man
   einen Wagen genau dort einholt, wo schon etwas steht. Wer vorausschaut, kommt mehrere Kilometer weit, wer nicht lenkt, etwa einen (Test).
   Stur am Rand oder auf der Wiese zu bleiben darf sich nie lohnen (Wunsch des Nutzers, Test): Dort liegen Felsen (`verge`). Zeit gewinnt nur, wer etwas wagt (`turbo`, `knapp`). Bestenliste und schnellste
-  Kilometerzeiten je Stufe unter `kurzweil-rennen-bestenliste` (`tidy`, `split`, `enter`). Motor, Reifen und Zusammenstöße gefallen dem Nutzer sehr – so lassen. Landschaften stehen in `SCENES`, eigene Farben.
-- **Motor** im Rennspiel: `Sfx.motor(v)` spielt die Aufnahme `motor` als leise Schleife, die Tonhöhe folgt dem Tempo; `null` hält ihn an (Pause, Ende, Fensterwechsel). Neue Aufnahme → `MOTOR.loop` anpassen.
+  Kilometerzeiten je Stufe unter `kurzweil-rennen-bestenliste` (`tidy`, `split`, `enter`); `trace` merkt sich die Bestzeit alle 100 m (`fine`), `gap` vergleicht laufend damit, immer mit dem Stand vom Start der Fahrt (`ghost`). Motor, Reifen und Zusammenstöße gefallen dem Nutzer sehr – so lassen. Landschaften stehen in `SCENES`, eigene Farben.
+- **Motor** im Rennspiel und Gleiten der Schlange: `Sfx.motor(v, name)` spielt die Aufnahme `motor` oder `kriechen` (`LOOPS`) als leise Schleife, die Tonhöhe folgt dem Tempo; `null` hält ihn an (Pause, Ende, Fensterwechsel). Neue Aufnahme → `loop` in `LOOPS` anpassen.
 - **Schatzgräber:** Zufall kommt nur aus dem Erzeugen und aus `S.rng` (Tage `DAWN`, Kisten `CRATE`, Erdstöße, Fundstücke); `S.still` schaltet ihn für Musterlösung und
   Tests ab. Nach jedem Zug bewegt `tick` die Welt (Lunte, Geröll, Wasser, Lava, Erdstoß). Die kleine Welt ist die einfache Fassung ohne Gefahren, Rucksack und
   Fundstücke (`room(S)` = 0) und soll so bleiben. Größere Welten verwirft der Generator, wenn die Musterlösung (`solve`, kennt alle Felder) sie nicht schafft.

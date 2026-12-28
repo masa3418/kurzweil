@@ -130,15 +130,28 @@ const RennenRegeln = (() => {
   const MARKS = [1, 3, 5, 10, 20], TOP = 10;
   function tidy(raw) {
     const num = v => Number.isFinite(v) && v >= 0 && v < 1e8, r = raw && typeof raw === 'object' ? raw : {};
-    return { runs: (Array.isArray(r.runs) ? r.runs : []).filter(q => q && isInt(q.points, 0, 1e7) && num(q.pos) && num(q.time) && Number.isFinite(q.at) && Math.abs(q.at) < 8e15).slice(0, TOP).map(({ points, pos, time, at }) => ({ points, pos, time, at })), fast: (Array.isArray(r.fast) ? r.fast : []).slice(0, 100).map(v => (num(v) ? v : 0)) };
+    return { runs: (Array.isArray(r.runs) ? r.runs : []).filter(q => q && isInt(q.points, 0, 1e7) && num(q.pos) && num(q.time) && Number.isFinite(q.at) && Math.abs(q.at) < 8e15).slice(0, TOP).map(({ points, pos, time, at }) => ({ points, pos, time, at })), fast: (Array.isArray(r.fast) ? r.fast : []).slice(0, 100).map(v => (num(v) ? v : 0)), fine: (Array.isArray(r.fine) ? r.fine : []).slice(0, 1000).map(v => (num(v) ? v : 0)) };
   }
   // Zwischenzeit eintragen; liefert den Unterschied zur bisherigen Bestzeit (null = noch keine)
   function split(board, S) { const k = S.splits.length - 1, t = S.splits[k], old = board.fast[k] || 0; while (board.fast.length < k) board.fast.push(0); if (t && (!old || t < old)) board.fast[k] = t; return old && t ? t - old : null; }
+  // Schnellste Zeit alle 100 m für den laufenden Vergleich (fine[0] = 100 m; volle Kilometer stehen in fast). Nach jedem Schritt aufrufen, was = Stand davor
+  const MARK = 100;
+  function trace(board, S, was) {
+    const k = Math.floor(S.pos / MARK); if (k === Math.floor(was / MARK) || k % (KM / MARK) === 0 || k > 1000) return;
+    while (board.fine.length < k) board.fine.push(0); const old = board.fine[k - 1]; if (!old || S.time < old) board.fine[k - 1] = Math.round(S.time * 100) / 100;
+  }
+  // Sekunden hinter (+) oder vor (-) der Bestzeit an dieser Stelle; null, wo es keine gibt. Zwischen zwei bekannten Marken wird gemittelt; die ersten 100 m fehlen, beim Anfahren täuscht das
+  function gap(board, S) {
+    const per = KM / MARK, at = k => (k === 0 ? 0 : k % per ? board.fine[k - 1] : board.fast[k / per - 1]) || 0, k = Math.floor(S.pos / MARK), last = per - k % per;
+    let a = k, b = k + 1; while (a > 0 && !at(a) && a > k - per) a--; while (!at(b) && b < k + last) b++;
+    if (!at(b) || (a === 0 || !at(a))) return null;
+    return S.time - (at(a) + (at(b) - at(a)) * (S.pos / MARK - a) / (b - a));
+  }
   // Fahrt eintragen; liefert den Platz ab 1 oder 0
   function enter(board, S, at) {
     const run = { points: S.points, pos: S.pos, time: S.time, at }; if (!S.points) return 0;
     board.runs.push(run); board.runs.sort((a, b) => b.points - a.points || a.time - b.time); board.runs.length = Math.min(TOP, board.runs.length);
     return board.runs.indexOf(run) + 1;
   }
-  return { LEVELS, LIVES, KM, MARKS, BOOST, CLOSE, tidy, split, enter, SECTION, SCENE, SCENES, VIEW, WIDTH, CAR, PASS, curve, height, target, create, step, aim, advise, sanitize };
+  return { LEVELS, LIVES, KM, MARKS, BOOST, CLOSE, tidy, split, trace, gap, enter, SECTION, SCENE, SCENES, VIEW, WIDTH, CAR, PASS, curve, height, target, create, step, aim, advise, sanitize };
 })();
