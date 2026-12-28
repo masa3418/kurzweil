@@ -312,7 +312,7 @@ const Vorspieler = (() => {
 
   // ---------------------------------------------------------------- Bilderrätsel: immer die Linie, aus der am meisten folgt, Feld für Feld
   const bilder = {
-    create: (narrow, rand) => BilderRegeln.create(any(['mittel', 'gross', 'gross'], rand), rand),
+    create: (narrow, rand) => BilderRegeln.create(any(['mittel', 'gross', 'gross', 'zeichen'], rand), rand),
     next(S, M, rand) {
       // Verzählt: ein Feld zu viel ausgemalt. Beim nächsten Handgriff fällt es ihm auf
       if (M.wrong !== undefined) { const i = M.wrong; delete M.wrong; return { i, v: 0, fix: true }; }

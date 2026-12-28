@@ -946,6 +946,8 @@ test('Bilderrätsel: malen, zurück, Tipp, Album und Speicherprüfung', () => {
   ok(B.undo(S) && !B.undo(S) && S.val.every(v => !v), 'zurück'); let n = 0; for (; S.status !== 'gewonnen' && n < 60; n++) { const h = B.hint(S); B.paint(S, h.cells, 1); B.paint(S, h.off, 2); }
   ok(S.status === 'gewonnen' && !B.paint(S, [0], 0) && B.sanitize(clone(S)), 'allein mit Tipps gelöst');
   const all = Object.keys(B.PICS.klein); eq(B.create('klein', makeRand(1), all.slice(1)).pic, all[0], 'erst die fehlenden Bilder');
+  for (let k = 0; k < 30; k++) eq(B.create('zeichen', makeRand(k), k % 2 ? Object.keys(B.PICS.zeichen) : []).flip, 0, 'Schriftzeichen nie gespiegelt'); eq(B.twins('zeichen', []).all, [], 'keine Spiegelbilder');
+  const named = read('js/bilder.js'); for (const p of Object.values(B.PICS).flatMap(q => Object.keys(q))) ok(named.includes(` ${p}: tt(`), p + ' hat einen Namen');
   // Album voll: Jetzt kommt jede Fassung, die noch fehlt, genau einmal, danach alles wieder, nie zweimal dasselbe hintereinander
   const { all: pairs } = B.twins('klein', []), done = [], rr = makeRand(6); let last = ''; ok(pairs.length > 5 && pairs.length < all.length && B.even('klein', 'baum') && !B.even('klein', 'ente'), 'Spiegelbilder: ' + pairs.length);
   for (let k = 0; k < pairs.length * 2; k++) { const N2 = B.create('klein', rr, all, done, last), id = B.key(N2.pic, N2.flip); ok(!done.includes(id) && pairs.includes(N2.pic), 'neue Fassung ' + id); done.push(id); last = N2.pic; }

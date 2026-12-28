@@ -6,7 +6,7 @@
 // und Spalten lösen lassen (Test) – dann ist es eindeutig und braucht kein Raten.
 // ---------------------------------------------------------------------------
 const BilderRegeln = (() => {
-  const LEVELS = { klein: { n: 8 }, mittel: { n: 10 }, gross: { n: 15 } };
+  const LEVELS = { klein: { n: 8 }, mittel: { n: 10 }, gross: { n: 15 }, zeichen: { n: 12, plain: true } };
   const PICS = {
     klein: {
       herz: ['.rr..rr.', 'rprrrrrr', 'rprrrrrr', 'rrrrrrrr', 'rrrrrrrr', '.rrrrrr.', '..rrrr..', '...rr...'],
@@ -29,6 +29,16 @@ const BilderRegeln = (() => {
       drachen: ['...rr...', '..rryy..', '.rrryyy.', '.bbbggg.', '..bbgg..', '...bg...', '...k....', '....kk..'],
       noten: ['..kkkkkk', '..kkkkkk', '..k....k', '..k....k', '..k....k', 'kkk..kkk', 'kkk..kkk', 'kk...kk.'],
       ufo: ['...cc...', '..cccc..', '.ssssss.', 'ssyssyss', '.ssssss.', '..yyyy..', '..yyyy..', '.yyyyyy.'],
+      geschenk: ['.rr..rr.', '..rrrr..', 'rrrrrrrr', 'bbbrrbbb', 'bbbrrbbb', 'rrrrrrrr', 'bbbrrbbb', 'bbbrrbbb'],
+      blitz: ['...yyyy.', '..yyyy..', '.yyyy...', 'yyyyyyy.', '...yyyy.', '..yyyy..', '.yyy....', 'yy......'],
+      zelt: ['...oo...', '...oo...', '..oooo..', '..oooo..', '.ooonoo.', '.oonnoo.', 'ooonnnoo', 'ooonnnoo'],
+      stiefel: ['..nnnn..', '..nnnn..', '..nnn...', '..nnn...', '..nnnn..', '..nnnnnn', '.nnnnnnn', '.kk.kkkk'],
+      brief: ['ssssssss', 'ss....ss', 'sss..sss', 's.ssss.s', 's..ss..s', 's......s', 'ssssssss', '........'],
+      hund: ['nn....nn', 'nnnnnnnn', 'nn.nn.nn', 'nn.nn.nn', 'n.nnnn.n', '..nkkn..', '..nnnn..', '...rr...'],
+      vogel: ['...bb...', '..bbbb..', 'oobkbb..', '..bbbb.b', '.bbbbbbb', '.bbbbbb.', '..bbbb..', '...o.o..'],
+      klee: ['.gg..gg.', 'gggggggg', 'gggggggg', '.gggggg.', 'gggggggg', 'gggggggg', '.ggnngg.', '...nn...'],
+      regenbogen: ['..rrrr..', '.roooor.', 'royyyyor', 'roy..yor', 'roy..yor', 'roy..yor', 'wwww.www', 'www..www'],
+      zauberhut: ['....v...', '...vv...', '...vv...', '..vyvv..', '..vvvv..', '.vvvvyv.', '.vvvvvv.', 'vvvvvvvv'],
     },
     mittel: {
       schirm: ['....kk....', '..rryyrr..', '.rrryyrrr.', 'rrrryyrrrr', 'rrrryyrrrr', 'r..r.k.r.r', '.....k....', '.....k....', '..k..k....', '..kkkk....'],
@@ -51,6 +61,16 @@ const BilderRegeln = (() => {
       roboter: ['....rr....', '....ss....', '..ssssss..', '..sbssbs..', '..ssssss..', '..skkkks..', 's...ss...s', 'ssssssssss', '..ssyyss..', '..ss..ss..'],
       palme: ['..ggg.ggg.', '.gggggggg.', 'gg.ggng.gg', 'g..gnn...g', '....nn....', '...nn.....', '...nn.....', '..nnn.....', '.yyyyyyy..', 'yyyyyyyyyy'],
       igel: ['..........', '...n.n.n..', '..nnnnnnn.', '.nnnnnnnnn', '.nnnnnnnnn', 'yynnnnnnnn', 'ykynnnnnnn', 'kyyynnnnn.', '.yyyyyyyy.', '..yy..yy..'],
+      gespenst: ['...wwww...', '..wwwwww..', '.wwwwwwww.', '.wwkwwkww.', '.wwkwwkww.', '.wwwwwwww.', '.wwwkkwww.', '.wwwwwwww.', '.wwwwwwww.', '.w.ww.ww.w'],
+      burger: ['..oooooo..', '.ooyooyoo.', 'oooooooooo', 'gggggggggg', '.rrrrrrrr.', 'nnnnnnnnnn', '.yyyyyyyy.', 'oooooooooo', '.oooooooo.', '..........'],
+      pokal: ['.yyyyyyyy.', 'yyyyyyyyyy', 'y.yyyyyy.y', 'y.yyyyyy.y', '.yyyyyyyy.', '..yyyyyy..', '....yy....', '....yy....', '...nnnn...', '..nnnnnn..'],
+      erdbeere: ['....gg....', '..gggggg..', '.rrggggrr.', 'rrryrrrrrr', 'rrrrrryrrr', 'rryrrrrrrr', '.rrrryrrr.', '..rrrrrr..', '...rrrr...', '....rr....'],
+      kamera: ['..........', '..kkk.....', 'kkkkkkkkkk', 'k.k....kkk', 'kkk.cc.kkk', 'kk.cccc.kk', 'kk.cccc.kk', 'kkk.cc.kkk', 'kkkk..kkkk', 'kkkkkkkkkk'],
+      maus: ['......ss..', '.....spps.', '..sssspps.', '.sssssssks', 'ssssssssss', 'sssssssssp', 'ssssssss..', '.ss...ss..', 'ss........', '..........'],
+      hai: ['...ss.....', '...ss....s', '..sssss.ss', '.sssssssss', 'sksssssss.', 'ssssssssss', 'wwwsssss.s', '.wwwwss...', '...ss.....', '...ss.....'],
+      socke: ['..rrrr....', '..wwww....', '..rrrr....', '..wwww....', '..rrrr....', '..wwwww...', '..rrrrrr..', '..wwwwwww.', '...rrrrrr.', '....wwww..'],
+      ananas: ['...g.g.g..', '...ggggg..', '....ggg...', '...yoyoy..', '..yoyoyoy.', '..oyoyoyo.', '..yoyoyoy.', '..oyoyoyo.', '...yoyoy..', '....yoy...'],
+      giesskanne: ['....bbb...', '...b...b..', 'b..bbbbbb.', 'bb.bbbbbb.', '.bbbbbbbb.', '..bbbbbbb.', '...bbbbbb.', '...bbbbbb.', '...bbbbbb.', '..........'],
     },
     gross: {
       segler: ['.......n.......', '......wnr......', '.....wwnrr.....', '.....wwnrr.....', '....wwwnrrr....', '...wwwwnrrrr...', '...wwwwnrrrr...', '..wwwwwnrrrrr..', '.wwwwwwnrrrrrr.', '.......n.......', 'nnnnnnnnnnnnnnn', '.nnnnnnnnnnnnn.', '..nnnnnnnnnnn..', 'bb..bbb..bbb..b', '..bb...bb...bb.'],
@@ -73,6 +93,39 @@ const BilderRegeln = (() => {
       dino: ['.ggg...........', 'gkggg..........', 'ggggg..........', '...ggg.........', '...ggg.........', '...ggg...lll...', '....ggg.lgl....', '....gggggggggg.', '....ggggggggggg', '....gggggggg.gg', '....gggggggg..g', '....ggg.ggg...g', '....gg...gg....', '....gg...gg....', 'lllllllllllllll'],
       schwein: ['pp...........pp', 'ppp.ppppppp.ppp', '.ppppppppppppp.', '.ppppppppppppp.', '..ppkpppppkpp..', '..ppppppppppp..', '..pprrrrrrrpp..', '..prrrrrrrrrp..', '..prrkrrrkrrp..', '..prrrrrrrrrp..', '..pprrrrrrrpp..', '..ppppppppppp..', '...ppprrrppp...', '....ppppppp....', '......ppp......'],
       feuerwehr: ['...............', '...ssssssssss..', '...s.s.s.s.s...', '...ssssssssss..', '..b............', '.rrrrrrrrrrrrrr', 'rrccrrrrrrrrrrr', 'rcccryyyyyyyyyr', 'rcccrrrrrrrrrrr', 'rrrrrrrssrrssrr', 'rrrrrrrssrrssrr', 'yrrrrrrrrrrrrrr', 'rrkkkrrrrkkkrrr', '..kkk....kkk...', '...k......k....'],
+      loewe: ['....ooooooo....', '..ooooooooooo..', '.oooyyyyyyyooo.', '.ooyyyyyyyyyoo.', 'oooyy.yyy.yyooo', 'ooyyy.yyy.yyyoo', 'ooyyyyyyyyyyyoo', 'ooyyyynnnyyyyoo', 'ooyyyyynyyyyyoo', 'oooyywwnwwyyooo', '.ooyywwwwwyyoo.', '.oooyy...yyooo.', '..oooyyyyyooo..', '...ooooooooo...', '.....ooooo.....'],
+      fuchs: ['oo...........oo', 'ooo.........ooo', 'owoo.......oowo', 'owwooooooooowwo', 'ooooooooooooooo', '.ooooooooooooo.', '.oo..ooooo..oo.', 'ooo..ooooo..ooo', 'ooooooooooooooo', 'wwwooooooooowww', '.wwwwooooowwww.', '..wwwwooowwww..', '....wwwwwww....', '.....wkkkw.....', '......kkk......'],
+      bus: ['...............', 'ooooooooooooooo', 'o...o...o...ooo', 'o...o...o...o.o', 'o...o...o...o.o', 'ooooooooooooo.o', 'ooooooooooooooo', 'yoooooooooooooo', 'ooooooooooooooo', 'okkkoooooookkko', 'kkkkk.ooo.kkkkk', 'kkskk.....kkskk', 'kkkkk.....kkkkk', '.kkk.......kkk.', '...............'],
+      hubschrauber: ['kkkkkkkkkkkkk..', '......k........', '...rrrrrrr.....', '..rcccrrrrr..rr', '.rccccrrrrrrrrr', '.rccccrrrrrrrrr', 'rrcccrrrrrr..rr', 'rrrrrrrrrrr....', '.rrrrrrrrrr....', '..rrrrrrrr.....', '...k....k......', '...k....k......', 'k..k....k..k...', 'kkkkkkkkkkkk...', '...............'],
+      sonnenblume: ['.....yy.yy.....', '...yyyyyyyyy...', '..yyyynnnyyyy..', '..yynnnnnnnyy..', '.yyynnnnnnnyyy.', '..yynnnnnnnyy..', '..yyyynnnyyyy..', '...yyyyyyyyy...', '.....yygyy.....', '.......g.......', '.ggg...g...ggg.', '.gggg..g..gggg.', '..ggggggggggg..', '.....ggggg.....', '.......g.......'],
+      pferd: ['...........n...', '.........onnn..', '........onnknn.', '........onnnnnn', '.......onnn.nn.', '.o.....onnn....', 'onnnnnnnnnn....', 'onnnnnnnnnn....', 'o.nnnnnnnnn....', 'o.nnnnnnnn.....', '..nnn..nnn.....', '..nn....nn.....', '..nn....nn.....', '..nn....nn.....', '..kk....kk.....'],
+      papagei: ['.....rrrr......', '....rrrrrr.....', '...rrwwrrr.....', '...rwkwrrr.....', '..kkwwrrrr.....', '..kkrrrrrrr....', '...krrrrrrrr...', '....rrryyrrr...', '....rrryyggrr..', '....rrrybbggr..', '.....rrbbbbg...', '......rrbbbb...', 'nnnnnnnonbbnnnn', '.......o..bbb..', '...........bb..'],
+      flugzeug: ['.......s.......', '......sss......', '......scs......', '......sss......', '......sss......', '.....sssss.....', '...sssssssss...', '.sssssssssssss.', 'sssssssssssssss', 'ssr...sss...rss', '......sss......', '......sss......', '.....sssss.....', '....sssssss....', '......s.s......'],
+      totenkopf: ['....wwwwwww....', '..wwwwwwwwwww..', '.wwwwwwwwwwwww.', '.wwwwwwwwwwwww.', '.ww...www...ww.', '.ww...www...ww.', '.ww...www...ww.', '.wwwwww.wwwwww.', '..wwww...wwww..', '...wwwwwwwww...', '....wwwwwww....', '....w.w.w.w....', '....w.w.w.w....', '....wwwwwww....', '.....wwwww.....'],
+      trauben: ['.........nn....', '........nn.....', '.gggg...n......', 'gggggggnn......', '..ggvvnvv......', '....vvvvvvvv...', '...vvvvvvvvvv..', '...vvwvvvwvvv..', '....vvvvvvvv...', '....vvvvvvvv...', '.....vvvvvv....', '.....vvwvvv....', '.....vvvvv.....', '......vvv......', '.......v.......'],
+    },
+    // Schriftzeichen aus verschiedenen Schriften; gespiegelt wären sie falsch (plain)
+    zeichen: {
+      paragraf: ['....bbbb....', '...bb..bb...', '...bb.......', '....bbb.....', '...bb.bb....', '..bb...bb...', '...bb...bb..', '....bb.bb...', '.....bbb....', '.......bb...', '...bb..bb...', '....bbbb....'],
+      klammeraffe: ['...gggggg...', '..gg....gg..', '.gg......gg.', 'gg..gggg..gg', 'g..gg.gg...g', 'g..g...g...g', 'g..g...g..gg', 'g..gg.ggg.g.', 'gg..ggg.ggg.', '.gg.........', '..gg....gg..', '...gggggg...'],
+      eszett: ['...ooooo....', '..ooooooo...', '.ooo...ooo..', '.oo.....oo..', '.oo....oo...', '.oo..ooo....', '.oo..oooo...', '.oo.....ooo.', '.oo......oo.', '.oo......oo.', '.oo.oo..ooo.', '.oo.oooooo..'],
+      omega: ['....bbbb....', '..bbbbbbbb..', '.bbb....bbb.', '.bb......bb.', 'bb........bb', 'bb........bb', 'bb........bb', '.bb......bb.', '.bbb....bbb.', '..bbb..bbb..', 'bbbbb..bbbbb', 'bbbbb..bbbbb'],
+      psi: ['bb...bb...bb', 'bb...bb...bb', 'bb...bb...bb', 'bb...bb...bb', 'bb...bb...bb', '.bb..bb..bb.', '.bbbbbbbbbb.', '...bbbbbb...', '.....bb.....', '.....bb.....', '.....bb.....', '...bbbbbb...'],
+      sigma: ['bbbbbbbbbbb.', 'bbbbbbbbbbb.', '.bbb.....bb.', '..bbb.......', '...bbb......', '....bbb.....', '....bbb.....', '...bbb......', '..bbb.......', '.bbb.....bb.', 'bbbbbbbbbbb.', 'bbbbbbbbbbb.'],
+      sche: ['rr...rr...rr', 'rrr..rr..rrr', '.rr..rr..rr.', '..rr.rr.rr..', '..rrrrrrrr..', '...rrrrrr...', '..rrrrrrrr..', '..rr.rr.rr..', '.rr..rr..rr.', '.rr..rr..rr.', 'rrr..rr..rrr', 'rr...rr...rr'],
+      schtscha: ['rr..rr..rr..', 'rr..rr..rr..', 'rr..rr..rr..', 'rr..rr..rr..', 'rr..rr..rr..', 'rr..rr..rr..', 'rr..rr..rr..', 'rr..rr..rr..', 'rr..rr..rr..', 'rrrrrrrrrrrr', 'rrrrrrrrrrrr', '..........rr'],
+      alef: ['nn.......nn.', 'nnn......nn.', '.nnn.....nn.', '..nnn....nn.', '..nnnn..nnn.', '.nn.nnnnnn..', 'nn...nnnn...', 'nn....nnn...', 'nn.....nnn..', 'nn......nnn.', 'nnn......nnn', 'nnn.......nn'],
+      zbaum: ['.....gg.....', '.....gg.....', '.....gg.....', 'gggggggggggg', '.....gg.....', '....gggg....', '...gggggg...', '..gg.gg.gg..', '.gg..gg..gg.', 'gg...gg...gg', '.....gg.....', '.....gg.....'],
+      zberg: ['.....nn.....', '.....nn.....', '.....nn.....', 'nn...nn...nn', 'nn...nn...nn', 'nn...nn...nn', 'nn...nn...nn', 'nn...nn...nn', 'nn...nn...nn', 'nn...nn...nn', 'nnnnnnnnnnnn', 'nnnnnnnnnnnn'],
+      zwasser: ['.....bb.....', '.....bb...b.', '.....bb..bb.', 'bbbb.bb.bb..', '...b.bbbb...', '..bb.bbb....', '..b..bbbb...', '.bb..bb.bb..', '.b...bb..bb.', 'bb...bb...bb', '.....bb.....', '...bbbb.....'],
+      zsonne: ['..oooooooo..', '..oo....oo..', '..oo....oo..', '..oo....oo..', '..oo....oo..', '..oooooooo..', '..oo....oo..', '..oo....oo..', '..oo....oo..', '..oo....oo..', '..oooooooo..', '..oo....oo..'],
+      zmond: ['..vvvvvvvv..', '..vv....vv..', '..vv....vv..', '..vvvvvvvv..', '..vv....vv..', '..vv....vv..', '..vvvvvvvv..', '..vv....vv..', '..v.....vv..', '.vv.....vv..', '.v......vv..', 'vv....vvvv..'],
+      zwagen: ['.....kk.....', 'kkkkkkkkkkkk', '.....kk.....', '.kkkkkkkkkk.', '.k...kk...k.', '.kkkkkkkkkk.', '.k...kk...k.', '.kkkkkkkkkk.', '.....kk.....', 'kkkkkkkkkkkk', '.....kk.....', '.....kk.....'],
+      ztor: ['nnnnn..nnnnn', 'n...n..n...n', 'nnnnn..nnnnn', 'n...n..n...n', 'nnnnn..nnnnn', 'n..........n', 'n..........n', 'n..........n', 'n..........n', 'n..........n', 'n..........n', 'n.........nn'],
+      zregen: ['bbbbbbbbbbbb', '.....bb.....', '.....bb.....', 'bbbbbbbbbbbb', 'b....bb....b', 'b.bb.bb.bb.b', 'b....bb....b', 'b.bb.bb.bb.b', 'b....bb....b', 'b....bb....b', 'b....bb....b', 'b....bb...bb'],
+      han: ['...rrr...rr.', '.........rr.', 'rrrrrrrr.rr.', '..rrrr...rr.', '.rr..rr..rrr', '.rr..rr..rrr', '..rrrr...rr.', '.........rr.', '.rr.........', '.rr.........', '.rrrrrrrrrr.', '.rrrrrrrrrr.'],
+      euro: ['....gggggg..', '...gggggggg.', '..ggg....gg.', '..gg........', 'gggggggg....', '..gg........', '..gg........', 'gggggggg....', '..gg........', '..ggg....gg.', '...gggggggg.', '....gggggg..'],
+      ain: ['...gggggg...', '..gggggggg..', '.ggg....gg..', '.gg.........', '.ggg........', '..gggggggg..', '.ggggggg....', 'ggg.........', 'gg..........', 'ggg......gg.', '.gggggggggg.', '..ggggggg...'],
     },
   };
   const size = S => LEVELS[S.level].n;
@@ -127,7 +180,7 @@ const BilderRegeln = (() => {
 
   const playing = S => S.status === 'neu' || S.status === 'laeuft';
   // Sind die ausgemalten Felder gespiegelt dieselben? Dann wäre es dasselbe Rätsel noch einmal, die Farben zählen dabei nicht
-  const even = (level, pic) => PICS[level][pic].every(r => { const f = r.replace(/[^.]/g, 'x'); return f === [...f].reverse().join(''); });
+  const even = (level, pic) => !!LEVELS[level].plain || PICS[level][pic].every(r => { const f = r.replace(/[^.]/g, 'x'); return f === [...f].reverse().join(''); });
   const key = (pic, flip) => pic + ':' + flip;
   // Bilder, von denen es zwei Fassungen gibt, und wie viele davon in beiden gelöst sind (done: Liste aus key)
   function twins(level, done) { const all = Object.keys(PICS[level]).filter(p => !even(level, p)); return { all, both: all.filter(p => done.includes(key(p, 0)) && done.includes(key(p, 1))) }; }
@@ -137,7 +190,7 @@ const BilderRegeln = (() => {
     const any = list => list[Math.floor(rand() * list.length)], all = Object.keys(PICS[level]), fresh = all.filter(p => !seen.includes(p));
     let pick = null;
     if (!fresh.length) { const open = twins(level, done).all.flatMap(p => [0, 1].filter(f => !done.includes(key(p, f))).map(f => [p, f])), other = open.filter(([p]) => p !== last); if (open.length) pick = any(other.length ? other : open); }
-    const [pic, flip] = pick || [any(fresh.length ? fresh : all.filter(p => p !== last)), rand() < .5 ? 1 : 0];
+    const [pic, flip] = pick || [any(fresh.length ? fresh : all.filter(p => p !== last)), !LEVELS[level].plain && rand() < .5 ? 1 : 0];
     return { v: 1, level, status: 'neu', t: 0, pic, flip, val: new Array(LEVELS[level].n ** 2).fill(0), undo: [] };
   }
   const clue = S => clues(S.level, S.pic, S.flip);

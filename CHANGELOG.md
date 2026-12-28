@@ -5,7 +5,7 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 
 ## Unveröffentlicht
 
-- **Neues Spiel „Bilderrätsel“:** Zahlen am Rand verraten, welche Felder du ausmalst, bis ein Bild erscheint. 60 Bilder in drei Größen, viele auch gespiegelt, alle ohne Raten lösbar, dazu ein Album, eine kurze Einführung und Erklärungen zu jeder Zahl.
+- **Neues Spiel „Bilderrätsel“:** Zahlen am Rand verraten, welche Felder du ausmalst, bis ein Bild erscheint. 90 Bilder in drei Größen, viele auch gespiegelt, und 20 Zeichen aus fremden Schriften, alle ohne Raten lösbar, dazu ein Album, eine kurze Einführung und Erklärungen zu jeder Zahl.
 - **Neues Spiel „Fünf Würfel“:** Pasch, Straße oder Fünfling, gegen den Computer in drei Stufen oder zu zweit, mit Einführung und Beispielen zu jedem Feld.
 - **Neues Spiel „Überholspur“:** Rennspiel im Stil der Neunziger. Der Wagen fährt von selbst, du lenkst, überholst und weichst aus. Turbo, knappes Überholen, Zwischenzeiten
   je Kilometer und eine Bestenliste je Stufe sorgen für Ehrgeiz.
