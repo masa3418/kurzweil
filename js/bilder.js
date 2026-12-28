@@ -14,6 +14,9 @@ const Bilder = (() => {
     schneemann: tt('Ein Schneemann', 'A snowman'), krone: tt('Eine Krone', 'A crown'), frosch: tt('Ein Frosch', 'A frog'), birne: tt('Eine Glühbirne', 'A light bulb'), auto: tt('Ein Auto', 'A car'), falter: tt('Ein Schmetterling', 'A butterfly'),
     segler: tt('Ein Segelschiff', 'A sailing ship'), leuchtturm: tt('Ein Leuchtturm', 'A lighthouse'), katze: tt('Eine Katze', 'A cat'), schnecke: tt('Eine Schnecke', 'A snail'), pinguin: tt('Ein Pinguin', 'A penguin'), lok: tt('Eine Dampflok', 'A steam engine'),
     ballon: tt('Ein Heißluftballon', 'A hot-air balloon'), hase: tt('Ein Hase', 'A rabbit'), muehle: tt('Eine Windmühle', 'A windmill'), schildkroete: tt('Eine Schildkröte', 'A turtle'), kanne: tt('Eine Teekanne', 'A teapot'), elefant: tt('Ein Elefant', 'An elephant'),
+    kerze: tt('Eine Kerze', 'A candle'), eis: tt('Ein Eis', 'An ice cream'), glocke: tt('Eine Glocke', 'A bell'), krabbe: tt('Eine Krabbe', 'A crab'), stern: tt('Ein Stern', 'A star'), drachen: tt('Ein Drachen', 'A kite'), noten: tt('Zwei Noten', 'Two notes'), ufo: tt('Ein Ufo', 'A UFO'),
+    wal: tt('Ein Wal', 'A whale'), wecker: tt('Ein Wecker', 'An alarm clock'), tulpe: tt('Eine Tulpe', 'A tulip'), gitarre: tt('Eine Gitarre', 'A guitar'), toertchen: tt('Ein Törtchen', 'A cupcake'), roboter: tt('Ein Roboter', 'A robot'), palme: tt('Eine Palme', 'A palm tree'), igel: tt('Ein Igel', 'A hedgehog'),
+    burg: tt('Eine Burg', 'A castle'), teddy: tt('Ein Teddybär', 'A teddy bear'), traktor: tt('Ein Traktor', 'A tractor'), giraffe: tt('Eine Giraffe', 'A giraffe'), kamel: tt('Ein Kamel', 'A camel'), dino: tt('Ein Dinosaurier', 'A dinosaur'), schwein: tt('Ein Schwein', 'A pig'), feuerwehr: tt('Ein Feuerwehrauto', 'A fire engine'),
   };
   let S, api, box, grid, side, corner, cells = [], heads = [], all = [], clue = [], n = 8, cross = false, stroke = null, tip = null, focusAt = 0, typing = false, lesson = null;
   const over = () => S.status === 'gewonnen';
@@ -162,8 +165,16 @@ const Bilder = (() => {
     if (!R.paint(S, list, v)) return render();
     if (fresh) api.started();
     render();
-    if (over()) { collect(); shelf(); reveal(); return api.won(NAMES[S.pic]); }
+    if (over()) return finish();
     api.sound(v === 1 ? 'pinsel' : 'notiz'); api.save();
+  }
+  // Fertig: Bild ins Album; ist die letzte Lücke gefüllt, wird gefeiert
+  const count = level => [album(level).length, Object.keys(R.PICS[level]).length], full = level => { const [a, b] = count(level); return a === b; };
+  function finish() {
+    const was = full(S.level); collect(); shelf(); reveal();
+    const [a, b] = count(S.level), fresh = !was && full(S.level) && !api.show, all = Object.keys(R.PICS).every(full), total = Object.keys(R.PICS).reduce((n, l) => n + count(l)[1], 0);
+    if (fresh) api.party();
+    api.won(api.show ? NAMES[S.pic] : `${NAMES[S.pic]} · ` + (fresh ? all ? tt(`Unglaublich: Du hast alle ${total} Bilder gefunden!`, `Incredible: you have found all ${total} pictures!`) : tt(`Album voll, alle ${b} Bilder gefunden!`, `Album complete, all ${b} pictures found!`) : tt(`Album ${a} von ${b}`, `Album ${a} of ${b}`)));
   }
   // Das fertige Bild bekommt seine Farben, von oben nach unten
   function reveal() { R.colors(S.level, S.pic, S.flip).forEach((c, i) => { cells[i].style.transitionDelay = Math.floor(i / n) * (420 / n) + 'ms'; cells[i].style.background = c ? INK[c] : 'var(--canvas)'; }); }
@@ -211,7 +222,7 @@ const Bilder = (() => {
   function shelf() {
     if (api.show) { side.hidden = true; return; }
     const list = album(S.level), pics = Object.keys(R.PICS[S.level]);
-    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf">${pics.map(p => (list.includes(p) ? `<span title="${NAMES[p]}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div><button class="again">${tt('Einführung ansehen', 'Show the introduction')}</button>`;
+    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf${list.length === pics.length ? ' gold' : ''}">${pics.map(p => (list.includes(p) ? `<span title="${NAMES[p]}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div><button class="again">${tt('Einführung ansehen', 'Show the introduction')}</button>`;
     side.querySelector('.again').onclick = () => { api.save(); teach(box.parentElement); };
   }
 
@@ -281,7 +292,9 @@ const Bilder = (() => {
       return `<svg viewBox="0 0 312 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${o}</svg>`;
     },
     picbg: 'var(--paper)',
-    create: level => R.create(level, Math.random, album(level)),
+    // Volles Album: Dann kommt alles wieder, nur nicht zweimal dasselbe Bild hintereinander
+    create: level => R.create(level, Math.random, full(level) ? [S && S.pic] : album(level)),
+    climb: S => full(S.level),
     sanitize: R.sanitize, forSave: R.forSave, start, resize, key,
     stop() { lesson = null; clearTimeout(tipTimer); }, idle: () => !!lesson,
   };

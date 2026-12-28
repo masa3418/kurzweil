@@ -16,7 +16,7 @@ const Rennen = (() => {
     { sky: ['#8fb4d6', '#f4e3e2'], land: ['#f3f6f9', '#e8eef3'], road: ['#7d8590', '#78808a'], edge: ['#d63a30', '#f8f8f8'], line: '#f8f8f8', far: '#a9bfd2', side: ['tanne', 'tanne', 'tanne', 'fels'] },
   ];
   const PAINT = ['#2f74d0', '#f0b429', '#2f9e6b', '#8a4fc0', '#e8e8ec', '#ef7d2d'];
-  let S, api, box, cv, g, note, W = 0, H = 0, f = 0, camH = 3, hz = 0, run = false, frame = 0, last = 0, sum = 0, start0 = 0, want = 0, turn = 0, held = [], pops = [], bump = 0;
+  let S, api, box, cv, g, note, W = 0, H = 0, f = 0, camH = 3, hz = 0, run = false, frame = 0, last = 0, sum = 0, start0 = 0, want = 0, turn = 0, held = [], pops = [], bump = 0, board = null, place = 0, flash = null;
   const over = () => S.status !== 'neu' && S.status !== 'laeuft';
   const scene = z => SCENES[Math.floor(Math.max(0, z) / R.SCENE) % R.SCENES];
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -32,12 +32,12 @@ const Rennen = (() => {
     stop();
     S = state; api = a; W = 0; want = turn = 0; held = []; pops = []; bump = 0; start0 = 0;
     box = document.createElement('div'); box.className = 'rn';
-    box.innerHTML = `<canvas role="img" aria-label="${tt('Rennstrecke von hinten gesehen', 'Race track seen from behind the car')}"></canvas><div class="note"></div>`;
-    [cv, note] = box.children; g = cv.getContext('2d');
+    box.innerHTML = `<canvas role="img" aria-label="${tt('Rennstrecke von hinten gesehen', 'Race track seen from behind the car')}"></canvas><div class="note"></div><div class="best" hidden></div>`;
+    [cv, note] = box.children; place = 0; flash = null; board = api.show ? R.tidy(null) : load(); g = cv.getContext('2d');
     stage.replaceChildren(box);
     // Finger oder Maus: linke Hälfte lenkt nach links, rechte nach rechts, solange man drückt
     const sideOf = e => { const r = stage.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? -1 : 1; };
-    stage.onpointerdown = e => { if (e.button || api.show) return; held = held.filter(h => h.id !== e.pointerId); held.push({ id: e.pointerId, dir: sideOf(e) }); drive(held[held.length - 1].dir); go(); };
+    stage.onpointerdown = e => { if (e.button || api.show || e.target.closest('.best')) return; held = held.filter(h => h.id !== e.pointerId); held.push({ id: e.pointerId, dir: sideOf(e) }); drive(held[held.length - 1].dir); go(); };
     stage.onpointermove = e => { const h = held.find(q => q.id === e.pointerId); if (h && h.dir !== sideOf(e)) { h.dir = sideOf(e); drive(held[held.length - 1].dir); } };
     stage.onpointerup = stage.onpointercancel = e => { const n = held.length; held = held.filter(h => h.id !== e.pointerId); if (n !== held.length) drive(held.length ? held[held.length - 1].dir : 0); };
     addEventListener('keyup', release);
@@ -50,9 +50,23 @@ const Rennen = (() => {
   }
   const drive = d => { want = d; };
 
+  // ---------------------------------------------------------------- Bestenliste (Store „rennen-bestenliste“, je Stufe): zehn beste Fahrten, schnellste Zeiten
+  const clock = (t, tenth = true) => { const v = Math.floor(t * 10 + 1e-6) / 10, m = Math.floor(v / 60), s = Math.floor(v % 60); return `${m}:${String(s).padStart(2, '0')}` + (tenth ? tt(',', '.') + Math.round((v * 10) % 10) : ''); };
+  const load = () => { const all = Store.get('rennen-bestenliste'); return R.tidy(all && typeof all === 'object' ? all[S.level] : null); };
+  function keep() { if (api.show) return; const all = Store.get('rennen-bestenliste'); Store.set('rennen-bestenliste', { ...(all && typeof all === 'object' && !Array.isArray(all) ? all : {}), [S.level]: board }); }
+  function list(open) {
+    const el = box.querySelector('.best'); el.hidden = !open; if (!open) return;
+    const day = at => new Date(at).toLocaleDateString(LANG, { day: 'numeric', month: 'numeric', year: '2-digit' }), far = m => (m / 1000).toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    el.innerHTML = `<div class="bh"><h3>${tt('Bestenliste', 'Leaderboard')}</h3><button aria-label="${tt('Schließen', 'Close')}"><svg class="ic"><use href="#i-x"/></svg></button></div>
+      ${board.runs.length ? `<table><tr><th></th><th>${tt('Punkte', 'Points')}</th><th>km</th><th>${tt('Zeit', 'Time')}</th><th>${tt('Tag', 'Day')}</th></tr>${board.runs.map((q, k) => `<tr class="${k + 1 === place ? 'now' : ''}"><td>${k + 1}.</td><td><b>${q.points}</b></td><td>${far(q.pos)}</td><td>${clock(q.time, false)}</td><td>${day(q.at)}</td></tr>`).join('')}</table>` : `<p>${tt('Noch keine Fahrt auf dieser Stufe.', 'No run on this level yet.')}</p>`}
+      <h4>${tt('Schnellste Zeiten', 'Fastest times')}</h4><div class="marks">${R.MARKS.map(m => `<span><small>${m} km</small><b>${board.fast[m - 1] ? clock(board.fast[m - 1]) : '–'}</b></span>`).join('')}</div>`;
+    el.querySelector('button').onclick = () => list(false);
+  }
+
   // ---------------------------------------------------------------- Ablauf: drei Ampellichter, dann los (nach einer Pause nur eines)
   function go() {
     if (run || over()) return;
+    list(false);
     if (S.status === 'neu') { S.status = 'laeuft'; api.started(); }
     run = true; last = performance.now(); sum = 0; start0 = last + (S.pos ? 1 : LIGHTS) * BLINK; lamp = -1;
     info(); frame = requestAnimationFrame(loop);
@@ -78,7 +92,7 @@ const Rennen = (() => {
       turn += Math.max(-STEP * 9, Math.min(STEP * 9, want - turn));
       R.step(S, turn, STEP).forEach(happen);
     }
-    bump = Math.max(0, bump - dt); pops = pops.filter(p => (p.t += dt) < 1);
+    bump = Math.max(0, bump - dt); if (flash && (flash.t += dt) > 3.2) flash = null; pops = pops.filter(p => (p.t += dt) < 1);
     if (Math.abs(S.x) > 1.06 && !off && run) api.sound('wackelt');      // auf den Grünstreifen geraten
     off = Math.abs(S.x) > 1.06;
     if (run) { api.motor(S.speed / 90); draw(); info(true); frame = requestAnimationFrame(loop); }
@@ -88,10 +102,15 @@ const Rennen = (() => {
     else if (what === 'oel') { api.sound('quietsch'); bump = .2; }
     else if (what === 'vorbei') { api.sound('vorbei'); pops.push({ t: 0, text: '+' + R.PASS }); }
     else if (what === 'werkzeug') { api.sound('ratsche'); pops.push({ t: 0, text: tt('Repariert!', 'Repaired!') }); }
-    else if (what === 'szene') { api.save(); }
+    else if (what === 'knapp') { api.sound('vorbei'); api.sound('notiz'); pops.push({ t: 0, text: tt(`Knapp! +${R.PASS + R.CLOSE}`, `Close! +${R.PASS + R.CLOSE}`), gold: true }); }
+    else if (what === 'turbo') { api.sound('turbo'); pops.push({ t: 0, text: 'Turbo!', gold: true }); }
+    // Jeder Kilometer hat seine Zwischenzeit; verglichen wird mit der schnellsten, die man hier je gefahren ist
+    else if (what === 'km') { const d = R.split(board, S); flash = { t: 0, km: S.splits.length, time: S.time, d }; keep(); api.sound(d !== null && d < 0 ? 'fund' : 'ampel'); api.save(); }
     if (what !== 'ende') return;
-    run = false; api.motor(null); draw(); info();
-    api.finished(tt('Der Wagen ist hin.', 'The car is wrecked.'), tt(`${S.points} Punkte · ${km()} km · ${S.passed} überholt`, `${S.points} points · ${km()} km · ${S.passed} overtaken`));
+    run = false; api.motor(null);
+    if (!api.show) { place = R.enter(board, S, Date.now()); keep(); }
+    draw(); info(); if (!api.show) list(true);
+    api.finished(tt('Der Wagen ist hin.', 'The car is wrecked.'), (place ? tt(`Platz ${place} deiner Bestenliste · `, `Number ${place} on your leaderboard · `) : '') + tt(`${S.points} Punkte · ${km()} km · ${S.passed} überholt`, `${S.points} points · ${km()} km · ${S.passed} overtaken`));
   }
   const km = () => (S.pos / 1000).toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   let shown = '';
@@ -100,7 +119,7 @@ const Rennen = (() => {
     note.hidden = run || over();
     note.textContent = S.status === 'neu' ? tt('Links oder rechts drücken, um loszufahren', 'Press left or right to start') : tt('Pause – links oder rechts drücken', 'Paused – press left or right');
     api.facts([[S.points, tt('Punkte', 'Points')], [Math.max(api.top(), S.points), tt('Rekord', 'Best')]]);
-    api.tools([{ id: 'pause', icon: run ? 'i-pause' : 'i-play', label: run ? 'Pause' : S.status === 'neu' ? tt('Los', 'Go') : tt('Weiter', 'Resume'), off: over(), run: () => (run ? pause() : go()) }]);
+    api.tools([{ id: 'liste', icon: 'i-cup', label: tt('Bestenliste', 'Leaderboard'), run: () => { pause(); list(box.querySelector('.best').hidden); } }, { id: 'pause', icon: run ? 'i-pause' : 'i-play', label: run ? 'Pause' : S.status === 'neu' ? tt('Los', 'Go') : tt('Weiter', 'Resume'), off: over(), run: () => (run ? pause() : go()) }]);
   }
 
   // ---------------------------------------------------------------- Zeichnen
@@ -138,8 +157,8 @@ const Rennen = (() => {
         const quad = (u, v, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(a.x + a.w * u, a.y + .6); g.lineTo(a.x + a.w * v, a.y + .6); g.lineTo(b.x + b.w * v, b.y - 1); g.lineTo(b.x + b.w * u, b.y - 1); g.fill(); };
         quad(-1, 1, c(q.road[alt])); quad(-1.13, -.99, c(q.edge[n & 1])); quad(.99, 1.13, c(q.edge[n & 1]));
         if (a.d < 230 && n % 4 < 2) for (const u of [-.34, .34]) quad(u - .014, u + .014, c(q.line));
-        const gate = Math.floor(a.z / R.SCENE) !== Math.floor((a.z + PIECE) / R.SCENE);
-        if ((n === 8 || gate) && a.d < 260) banner(a, n === 8 ? 'START' : tt(`${Math.round((a.z + PIECE) / 100) / 10} km`.replace('.', ','), `${Math.round((a.z + PIECE) / 100) / 10} km`));
+        const gate = a.z > R.KM / 2 && Math.floor(a.z / R.KM) !== Math.floor((a.z + PIECE) / R.KM);
+        if ((n === 8 || gate) && a.d < 260) banner(a, n === 8 ? 'START' : `${Math.round((a.z + PIECE) / R.KM)} km`);
       }
       if (n % 2 === 0 && a.d > 3) roadside(a, q, n, fog);
       for (const o of (byPiece.get(k) || []).sort((u, v) => v.z - u.z)) {
@@ -199,6 +218,11 @@ const Rennen = (() => {
   }
   function thing(o, x, y, s, q) {
     if (o.kind === 'wagen') return racer(x, y, s * 1.12, PAINT[Math.floor(Math.abs(o.x * 100 + o.speed * 10)) % PAINT.length], 0, q.night);
+    if (o.kind === 'fels') return prop('fels', x, y, s * .62, 1, q === SCENES[1] || q === SCENES[0] ? SCENES[2] : q);
+    if (o.kind === 'turbo') {      // Pfeile auf der Straße, die nach vorn zeigen
+      const w = 1.02 * s; g.fillStyle = 'rgba(20,90,220,.85)'; poly(x - w, y, x - w * .8, y - 1.05 * s * .5, x + w * .8, y - 1.05 * s * .5, x + w, y);
+      g.fillStyle = '#ffe14d'; for (const k of [0, 1]) { const b = y - (.06 + k * .22) * s; poly(x - .6 * s, b, x, b - .2 * s, x + .6 * s, b, x + .6 * s, b - .06 * s, x, b - .26 * s, x - .6 * s, b - .06 * s); } return;
+    }
     if (o.kind === 'laster') {
       const w = 3.1 * s, h = 3.3 * s; g.fillStyle = 'rgba(0,0,0,.28)'; disc(x, y, w * .58, .16);
       g.fillStyle = '#1c1f26'; box2(x - w * .46, y - .8 * s, w * .24, .8 * s, .1 * s); box2(x + w * .22, y - .8 * s, w * .24, .8 * s, .1 * s);
@@ -229,9 +253,10 @@ const Rennen = (() => {
     if (S.safe && !over() && !S.spin && Math.floor(S.safe * 9) % 2) return;      // kurz unverwundbar: blinkt
     if (sc.night) { const l = g.createLinearGradient(0, y - 2 * s, 0, y - .4 * s * 12); l.addColorStop(0, 'rgba(255,240,180,.26)'); l.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = l; poly(x - .8 * s, y - .8 * s, x - 2.6 * s, hz + 12, x + 2.6 * s, hz + 12, x + .8 * s, y - .8 * s); }
     const wob = calm.matches ? 0 : S.spin > 0 ? Math.sin(S.spin * 16) * .32 : turn * .045 + (off ? Math.sin(S.pos) * .03 : 0);
+    if (S.boost > 0 && !calm.matches) for (const k of [-.3, .3]) { const l = (.7 + .5 * Math.abs(Math.sin(S.pos * .9 + k))) * s; g.fillStyle = 'rgba(255,150,40,.75)'; poly(x + (k - .13) * s, y - .3 * s, x + (k + .13) * s, y - .3 * s, x + k * s, y - .3 * s + l * .7); g.fillStyle = '#fff3b0'; poly(x + (k - .06) * s, y - .3 * s, x + (k + .06) * s, y - .3 * s, x + k * s, y - .3 * s + l * .35); }
     racer(x, y + (off && !calm.matches ? Math.sin(S.pos * 1.3) * 2 : 0), s, '#d8241f', wob, sc.night);
     if (S.spin > 0 || off) { g.fillStyle = off && !S.spin ? 'rgba(150,120,70,.45)' : 'rgba(235,238,242,.55)'; for (let i = 0; i < 5; i++) disc(x + (chance(Math.floor(S.pos / 3) + i, 31) - .5) * 2.8 * s, y - chance(Math.floor(S.pos / 3) + i, 32) * .7 * s, (.18 + chance(i, 33) * .25) * s); }
-    pops.forEach(p => { g.globalAlpha = 1 - p.t; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4; g.lineJoin = 'round'; g.font = `800 ${Math.round(H * .042)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.strokeText(p.text, x, y - 1.6 * s - p.t * 30); g.fillText(p.text, x, y - 1.6 * s - p.t * 30); g.globalAlpha = 1; });
+    pops.forEach(p => { g.globalAlpha = 1 - p.t; g.fillStyle = p.gold ? '#ffe14d' : '#fff'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4; g.lineJoin = 'round'; g.font = `800 ${Math.round(H * .042)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.strokeText(p.text, x, y - 1.6 * s - p.t * 30); g.fillText(p.text, x, y - 1.6 * s - p.t * 30); g.globalAlpha = 1; });
   }
   // Oben links die übrigen Leben als kleine Wagen, rechts das Tempo; vor dem Start die Ampel
   function hud() {
@@ -239,6 +264,11 @@ const Rennen = (() => {
     for (let i = 0; i < R.LIVES; i++) { g.globalAlpha = i < S.lives ? 1 : .28; racer(u * 1.5 + i * u * 2.5, u * 2.1, u, i < S.lives ? '#d8241f' : '#555b66', 0, false); } g.globalAlpha = 1;
     g.font = `800 ${u * 1.35}px system-ui, sans-serif`; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.5)'; g.fillStyle = '#fff';
     const text = `${Math.round(S.speed * 3.6)} km/h`; g.strokeText(text, W - u * .7, u * 1.9); g.fillText(text, W - u * .7, u * 1.9);
+    // Uhr und Kilometer in der Mitte; nach jedem Kilometer groß die Zwischenzeit mit dem Unterschied zur Bestzeit
+    const write = (t, x, y, size, col = '#fff', al = 'center') => { g.font = `800 ${size}px system-ui, sans-serif`; g.textAlign = al; g.lineWidth = Math.max(3, size * .2); g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+    write(clock(S.time), W / 2, u * 1.9, u * 1.35); write(`${(S.pos / 1000).toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`, W - u * .7, u * 3.4, u * .95, '#fff', 'right');
+    if (S.boost > 0) { const w = u * 5; g.fillStyle = 'rgba(0,0,0,.45)'; box2(W / 2 - w / 2, u * 2.5, w, u * .5, u * .25); g.fillStyle = '#ffe14d'; box2(W / 2 - w / 2, u * 2.5, Math.max(u * .5, w * Math.min(1, S.boost / 3)), u * .5, u * .25); }
+    if (flash) { g.globalAlpha = Math.min(1, (3.2 - flash.t) * 2, flash.t * 6); const y = H * .2, z = Math.min(34, W * .075); write(`${flash.km} km  ·  ${clock(flash.time)}`, W / 2, y, z); if (flash.d !== null) write(`${flash.d < 0 ? '–' : '+'}${Math.abs(flash.d).toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s` + (flash.d < 0 ? tt('  Bestzeit!', '  Best time!') : ''), W / 2, y + z * 1.05, z * .72, flash.d < 0 ? '#7dff9a' : '#ffb3a8'); else write(tt('Erste Zeit auf dieser Strecke', 'First time at this distance'), W / 2, y + z, z * .55); g.globalAlpha = 1; }
     if (!start0) return;
     const all = S.pos ? 1 : LIGHTS, on = all - Math.max(0, lamp), r = Math.min(26, W * .05), x0 = W / 2 - (all - 1) * r * 1.4, y = H * .24;
     g.fillStyle = 'rgba(18,20,26,.88)'; box2(x0 - r * 1.6, y - r * 1.5, (all - 1) * r * 2.8 + r * 3.2, r * 3, r * .6);
@@ -264,9 +294,11 @@ const Rennen = (() => {
     stats: ['played', 'top'],
     help: tt(`
       <p>Der Wagen fährt von selbst und wird immer schneller. Du musst nur <b>lenken</b>: an anderen Wagen vorbei und um alles herum, was auf der Straße liegt.</p>
-      <ul><li>Je 100 Meter gibt es einen Punkt, für jedes Überholen ${R.PASS}.</li>
+      <ul><li>Je 100 Meter gibt es einen Punkt, für jedes Überholen ${R.PASS}. Fährst du <b>ganz knapp</b> vorbei, gibt es ${R.PASS + R.CLOSE} und einen kurzen Schub.</li>
+      <li>Die blauen Felder mit gelben Pfeilen geben <b>Turbo</b>. Sie liegen gern da, wo es eng ist.</li>
+      <li>Nach jedem Kilometer siehst du deine <b>Zwischenzeit</b> und den Abstand zu deiner Bestzeit. Die <b>Bestenliste</b> (Pokal) merkt sich je Stufe deine zehn besten Fahrten, nur in diesem Browser.</li>
       <li>Nach <b>${R.LIVES} Zusammenstößen</b> ist das Rennen vorbei. Direkt nach einem Treffer blinkt der Wagen und ist kurz geschützt.</li>
-      <li><b>Kurven</b> tragen dich nach außen: Lenk dagegen. Neben der Straße wirst du langsam.</li>
+      <li><b>Kurven</b> tragen dich nach außen: Lenk dagegen. Neben der Straße wirst du langsam, und dort liegen Felsen.</li>
       <li><b>Öl</b> kostet kein Leben, aber der Wagen dreht sich.</li>
       <li>Das gelbe <b>Werkzeug</b> repariert einen Schaden. Ist nichts kaputt, bringt es Punkte.</li>
       <li>Irgendwo ist immer eine Lücke. Schau weit voraus!</li></ul>
@@ -275,9 +307,11 @@ const Rennen = (() => {
       <li><b>Tastatur:</b> Pfeiltasten oder <kbd>A</kbd> <kbd>D</kbd>, <kbd>Leertaste</kbd> macht Pause</li></ul>
       <p>Wechselst du das Fenster, macht das Spiel von selbst Pause.</p>`, `
       <p>The car drives on its own and keeps getting faster. All you do is <b>steer</b>: past other cars and around everything lying on the road.</p>
-      <ul><li>You score one point per 100 metres and ${R.PASS} for every car you overtake.</li>
+      <ul><li>You score one point per 100 metres and ${R.PASS} for every car you overtake. Pass <b>really close</b> and you get ${R.PASS + R.CLOSE} and a short push.</li>
+      <li>Blue fields with yellow arrows give you <b>turbo</b>. They like to lie where it is tight.</li>
+      <li>After every kilometre you see your <b>split time</b> and the gap to your best. The <b>leaderboard</b> (cup) keeps your ten best runs per level, only in this browser.</li>
       <li>After <b>${R.LIVES} crashes</b> the race is over. Right after a hit the car flashes and is safe for a moment.</li>
-      <li><b>Bends</b> carry you outwards, so steer against them. Off the road you slow down.</li>
+      <li><b>Bends</b> carry you outwards, so steer against them. Off the road you slow down, and there are rocks.</li>
       <li><b>Oil</b> doesn't cost a life, but it makes the car spin.</li>
       <li>The yellow <b>tool</b> repairs one crash. If nothing is broken, it scores points.</li>
       <li>There is always a gap somewhere. Look far ahead!</li></ul>

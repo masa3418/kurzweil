@@ -24,6 +24,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   `Schatz`, `Kreuzwort`, `Gitter`, `Licht`, `Bilder`, `Wuerfel`, `Rennen`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
 - **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
   Ändert sich der Aufbau unverträglich: `v` erhöhen, `sanitize` verwirft dann alte Partien.
+- **Sieg:** Melodie und Ergebnisfenster kommen vom Rahmen; `api.party()` lässt Konfetti fallen (bisher nur beim vollen Bilderalbum). Bei Spielen mit Gegner bleibt der Ausgang der Titel, ein Rekord steht daneben.
 - **Statistik:** „gespielt“ zählt beim ersten Zug (`api.started()`), nicht beim Öffnen. Welche Spalten ein Spiel hat, steht in seinem
   Feld `stats`; bei Punktespielen hält der Rahmen die Punkte auch fest, wenn eine Partie aufgegeben wird (`settle`).
 - **Texte** werden beim Laden festgelegt; ein Sprachwechsel lädt die Seite neu.
@@ -42,8 +43,11 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Die Regel erklärt sich nicht von selbst (Rückmeldung des Nutzers): Beim ersten Öffnen kommt die Einführung (`LESSON`, `teach`), Zahlen werden rot, wenn ihre Linie nicht mehr aufgehen kann (`possible`).
 - **Fünf Würfel:** Der Computer entscheidet nur (`plan`), gewürfelt wird für alle mit `roll` – so lassen. „Schwer“ rechnet die Züge durch und verschenkt keine Felder unter `PAR`; die
   Stufen sollen im Schnitt etwa 180, 212 und 235 Punkte schaffen (Test). Geschützte Namen bekannter Würfelspiele nicht verwenden.
+  Einführung (`LESSON`, feste Würfe auf einem eigenen Blatt) und Erklärung je Feld (`MORE`): Der Nutzer fand es für Anfänger zu komplex.
 - **Überholspur:** Die Regeln rechnen in festen Schritten, Zufall kommt nur aus `seed` (Strecke) und `S.rng` (Hindernisse). Es muss immer ein Durchkommen geben: `busy` in `fill` verhindert, dass man
-  einen Wagen genau dort einholt, wo schon etwas steht. Wer vorausschaut, kommt mehrere Kilometer weit, wer nicht lenkt, etwa einen (Test). Landschaften stehen in `SCENES`, eigene Farben.
+  einen Wagen genau dort einholt, wo schon etwas steht. Wer vorausschaut, kommt mehrere Kilometer weit, wer nicht lenkt, etwa einen (Test).
+  Stur am Rand oder auf der Wiese zu bleiben darf sich nie lohnen (Wunsch des Nutzers, Test): Dort liegen Felsen (`verge`). Zeit gewinnt nur, wer etwas wagt (`turbo`, `knapp`). Bestenliste und schnellste
+  Kilometerzeiten je Stufe unter `kurzweil-rennen-bestenliste` (`tidy`, `split`, `enter`). Motor, Reifen und Zusammenstöße gefallen dem Nutzer sehr – so lassen. Landschaften stehen in `SCENES`, eigene Farben.
 - **Motor** im Rennspiel: `Sfx.motor(v)` spielt die Aufnahme `motor` als leise Schleife, die Tonhöhe folgt dem Tempo; `null` hält ihn an (Pause, Ende, Fensterwechsel). Neue Aufnahme → `MOTOR.loop` anpassen.
 - **Schatzgräber:** Zufall kommt nur aus dem Erzeugen und aus `S.rng` (Tage `DAWN`, Kisten `CRATE`, Erdstöße, Fundstücke); `S.still` schaltet ihn für Musterlösung und
   Tests ab. Nach jedem Zug bewegt `tick` die Welt (Lunte, Geröll, Wasser, Lava, Erdstoß). Die kleine Welt ist die einfache Fassung ohne Gefahren, Rucksack und

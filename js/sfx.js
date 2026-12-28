@@ -65,6 +65,7 @@ const Sfx = (() => {
     rums:     [.55, 'crash-a', 'crash-b'],
     quietsch: [.26, 'quietsch'],
     vorbei:   [.24, 'vorbei-a', 'vorbei-b'],
+    turbo:    [.5, 'vorbei-b'],
     ratsche:  [.6, 'ratsche'],
     gewonnen: [.55, 'sieg'],
     verloren: [.5, 'verloren'],

@@ -153,7 +153,7 @@ const Kino = (() => {
 
   // ---------------------------------------------------------------- Was die Spiele statt des Rahmens bekommen: speichert und zählt nichts
   const api = {
-    show: true, scale: 1, started() {}, save() {}, goal() { say('ziel', 1); }, top: () => 0, restart() {}, sound() {}, motor() {},
+    show: true, scale: 1, started() {}, save() {}, goal() { say('ziel', 1); }, top: () => 0, restart() {}, party() {}, sound() {}, motor() {},
     toast(text) { if (performance.now() > sayUntil) caption(text); },
     facts(list) { facts = list.filter(([, n]) => n !== tt('Rekord', 'Best')); showFacts(); }, tools(list) { tools = list; },
     won: text => end('gewonnen', text), lost: text => end('verloren', text), finished: (title, text, good) => end(good ? 'gewonnen' : 'verloren', text),

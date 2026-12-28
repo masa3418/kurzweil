@@ -15,10 +15,10 @@
 //   stats                Spalten der Statistik: 'played', 'won', 'best' (Zeit), 'top' (Punkte in S.points), 'goal' (Ziel erreicht)
 //   uncounted            Stufen ohne Statistik
 //   halt(), idle()       anhalten (Fenster gewechselt, Dialog offen) / steht das Spiel gerade? Dann steht auch die Uhr
-//   climb                nach einem Sieg die nächste Stufe anbieten;  score(S) Punkte, die eine aufgegebene Partie zählt;  depth(S) erreichte Schicht
+//   climb                nach einem Sieg die nächste Stufe anbieten (oder Funktion der Partie, die das entscheidet);  score(S) Punkte, die eine aufgegebene Partie zählt;  depth(S) erreichte Schicht
 //   recolor()            Farben haben gewechselt (nur nötig, wenn das Spiel sie selbst ausliest)
 // und kommt unten in GAMES. Von api bekommt das Spiel: started() beim ersten Zug, save() nach jedem weiteren, won(text),
-// lost(text), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, top() Rekord, restart(S), toast(text), sound(name), motor(Tempo oder null), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
+// lost(text), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, party() Konfetti, top() Rekord, restart(S), toast(text), sound(name), motor(Tempo oder null), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
 // ---------------------------------------------------------------------------
 const GAMES = [Minen, Solitaer, Sudoku, Bilder, Doppelt, Schiffe, Wuerfel, Schlange, Rennen, Farbcode, Paare, Schatz, Kreuzwort, Gitter, Licht];
 const $ = id => document.getElementById(id);
@@ -83,11 +83,14 @@ const api = {
   finished(title, text, good = false) {
     const record = settle();
     if (good && counts() && statsOf(game).includes('won')) Stats.count(game.id, S.level, 'won');
-    save(); api.sound(record || good ? 'gewonnen' : 'verloren');
-    showResult(record || good, record ? tt('Neuer Rekord!', 'New record!') : title, [text, fmtTime(S.t)].filter(Boolean).join(' · '));
+    // Geht es ums Gewinnen, bleibt stehen, wie es ausging; der Rekord steht dann daneben
+    const solo = !statsOf(game).includes('won'), cheer = good || (record && solo);
+    save(); api.sound(cheer ? 'gewonnen' : 'verloren');
+    showResult(cheer, record && solo ? tt('Neuer Rekord!', 'New record!') : title, [record && !solo ? tt('Neuer Rekord!', 'New record!') : '', text, fmtTime(S.t)].filter(Boolean).join(' · '));
   },
   // quiet: Das Spiel hat schon einen eigenen Schlussklang (Explosion)
   lost(text, quiet = false) { save(); if (!quiet) api.sound('verloren'); showResult(false, text, fmtTime(S.t)); },
+  party,
   restart(next) { confirmLeave(() => begin(game, next), tt('Diese Partie von vorn beginnen?', 'Start this game over?'), tt('Von vorn', 'Start over')); },
   toast,
   sound: name => Sfx.play(name),
@@ -193,7 +196,7 @@ function confirmLeave(yes, text = tt('Laufende Partie aufgeben und neu beginnen?
 function showResult(won, title, text) {
   $('toast').hidden = true;
   // Geschafft und es gibt eine schwerere Stufe? Dann gleich dorthin weiter
-  const el = $('result'), up = game.climb && S.status === 'gewonnen' && game.levels[game.levels.findIndex(([l]) => l === S.level) + 1];
+  const el = $('result'), climb = typeof game.climb === 'function' ? game.climb(S) : game.climb, up = climb && S.status === 'gewonnen' && game.levels[game.levels.findIndex(([l]) => l === S.level) + 1];
   el.className = won ? '' : 'lost';
   el.innerHTML = `<div><strong>${esc(title)}</strong><span class="rt">${esc(text)}</span></div>
     <div class="rb">${up ? `<button class="primary" id="rUp">${tt(`Weiter: ${esc(up[1])}`, `Next: ${esc(up[1])}`)}</button>` : ''}<button class="${up ? '' : 'primary'}" id="rNew">${up ? tt('Noch einmal', 'Play again') : tt('Neue Partie', 'New game')}</button><button id="rHome">${tt('Übersicht', 'Overview')}</button></div>`;
@@ -204,6 +207,13 @@ function showResult(won, title, text) {
   $('rNew').onclick = () => newGame(S.level);
   if (up) $('rUp').onclick = () => newGame(up[0]);
   $('rHome').onclick = () => { location.hash = ''; };
+}
+// Konfetti für besondere Augenblicke, in den Farben der Spiele
+function party() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const el = document.createElement('div'); el.className = 'party'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = Array.from({ length: 70 }, (_, k) => `<i style="left:${(Math.random() * 100).toFixed(1)}%;background:var(--${GAMES[k % GAMES.length].id});animation-delay:${(Math.random() * 1.1).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 1.8).toFixed(2)}s;--x:${Math.round(Math.random() * 160 - 80)}px;--r:${Math.round(360 + Math.random() * 720)}deg"></i>`).join('');
+  document.body.append(el); setTimeout(() => el.remove(), 5400);
 }
 const hideResult = () => { $('result').hidden = true; $('play').style.paddingBottom = ''; };
 let toastTimer = 0;

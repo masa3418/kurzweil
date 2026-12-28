@@ -974,12 +974,24 @@ test('Überholspur: wer vorausschaut, kommt weit, wer nicht lenkt, nicht', () =>
     ok(good > 4000 && lazy < 2500 && good > lazy * 3, `${level}: ${Math.round(good)} m und ${Math.round(lazy)} m`);
   }
 });
+test('Überholspur: am Rand oder neben der Straße ist niemand sicher', () => {
+  const stay = (at, seed) => { const S = E.create('gemuetlich', makeRand(seed)); for (let t = 0; S.status !== 'verloren' && t < 200; t += 1 / 60) { const d = at - S.x; E.step(S, Math.abs(d) < .05 ? 0 : Math.sign(d), 1 / 60); } return S; };
+  for (const at of [-1.3, -1.2, -1, -.9, 0, .9, 1, 1.05, 1.2, 1.3]) { const far = [1, 2, 3, 4, 5].map(k => stay(at, k).pos).sort((a, b) => a - b)[2]; ok(far < 2500, `Platz ${at}: ${Math.round(far)} m`); }
+});
+test('Überholspur: Turbo, knappes Überholen, Zwischenzeiten und Bestenliste', () => {
+  const S = Object.assign(E.create('flott', makeRand(3)), { things: [], next: 9e5, verge: 9e5 }), run = (T, sec) => { const out = []; for (let k = 0; k < sec * 60; k++) out.push(...E.step(T, 0, 1 / 60)); return out; }; run(S, 5);
+  const A = clone(S), Q = clone(S); Q.things = [{ kind: 'turbo', x: Q.x, z: Q.pos + 20, speed: 0, done: 0 }]; ok(run(Q, 3).includes('turbo') && !run(A, 3).length && Q.pos > A.pos + 15, 'Turbo bringt Zeit');
+  const pass = gap => { const T = clone(S); T.things = [{ kind: 'wagen', x: T.x + .38 + gap, z: T.pos + 20, speed: 20, done: 0 }]; return [run(T, 2.5)[0], T.points]; }; const [near, p1] = pass(.08), [wide, p2] = pass(.4); eq([near, wide], ['knapp', 'vorbei'], 'knapp'); ok(p1 >= p2 + E.CLOSE, 'mehr Punkte');
+  const T = clone(S); T.pos = 990; T.splits = []; T.things = []; ok(run(T, 1).includes('km') && T.splits.length === 1, 'Zwischenzeit');
+  const board = E.tidy(null); eq(E.split(board, T), null, 'erste Zeit'); T.splits[0] -= 2; ok(Math.abs(E.split(board, T) + 2) < 1e-9 && board.fast[0] === T.splits[0], 'schneller'); T.splits[0] += 5; ok(E.split(board, T) === 5 && board.fast[0] !== T.splits[0], 'langsamer');
+  for (let k = 1; k <= 12; k++) E.enter(board, { points: k * 10, pos: k, time: k }, Date.now()); eq([board.runs.length, board.runs[0].points, E.enter(board, { points: 115, pos: 1, time: 1 }, Date.now()), E.enter(board, { points: 1, pos: 1, time: 1 }, 1)], [10, 120, 2, 0], 'zehn beste, Platz'); eq(E.tidy(clone(board)), board, 'übersteht das Speichern'); eq(E.tidy({ runs: [{ points: 'x' }, 7], fast: 'nix' }), { runs: [], fast: [] }, 'Unsinn verworfen');
+});
 test('Überholspur: Treffer, Öl, Werkzeug, Kurven und Speicherprüfung', () => {
-  const S = E.create('flott', makeRand(2)); S.things = []; S.next = 9e5; const run = (T, sec, steer = 0) => { const out = []; for (let k = 0; k < sec * 60; k++) out.push(...E.step(T, steer, 1 / 60)); return out; };
-  run(S, 5); ok(S.speed > 40 && Math.abs(S.x) < .2, 'fährt von selbst'); const put = (kind, speed = 0) => { const T = clone(S); T.next = T.pos + 1000; T.x = 0; T.things = [{ kind, x: 0, z: T.pos + 30, speed, done: 0 }]; return T; };
+  const S = E.create('flott', makeRand(2)); S.things = []; S.next = S.verge = 9e5; const run = (T, sec, steer = 0) => { const out = []; for (let k = 0; k < sec * 60; k++) out.push(...E.step(T, steer, 1 / 60)); return out; };
+  run(S, 5); ok(S.speed > 40 && Math.abs(S.x) < .2, 'fährt von selbst'); const put = (kind, speed = 0) => { const T = clone(S); T.next = T.verge = T.pos + 1000; T.x = 0; T.things = [{ kind, x: 0, z: T.pos + 30, speed, done: 0 }]; return T; };
   let T = put('reifen'); eq([run(T, 1.2), T.lives], [['treffer'], 2], 'Treffer'); ok(T.speed < S.speed, 'gebremst'); T = put('oel'); eq([run(T, 1), T.lives], [['oel'], 3], 'Öl'); T = put('werkzeug'); T.lives = 1; eq([run(T, 1), T.lives], [['werkzeug'], 2], 'repariert');
   T = put('wagen', 20); T.x = .8; eq([run(T, 2.5), T.passed, T.points >= E.PASS], [['vorbei'], 1, true], 'überholt'); T = put('laster'); T.lives = 1; eq([run(T, 2), T.status], [['treffer', 'ende'], 'verloren'], 'Ende'); ok(E.sanitize(clone(T)) && !E.step(T, 1, .1).length, 'vorbei ist vorbei');
-  S.next = S.pos + 500; eq(E.sanitize(clone(S)), S, 'gültig'); const A = race('rasant', 7, .4, 40), Q = race('rasant', 7, .4, 40); eq(A, Q, 'gleiche Partie, gleiches Rennen'); eq(E.sanitize(clone(A)), A, 'unterwegs gültig');
+  S.next = S.verge = S.pos + 500; eq(E.sanitize(clone(S)), S, 'gültig'); const A = race('rasant', 7, .4, 40), Q = race('rasant', 7, .4, 40); eq(A, Q, 'gleiche Partie, gleiches Rennen'); eq(E.sanitize(clone(A)), A, 'unterwegs gültig');
   for (const bad of [{ lives: 9 }, { pos: -1 }, { x: NaN }, { things: [{}] }, { things: [{ kind: 'toString', x: 0, z: 1, speed: 0, done: 0 }] }, { lives: 0 }]) eq(E.sanitize({ ...clone(S), ...bad }), null, 'ungültig');
 });
 // ------------------------------------------------------------------ Musikkino
