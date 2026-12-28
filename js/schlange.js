@@ -66,6 +66,7 @@ const Schlange = (() => {
     run = false; tail = -1;
     draw(1); info(); if (S.status !== 'gewonnen') api.sound('bums');
     api.finished(S.status === 'gewonnen' ? tt('Das ganze Feld ist voll!', 'You filled the whole board!') : tt('Angestoßen!', 'You crashed!'), tt(`${S.points} gefressen`, `${S.points} eaten`), S.status === 'gewonnen');
+    if (S.status === 'gewonnen') Feier.run(() => Feier.works(box, ['#ffd54a', '#ff5a45', '#ff9ec4', '#fff'], 14, { shape: 'schnipsel', size: 6, count: 60 }));
   }
   function turn(dir) {
     if (over()) return;

@@ -112,10 +112,12 @@ const Kreuzwort = (() => {
   function changed(fresh, sound) {
     if (fresh) api.started();
     marked = new Set();
-    if (over()) { render(); const h = S.helped.reduce((a, b) => a + b, 0); api.won(h ? tt(`${h} ${h === 1 ? 'Buchstabe' : 'Buchstaben'} verraten`, `${h} ${h === 1 ? 'letter' : 'letters'} revealed`) : ''); return; }
+    if (over()) { render(); const h = S.helped.reduce((a, b) => a + b, 0); api.won(h ? tt(`${h} ${h === 1 ? 'Buchstabe' : 'Buchstaben'} verraten`, `${h} ${h === 1 ? 'letter' : 'letters'} revealed`) : ''); wave(); return; }
     api.sound(sound); api.save(); render(true);
     if (sol.every((c, i) => !c || S.val[i])) api.toast(tt('Alles ausgefüllt, aber etwas stimmt noch nicht. „Prüfen“ zeigt dir, wo.', "Everything is filled in, but something isn't right yet. “Check” shows you where."));
   }
+  // Die fertigen Wörter laufen als Welle durchs Gitter
+  const wave = () => { const x = sel % S.net.w, y = Math.floor(sel / S.net.w); Feier.run(() => cells.forEach((c, i) => { if (sol[i]) Feier.hop([c], () => 60 * Math.hypot(i % S.net.w - x, Math.floor(i / S.net.w) - y), { tint: 'var(--hint)' }); })); };
   // weiter zum nächsten Feld des Wortes; am Ende zum nächsten Wort mit Lücken
   function advance() {
     const w = cellsAt(cur), k = w.indexOf(sel);

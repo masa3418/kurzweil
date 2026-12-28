@@ -58,6 +58,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Musik und T
 | `index.html` | Seite, Stile, Symbole |
 | `js/data.js` | Version, Sprache, Speicher, Zufall, Statistik |
 | `js/sfx.js` | Klänge und Musik (Web Audio) |
+| `js/feier.js` | Siegfeiern: hüpfende Felder, Funken, springende Karten |
 | `js/toene.js`, `js/musik.js` | Aufnahmen und Standardmusik als Text eingebettet; die Musik lädt erst mit der ersten Eingabe |
 | `musik/` | Zwölf weitere Musikstücke; online lädt jedes erst, wenn es an der Reihe ist, für die Offline-Fassung werden sie zum Musikpaket |
 | `radio/` | Fünfzehn Lieder mit Gesang für die Liste „Altes Radio“, mit [eigener Lizenz](radio/LIZENZ.md) |

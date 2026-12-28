@@ -81,9 +81,13 @@ const Doppelt = (() => {
     timer = setTimeout(finish, SLIDE_MS);
     api.sound(r.gained ? 'klack' : 'gleiten');
     info();
-    if (r.goal) { api.goal(); api.toast(tt(`${S.goal} erreicht! Du kannst einfach weiterspielen.`, `You made ${S.goal}! Just keep going if you like.`)); }
+    if (r.goal) { api.goal(); api.toast(tt(`${S.goal} erreicht! Du kannst einfach weiterspielen.`, `You made ${S.goal}! Just keep going if you like.`)); goldrush(); }
     if (S.status === 'verloren') { finish(); api.finished(tt('Kein Zug mehr möglich.', 'No moves left.'), tt(`${S.points} Punkte`, `${S.points} points`)); }
     else api.save();
+  }
+  // Ziel erreicht: Die Kachel sprüht, das Spiel läuft weiter
+  function goldrush() {
+    Feier.run(() => { const t = tiles.find(k => S.cells[k.i] === S.goal); if (!t) return; const a = t.el.getBoundingClientRect(), b = box.getBoundingClientRect(), k = box.offsetWidth / (b.width || 1), x = (a.left + a.width / 2 - b.left) * k, y = (a.top + a.height / 2 - b.top) * k; Feier.hop([t.el.firstElementChild || t.el], () => 0, { turn: 360, ms: 800 }); Feier.sparks(box, [[0, x, y], [.25, x, y], [.5, x, y]], { px: true, colors: ['#ffc928', '#fff0a8', '#ff8a2a', '#e24a86'], speed: 420 }); });
   }
   function undo() {
     if (finish) finish();

@@ -111,6 +111,7 @@ const Rennen = (() => {
     if (!api.show) { place = R.enter(board, S, Date.now()); keep(); }
     draw(); info(); if (!api.show) list(true);
     api.finished(tt('Der Wagen ist hin.', 'The car is wrecked.'), (place ? tt(`Platz ${place} deiner Bestenliste · `, `Number ${place} on your leaderboard · `) : '') + tt(`${S.points} Punkte · ${km()} km · ${S.passed} überholt`, `${S.points} points · ${km()} km · ${S.passed} overtaken`));
+    if (place === 1 && board.runs.length > 1) api.party();      // neue beste Fahrt
   }
   const km = () => (S.pos / 1000).toLocaleString(LANG, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   let shown = '';

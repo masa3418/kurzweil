@@ -98,7 +98,7 @@ const Farbcode = (() => {
     if (fresh) api.started();
     sel = 0;
     render();
-    if (S.status === 'gewonnen') api.won(tt(`${S.rows.length}. Versuch`, `try no. ${S.rows.length}`));
+    if (S.status === 'gewonnen') { api.won(tt(`${S.rows.length}. Versuch`, `try no. ${S.rows.length}`)); Feier.run(() => { const rows = [box.querySelector('.code'), box.querySelectorAll('.rows .row:not(.code)')[S.rows.length - 1]].filter(Boolean); rows.forEach(r => Feier.hop(r.querySelectorAll('.peg'), i => i * 130, { up: .12, turn: 360, ms: 900, times: 2 })); }); }
     else if (S.status === 'verloren') api.lost(tt('Nicht geknackt. Oben steht die Lösung.', 'Not cracked. The solution is at the top.'));
     else { api.sound('ablegen'); api.save(); }
   }

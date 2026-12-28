@@ -193,18 +193,21 @@ function confirmLeave(yes, text = tt('Laufende Partie aufgeben und neu beginnen?
 }
 
 // ------------------------------------------------------------------ Ergebnis und kurze Hinweise
+// Nächste Stufe desselben Spiels (die ohne Statistik, etwa „Zu zweit“, zählen nicht dazu)
+const nextLevel = () => { const l = game.levels[game.levels.findIndex(([k]) => k === S.level) + 1]; return l && !(game.uncounted || []).includes(l[0]) ? l : null; };
 function showResult(won, title, text) {
   $('toast').hidden = true;
   // Geschafft und es gibt eine schwerere Stufe? Dann gleich dorthin weiter
-  const el = $('result'), climb = typeof game.climb === 'function' ? game.climb(S) : game.climb, up = climb && S.status === 'gewonnen' && game.levels[game.levels.findIndex(([l]) => l === S.level) + 1];
+  const el = $('result'), climb = typeof game.climb === 'function' ? game.climb(S) : game.climb, up = climb && S.status === 'gewonnen' && nextLevel(), more = !up && S.status === 'gewonnen' && statsOf(game).includes('won') && nextLevel();
   el.className = won ? '' : 'lost';
   el.innerHTML = `<div><strong>${esc(title)}</strong><span class="rt">${esc(text)}</span></div>
-    <div class="rb">${up ? `<button class="primary" id="rUp">${tt(`Weiter: ${esc(up[1])}`, `Next: ${esc(up[1])}`)}</button>` : ''}<button class="${up ? '' : 'primary'}" id="rNew">${up ? tt('Noch einmal', 'Play again') : tt('Neue Partie', 'New game')}</button><button id="rHome">${tt('Übersicht', 'Overview')}</button></div>`;
+    <div class="rb">${up ? `<button class="primary" id="rUp">${tt(`Weiter: ${esc(up[1])}`, `Next: ${esc(up[1])}`)}</button>` : ''}<button class="${up ? '' : 'primary'}" id="rNew">${up ? tt('Noch einmal', 'Play again') : tt('Neue Partie', 'New game')}</button>${more ? `<button id="rMore">${tt(`Weiter: ${esc(more[1])}`, `Next: ${esc(more[1])}`)}</button>` : ''}<button id="rHome">${tt('Übersicht', 'Overview')}</button></div>`;
   el.hidden = false;
   // Verdeckt das Fenster einen Teil des Spielfelds (etwa die Siegreihe), rückt das Feld nach oben und wird passend kleiner
   const board = $('stage').firstElementChild, h = el.offsetHeight;
   if (board && board.getBoundingClientRect().bottom > innerHeight - h - 24) $('play').style.paddingBottom = h + 28 + 'px';
   $('rNew').onclick = () => newGame(S.level);
+  if (more) $('rMore').onclick = () => newGame(more[0]);
   if (up) $('rUp').onclick = () => newGame(up[0]);
   $('rHome').onclick = () => { location.hash = ''; };
 }
@@ -215,7 +218,7 @@ function party() {
   el.innerHTML = Array.from({ length: 70 }, (_, k) => `<i style="left:${(Math.random() * 100).toFixed(1)}%;background:var(--${GAMES[k % GAMES.length].id});animation-delay:${(Math.random() * 1.1).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 1.8).toFixed(2)}s;--x:${Math.round(Math.random() * 160 - 80)}px;--r:${Math.round(360 + Math.random() * 720)}deg"></i>`).join('');
   document.body.append(el); setTimeout(() => el.remove(), 5400);
 }
-const hideResult = () => { $('result').hidden = true; $('play').style.paddingBottom = ''; };
+const hideResult = () => { Feier.stop(); $('result').hidden = true; $('play').style.paddingBottom = ''; };
 let toastTimer = 0;
 function toast(text) {
   const el = $('toast');

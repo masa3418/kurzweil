@@ -368,7 +368,7 @@ const Kino = (() => {
   }
   function present(id) {
     const fresh = !G || G.id !== id;
-    if (G && G.stop) G.stop();
+    if (G && G.stop) G.stop(); Feier.stop();
     G = GAMES.find(g => g.id === id);
     M = {}; queue = []; tools = []; facts = []; over = false; steps = 0; frozen = false;
     el('kStage').dataset.game = id;
@@ -497,7 +497,7 @@ const Kino = (() => {
       if (!live) return;
       live = running = false;
       clearTimeout(timer); clearTimeout(sayTimer); clearInterval(beat);
-      if (G && G.stop) G.stop();
+      if (G && G.stop) G.stop(); Feier.stop();
       G = T = null; box = { w: 0, h: 0, scale: 1 };
       el('kStage').replaceChildren(); caption('');
       if (full()) document.exitFullscreen();

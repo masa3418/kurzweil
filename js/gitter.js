@@ -102,12 +102,17 @@ const Gitter = (() => {
     if (at >= 0) { slot = at; word = ''; } else { word = word === w ? '' : w; slot = -1; }
     render();
   }
+  // Ein Wort nach dem anderen hüpft, in der Reihenfolge der Plätze
+  function finish() {
+    slot = -1; render(); api.won();
+    const grid = box.querySelector('.xgrid'); Feier.run(() => S.net.slots.forEach((s, n) => Feier.hop(Wortnetz.cellsOf(S.net, s).map(i => grid.children[i]), k => n * 90 + k * 28, { up: .22, tint: 'var(--hint)' })));
+  }
   function place(w) {
     const fresh = S.status === 'neu', r = R.put(S, slot, w);
     if (r === 'nein') { api.sound('falsch'); api.toast(tt(`${w} passt hier nicht zu den Buchstaben, die schon stehen.`, `${w} doesn't fit the letters already there.`)); }
     if (r !== 'ok') { render(); return; }
     if (fresh) api.started();
-    if (over()) { slot = -1; render(); api.won(); return; }
+    if (over()) return finish();
     api.sound('steine'); api.save(); render();
   }
   function remove() { if (R.take(S, slot)) { api.sound('gleiten'); api.save(); render(); } }
@@ -116,7 +121,7 @@ const Gitter = (() => {
     if (n < 0) return;
     if (fresh) api.started();
     slot = n; word = '';
-    if (over()) { slot = -1; render(); api.won(); return; }
+    if (over()) return finish();
     api.sound('steine'); api.save(); render();
     api.toast(tt(`${S.place[n]} gehört hierhin.`, `${S.place[n]} goes here.`));
   }
