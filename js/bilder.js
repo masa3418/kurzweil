@@ -14,11 +14,30 @@ const Bilder = (() => {
     schneemann: tt('Ein Schneemann', 'A snowman'), krone: tt('Eine Krone', 'A crown'), frosch: tt('Ein Frosch', 'A frog'), birne: tt('Eine Glühbirne', 'A light bulb'), auto: tt('Ein Auto', 'A car'), falter: tt('Ein Schmetterling', 'A butterfly'),
     segler: tt('Ein Segelschiff', 'A sailing ship'), leuchtturm: tt('Ein Leuchtturm', 'A lighthouse'), katze: tt('Eine Katze', 'A cat'), schnecke: tt('Eine Schnecke', 'A snail'), pinguin: tt('Ein Pinguin', 'A penguin'), lok: tt('Eine Dampflok', 'A steam engine'),
     ballon: tt('Ein Heißluftballon', 'A hot-air balloon'), hase: tt('Ein Hase', 'A rabbit'), muehle: tt('Eine Windmühle', 'A windmill'), schildkroete: tt('Eine Schildkröte', 'A turtle'), kanne: tt('Eine Teekanne', 'A teapot'), elefant: tt('Ein Elefant', 'An elephant'),
+    kerze: tt('Eine Kerze', 'A candle'), eis: tt('Ein Eis', 'An ice cream'), glocke: tt('Eine Glocke', 'A bell'), krabbe: tt('Eine Krabbe', 'A crab'), stern: tt('Ein Stern', 'A star'), drachen: tt('Ein Drachen', 'A kite'), noten: tt('Zwei Noten', 'Two notes'), ufo: tt('Ein Ufo', 'A UFO'),
+    wal: tt('Ein Wal', 'A whale'), wecker: tt('Ein Wecker', 'An alarm clock'), tulpe: tt('Eine Tulpe', 'A tulip'), gitarre: tt('Eine Gitarre', 'A guitar'), toertchen: tt('Ein Törtchen', 'A cupcake'), roboter: tt('Ein Roboter', 'A robot'), palme: tt('Eine Palme', 'A palm tree'), igel: tt('Ein Igel', 'A hedgehog'),
+    burg: tt('Eine Burg', 'A castle'), teddy: tt('Ein Teddybär', 'A teddy bear'), traktor: tt('Ein Traktor', 'A tractor'), giraffe: tt('Eine Giraffe', 'A giraffe'), kamel: tt('Ein Kamel', 'A camel'), dino: tt('Ein Dinosaurier', 'A dinosaur'), schwein: tt('Ein Schwein', 'A pig'), feuerwehr: tt('Ein Feuerwehrauto', 'A fire engine'),
+    geschenk: tt('Ein Geschenk', 'A present'), blitz: tt('Ein Blitz', 'A bolt of lightning'), zelt: tt('Ein Zelt', 'A tent'), stiefel: tt('Ein Stiefel', 'A boot'), brief: tt('Ein Brief', 'A letter'), hund: tt('Ein Hund', 'A dog'), vogel: tt('Ein Vogel', 'A bird'), klee: tt('Ein Kleeblatt', 'A clover leaf'),
+    regenbogen: tt('Ein Regenbogen', 'A rainbow'), zauberhut: tt('Ein Zauberhut', 'A wizard\'s hat'), gespenst: tt('Ein Gespenst', 'A ghost'), burger: tt('Ein Burger', 'A burger'), pokal: tt('Ein Pokal', 'A trophy'), erdbeere: tt('Eine Erdbeere', 'A strawberry'), kamera: tt('Eine Kamera', 'A camera'), maus: tt('Eine Maus', 'A mouse'),
+    hai: tt('Ein Hai', 'A shark'), socke: tt('Eine Ringelsocke', 'A stripy sock'), ananas: tt('Eine Ananas', 'A pineapple'), giesskanne: tt('Eine Gießkanne', 'A watering can'), loewe: tt('Ein Löwe', 'A lion'), fuchs: tt('Ein Fuchs', 'A fox'), bus: tt('Ein Bus', 'A bus'), hubschrauber: tt('Ein Hubschrauber', 'A helicopter'),
+    sonnenblume: tt('Eine Sonnenblume', 'A sunflower'), pferd: tt('Ein Pferd', 'A horse'), papagei: tt('Ein Papagei', 'A parrot'), flugzeug: tt('Ein Flugzeug', 'A plane'), totenkopf: tt('Ein Totenkopf', 'A skull'), trauben: tt('Weintrauben', 'Grapes'),
+    paragraf: tt('§, das Paragrafenzeichen', '§, the section sign'), klammeraffe: tt('@, der Klammeraffe', '@, the at sign'), eszett: tt('ß, das Eszett, gibt es nur im Deutschen', 'ß, a letter found only in German'), euro: tt('€, das Eurozeichen', '€, the euro sign'),
+    omega: tt('Ω, Omega, der letzte griechische Buchstabe', 'Ω, omega, the last Greek letter'), psi: tt('Ψ, Psi (Griechisch)', 'Ψ, psi (Greek)'), sigma: tt('Σ, Sigma (Griechisch), in der Mathematik die Summe', 'Σ, sigma (Greek), the sum in mathematics'),
+    sche: tt('Ж (Kyrillisch), klingt wie das G in Garage', 'Ж (Cyrillic), sounds like the s in measure'), schtscha: tt('Щ, Schtscha (Kyrillisch)', 'Щ, shcha (Cyrillic)'), alef: tt('א, Alef, der erste hebräische Buchstabe', 'א, alef, the first Hebrew letter'), ain: tt('ع, Ain (Arabisch)', 'ع, ain (Arabic)'),
+    han: tt('한, Han (Koreanisch)', '한, han (Korean)'), zbaum: tt('木, Baum (Chinesisch und Japanisch)', '木, tree (Chinese and Japanese)'), zberg: tt('山, Berg (Chinesisch und Japanisch)', '山, mountain (Chinese and Japanese)'), zwasser: tt('水, Wasser (Chinesisch und Japanisch)', '水, water (Chinese and Japanese)'),
+    zsonne: tt('日, Sonne oder Tag (Chinesisch und Japanisch)', '日, sun or day (Chinese and Japanese)'), zmond: tt('月, Mond oder Monat (Chinesisch und Japanisch)', '月, moon or month (Chinese and Japanese)'), zwagen: tt('車, Wagen (Chinesisch und Japanisch)', '車, vehicle (Chinese and Japanese)'),
+    ztor: tt('門, Tor (Chinesisch und Japanisch)', '門, gate (Chinese and Japanese)'), zregen: tt('雨, Regen (Chinesisch und Japanisch)', '雨, rain (Chinese and Japanese)'),
   };
   let S, api, box, grid, side, corner, cells = [], heads = [], all = [], clue = [], n = 8, cross = false, stroke = null, tip = null, focusAt = 0, typing = false, lesson = null;
   const over = () => S.status === 'gewonnen';
   const album = level => { const a = Store.get('bilder-album'), l = a && typeof a === 'object' ? a[level] : null; return Array.isArray(l) ? l.filter(p => Object.hasOwn(R.PICS[level], p)) : []; };
+  // Gelöste Fassungen (Store „bilder-fassungen“): jedes Bild gibt es auch gespiegelt
+  const versions = level => { const a = Store.get('bilder-fassungen'), l = a && typeof a === 'object' ? a[level] : null; return Array.isArray(l) ? l.filter(k => typeof k === 'string') : []; };
   function collect() {
+    if (!api.show) {
+      const a = Store.get('bilder-fassungen'), next = a && typeof a === 'object' && !Array.isArray(a) ? a : {}, k = R.key(S.pic, S.flip);
+      if (!versions(S.level).includes(k)) { next[S.level] = [...versions(S.level), k]; Store.set('bilder-fassungen', next); }
+    }
     const list = album(S.level); if (api.show || list.includes(S.pic)) return;
     const a = Store.get('bilder-album'), next = a && typeof a === 'object' && !Array.isArray(a) ? a : {};
     next[S.level] = [...list, S.pic]; Store.set('bilder-album', next);
@@ -162,8 +181,31 @@ const Bilder = (() => {
     if (!R.paint(S, list, v)) return render();
     if (fresh) api.started();
     render();
-    if (over()) { collect(); shelf(); reveal(); return api.won(NAMES[S.pic]); }
+    if (over()) return finish();
     api.sound(v === 1 ? 'pinsel' : 'notiz'); api.save();
+  }
+  // Fertig: Bild ins Album; ist die letzte Lücke gefüllt, wird gefeiert
+  const count = level => [album(level).length, Object.keys(R.PICS[level]).length], full = level => { const [a, b] = count(level); return a === b; };
+  function finish() {
+    const was = full(S.level), had = R.twins(S.level, versions(S.level)).both.length; collect(); shelf(); reveal();
+    const [a, b] = count(S.level), fresh = !was && full(S.level) && !api.show, all = Object.keys(R.PICS).every(full), total = Object.keys(R.PICS).reduce((n, l) => n + count(l)[1], 0);
+    const { all: pairs, both } = R.twins(S.level, versions(S.level)), done = was && both.length === pairs.length && had < pairs.length;
+    if (fresh || done) api.party();
+    api.won(api.show ? NAMES[S.pic] : `${NAMES[S.pic]} · ` + (fresh ? all ? tt(`Unglaublich: Du hast alle ${total} Bilder und Zeichen gefunden!`, `Incredible: you have found all ${total} pictures and characters!`) : tt(`Album voll, alle ${b} gefunden!`, `Album complete, all ${b} found!`) + (pairs.length ? tt(' Jetzt kommen die Spiegelbilder.', ' Now for the mirror images.') : '') : done ? tt('Auch alle Spiegelbilder gefunden!', 'All the mirror images found too!') : was && both.length < pairs.length ? tt(`Spiegelbilder ${both.length} von ${pairs.length}`, `Mirror images ${both.length} of ${pairs.length}`) : tt(`Album ${a} von ${b}`, `Album ${a} of ${b}`)));
+  }
+  // Was es geworden ist: steht über dem fertigen Bild, wo vorher die Zahlen waren, und beim Darüberfahren
+  function caption() {
+    grid.title = NAMES[S.pic];
+    let c = grid.querySelector('.bi-name');
+    if (!c) { c = document.createElement('div'); c.className = 'bi-name'; c.textContent = NAMES[S.pic].replace(/ \(.*$/, ''); grid.append(c); }
+    c.style.left = cells[0].offsetLeft + 'px'; c.style.bottom = grid.clientHeight - cells[0].offsetTop + 'px';
+  }
+  // Name eines Bilds im Album: Maus darüber oder antippen
+  let nameTimer = 0;
+  function nameTip(span) {
+    clearTimeout(nameTimer); const old = side.querySelector('.bi-tip'); if (old) old.remove(); if (!span) return;
+    const t = document.createElement('div'); t.className = 'bi-tip'; t.setAttribute('role', 'tooltip'); t.textContent = span.dataset.name; side.append(t);
+    t.style.left = Math.max(0, Math.min(span.offsetLeft + span.offsetWidth / 2 - t.offsetWidth / 2, side.clientWidth - t.offsetWidth)) + 'px'; t.style.top = span.offsetTop - t.offsetHeight - 5 + 'px';
   }
   // Das fertige Bild bekommt seine Farben, von oben nach unten
   function reveal() { R.colors(S.level, S.pic, S.flip).forEach((c, i) => { cells[i].style.transitionDelay = Math.floor(i / n) * (420 / n) + 'ms'; cells[i].style.background = c ? INK[c] : 'var(--canvas)'; }); }
@@ -181,7 +223,7 @@ const Bilder = (() => {
     });
     heads.forEach((h, k) => { const ok = R.done(S, k, clue); h.classList.toggle('ok', ok); h.classList.toggle('no', !ok && !R.possible(S, k, clue)); h.classList.toggle('ln', !!tip && tip.line === k); });
     corner.textContent = stroke && stroke.span > 1 ? stroke.span : '';
-    if (over()) reveal();
+    if (over()) { reveal(); caption(); }
     const need = R.goal(S).filter(v => v).length, got = S.val.filter(v => v === 1).length;
     api.facts([[`${got}/${need}`, tt('Felder', 'Squares')]]);
     api.tools([
@@ -210,8 +252,9 @@ const Bilder = (() => {
   // Album: fertige Bilder dieser Stufe, die übrigen als Fragezeichen
   function shelf() {
     if (api.show) { side.hidden = true; return; }
-    const list = album(S.level), pics = Object.keys(R.PICS[S.level]);
-    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf">${pics.map(p => (list.includes(p) ? `<span title="${NAMES[p]}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div><button class="again">${tt('Einführung ansehen', 'Show the introduction')}</button>`;
+    const list = album(S.level), pics = Object.keys(R.PICS[S.level]), { all: pairs, both } = R.twins(S.level, versions(S.level)), whole = list.length === pics.length;
+    side.innerHTML = `<h3>${tt('Dein Album', 'Your album')} <small>${list.length}/${pics.length}</small></h3><div class="shelf${whole ? ' gold' : ''}">${pics.map(p => (list.includes(p) ? `<span class="${both.includes(p) ? 'both' : ''}" data-name="${NAMES[p]}${both.includes(p) ? tt(', auch gespiegelt', ', mirrored too') : ''}" role="img" aria-label="${NAMES[p]}">${picture(S.level, p)}</span>` : '<span class="no" aria-hidden="true">?</span>')).join('')}</div>${whole && pairs.length ? `<p class="twin">${tt(`Spiegelbilder: ${both.length} von ${pairs.length}`, `Mirror images: ${both.length} of ${pairs.length}`)}</p>` : ''}<button class="again">${tt('Einführung ansehen', 'Show the introduction')}</button>`;
+    side.querySelectorAll('.shelf [data-name]').forEach(q => { q.onpointerenter = e => { if (e.pointerType === 'mouse') nameTip(q); }; q.onpointerleave = e => { if (e.pointerType === 'mouse') nameTip(null); }; q.onclick = e => { if (e.pointerType !== 'mouse') { nameTip(q); nameTimer = setTimeout(() => nameTip(null), 4000); } }; });
     side.querySelector('.again').onclick = () => { api.save(); teach(box.parentElement); };
   }
 
@@ -224,6 +267,7 @@ const Bilder = (() => {
     for (; s > 15; s--) { const f = Math.max(11, s * .56); if (s * n + deep(0) * f * .98 + 12 <= room && s * n + deep(n) * f * 1.12 + 8 <= H - (tall ? 8 : 0)) break; }
     const f = Math.max(11, s * .56);
     grid.style.cssText = `--s:${s}px;--f:${f.toFixed(1)}px;grid-template-columns:${Math.ceil(deep(0) * f * .98 + 10)}px repeat(${n}, ${s}px);grid-template-rows:${Math.ceil(deep(n) * f * 1.12 + 6)}px repeat(${n}, ${s}px)`;
+    if (over()) caption();
   }
   function key(e) {
     if (lesson) return false;
@@ -245,7 +289,7 @@ const Bilder = (() => {
 
   return {
     id: 'bilder', name: tt('Bilderrätsel', 'Picture Puzzle'), text: tt('Zahlen verraten, welche Felder du ausmalst, bis ein Bild erscheint.', 'Numbers tell you which squares to fill until a picture appears.'),
-    levels: [['klein', tt('Klein (8×8)', 'Small (8×8)')], ['mittel', tt('Mittel (10×10)', 'Medium (10×10)')], ['gross', tt('Groß (15×15)', 'Large (15×15)')]],
+    levels: [['klein', tt('Klein (8×8)', 'Small (8×8)')], ['mittel', tt('Mittel (10×10)', 'Medium (10×10)')], ['gross', tt('Groß (15×15)', 'Large (15×15)')], ['zeichen', tt('Schriftzeichen (12×12)', 'Characters (12×12)')]],
     help: tt(`
       <p>In jedem Gitter steckt ein Bild. Die Zahlen am Rand sagen, wie viele Felder in dieser Zeile oder Spalte <b>am Stück</b> ausgemalt werden.</p>
       <ul><li><b>3 1</b> heißt: erst drei Felder nebeneinander, dann <b>mindestens ein leeres</b>, dann noch eines. Zwei Gruppen dürfen sich nie berühren.</li>
@@ -254,7 +298,8 @@ const Bilder = (() => {
       <li>Kreuze Felder an, die leer bleiben müssen. Das hilft beim Weiterdenken, nötig ist es nicht.</li>
       <li><b>Blasse</b> Zahlen: Die Anzahl stimmt, die Lage muss noch zur anderen Richtung passen. <b>Rote</b> Zahlen: So kann es nicht mehr aufgehen.</li>
       <li>Unter dem Album kannst du dir die Einführung noch einmal ansehen.</li>
-      <li>Jedes Rätsel geht ohne Raten auf. Fertige Bilder kommen in dein <b>Album</b>.</li></ul>
+      <li>Jedes Rätsel geht ohne Raten auf. Fertige Bilder kommen in dein <b>Album</b>. Ist es voll, warten noch die Spiegelbilder.</li>
+      <li>Unter <b>Schriftzeichen</b> verstecken sich Zeichen aus sieben Schriften. Am Ende steht, was sie bedeuten.</li></ul>
       <h3>Bedienung</h3>
       <ul><li><b>Maus:</b> links ausmalen, rechts ankreuzen, mit gedrückter Taste gleich mehrere Felder</li>
       <li><b>Finger:</b> tippen oder in einer Linie streichen. Mit „Ankreuzen“ setzt du Kreuze.</li>
@@ -267,7 +312,8 @@ const Bilder = (() => {
       <li>Cross out squares that must stay empty. It helps you think ahead, but you don't have to.</li>
       <li><b>Faded</b> numbers: the count is right, but the position must still fit the other direction. <b>Red</b> numbers: it cannot work out like this.</li>
       <li>You can watch the introduction again below the album.</li>
-      <li>Every puzzle works out without guessing. Finished pictures go into your <b>album</b>.</li></ul>
+      <li>Every puzzle works out without guessing. Finished pictures go into your <b>album</b>. Once it is full, the mirror images are waiting.</li>
+      <li><b>Characters</b> hides signs from seven writing systems. At the end you learn what they mean.</li></ul>
       <h3>Controls</h3>
       <ul><li><b>Mouse:</b> left to fill, right to cross out, hold the button to do several squares</li>
       <li><b>Touch:</b> tap or draw along a line. With “Cross out” on, you place crosses.</li>
@@ -281,8 +327,9 @@ const Bilder = (() => {
       return `<svg viewBox="0 0 312 168" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${o}</svg>`;
     },
     picbg: 'var(--paper)',
-    create: level => R.create(level, Math.random, album(level)),
+    create: level => R.create(level, Math.random, album(level), versions(level), S ? S.pic : ''),
+    climb: S => full(S.level),
     sanitize: R.sanitize, forSave: R.forSave, start, resize, key,
-    stop() { lesson = null; clearTimeout(tipTimer); }, idle: () => !!lesson,
+    stop() { lesson = null; clearTimeout(tipTimer); clearTimeout(nameTimer); }, idle: () => !!lesson,
   };
 })();

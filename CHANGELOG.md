@@ -5,11 +5,13 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 
 ## Unveröffentlicht
 
-- **Neues Spiel „Bilderrätsel“:** Zahlen am Rand verraten, welche Felder du ausmalst, bis ein Bild erscheint. 36 Bilder in drei Größen, alle ohne Raten lösbar, dazu ein Album, eine kurze Einführung und Erklärungen zu jeder Zahl.
-- **Neues Spiel „Fünf Würfel“:** Pasch, Straße oder Fünfling, gegen den Computer in drei Stufen oder zu zweit.
-- **Neues Spiel „Überholspur“:** Rennspiel im Stil der Neunziger. Der Wagen fährt von selbst, du lenkst, überholst und weichst aus.
+- **Neues Spiel „Bilderrätsel“:** Zahlen am Rand verraten, welche Felder du ausmalst, bis ein Bild erscheint. 90 Bilder in drei Größen, viele auch gespiegelt, und 20 Zeichen aus fremden Schriften, alle ohne Raten lösbar, dazu ein Album, eine kurze Einführung und Erklärungen zu jeder Zahl.
+- **Neues Spiel „Fünf Würfel“:** Pasch, Straße oder Fünfling, gegen den Computer in drei Stufen oder zu zweit, mit Einführung und Beispielen zu jedem Feld.
+- **Neues Spiel „Überholspur“:** Rennspiel im Stil der Neunziger. Der Wagen fährt von selbst, du lenkst, überholst und weichst aus. Turbo, knappes Überholen, Zwischenzeiten
+  je Kilometer und eine Bestenliste je Stufe sorgen für Ehrgeiz.
 - **Drei neue Lieder** im Alten Radio, zu jedem neuen Spiel eines, dazu eigene Klänge: fallende Würfel, Stifte, Motor, Reifen und Blechschäden.
 - **Echte Geräusche auch in den älteren Spielen**, wo bisher nur ein künstlicher Klick war: Bleistift und Radiergummi, Holzklötze, Schiffsglocke, Kerzenwachs, Sturm, Sterne und mehr.
+- **Musikkino:** Alle Spiele zeigen jetzt kleine Patzer, vom verzählten Feld bis zum verzockten Wurf, mit passenden Sprüchen.
 
 *English:* three new games: Picture Puzzle (fill squares by numbers until a picture appears), Five Dice (against the computer or for two) and Passing Lane (steer, overtake and dodge), each with its own song and recorded sounds. The older games have gained recorded sounds too.
 

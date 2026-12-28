@@ -20,6 +20,7 @@ const Kino = (() => {
     },
     solitaer: {
       los: tt(['Einmal mischen, einmal seufzen, los.', 'Ein Abend zu zweit: du und 52 Karten.'], ['Shuffle once, sigh once, begin.', 'An evening for two: you and 52 cards.']),
+      patzer: tt(['Da hätte etwas gepasst. Aber psst.', 'Übersehen. Kommt in den besten Häusern vor.'], ['Something would have fitted there. But shh.', 'Overlooked. It happens in the best of families.']),
       ziehen: tt(['Mal sehen, was der Stapel meint.', 'Die nicht. Die auch nicht.', 'Irgendwo muss sie doch sein.'], ['Let us see what the stock thinks.', 'Not that one. Not that one either.', 'It must be here somewhere.']),
       ablegen: tt(['Eine Karte weniger, eine Sorge weniger.', 'Ab nach Hause.'], ['One card less, one worry less.', 'Off you go, home.']),
       koenig: tt(['Der König bekommt eine eigene Spalte. Natürlich.'], ['The king gets a column of his own. Of course.']),
@@ -36,6 +37,7 @@ const Kino = (() => {
     },
     doppelt: {
       los: tt(['Wir steigen mitten in der Partie ein.'], ['We join the game halfway through.']),
+      patzer: tt(['Hoppla. Falsche Richtung.', 'Das war so nicht geplant.'], ['Oops. Wrong direction.', 'That was not the plan.']),
       gross: tt(['Noch einmal verdoppeln, Liebling!', 'Und schon ist es doppelt so viel.', 'Das wächst uns über den Kopf.'], ['Double it once more, baby!', 'And just like that, twice as much.', 'This is getting out of hand.']),
       eng: tt(['Jetzt wird es eng.', 'Bitte einmal durchrücken!'], ['It is getting crowded.', 'Move along, please!']),
       ziel: tt(['2048! Und jetzt einfach weiter.'], ['2048! And now simply carry on.']),
@@ -59,6 +61,7 @@ const Kino = (() => {
     },
     farbcode: {
       los: tt(['Vielleicht rot, vielleicht blau.', 'Erst einmal ins Blaue geraten.'], ['Maybe red, maybe blue.', 'First, a shot in the dark.']),
+      patzer: tt(['Einfach mal raten. Was soll schon passieren?', 'Das hatten wir doch schon ausgeschlossen.'], ['Just a wild guess. What could possibly happen?', 'Had we not ruled that out already?']),
       viele: tt(['Bleiben noch ein paar Hundert.', 'Aha. Oder auch nicht.'], ['Only a few hundred left.', 'Aha. Or maybe not.']),
       wenige: tt(['Jetzt wird es warm.', 'So viele können es nicht mehr sein.'], ['Getting warmer.', 'There cannot be many left.']),
       eine: tt(['Nur noch eine einzige kann es sein!'], ['It can only be this one!']),
@@ -97,11 +100,15 @@ const Kino = (() => {
     },
     bilder: {
       los: tt(['Ein leeres Blatt und ein paar Zahlen. Mehr braucht Kunst nicht.'], ['A blank sheet and a few numbers. Art needs nothing more.']),
+      patzer: tt(['Verzählt. Das war eins zu viel.', 'Künstlerische Freiheit!'], ['Miscounted. That was one too many.', 'Artistic licence!']),
+      fix: tt(['Na gut. Wieder weg damit.'], ['Fine. Off it comes again.']),
       weiter: tt(['Sieht das schon nach etwas aus?', 'Ein Kreuz ist auch eine Meinung.', 'Das wird entweder ein Tier oder ein Unfall.'], ['Does it look like anything yet?', 'A cross is an opinion too.', 'This will be an animal or an accident.']),
       gewonnen: tt(['Ach, das war es!', 'Bitte nicht berühren, frisch gemalt.'], ['Oh, so that is what it was!', 'Please do not touch, wet paint.']),
     },
     wuerfel: {
       los: tt(['Fünf Würfel, ein Blatt und viel Selbstvertrauen.'], ['Five dice, one sheet and plenty of confidence.']),
+      gierig: tt(['Schön. Aber da geht doch noch mehr!', 'Wer braucht schon einen sicheren Gewinn?'], ['Nice. But surely there is more to be had!', 'Who needs a safe score anyway?']),
+      verzockt: tt(['Verzockt. Vorher war es besser.', 'Und deshalb hört man auf seine Großmutter.'], ['Gambled away. It was better before.', 'And that is why you listen to your grandmother.']),
       wurf: tt(['Komm schon, eine Sechs!', 'Alles Übung aus dem Handgelenk.', 'Pusten hilft. Angeblich.'], ['Come on, a six!', 'It is all in the wrist.', 'Blowing on them helps. Allegedly.']),
       null: tt(['Das streichen wir. Und reden nicht mehr darüber.'], ['We scratch that one. And never speak of it again.']),
       viel: tt(['Genau so war das geplant!'], ['Exactly as planned!']),
@@ -110,6 +117,9 @@ const Kino = (() => {
     },
     rennen: {
       los: tt(['Anschnallen. Eine Bremse gibt es nicht.', 'Nur kurz Brötchen holen.'], ['Buckle up. There are no brakes.', 'Just popping out for some bread.']),
+      knapp: tt(['Da passte noch genau ein Blatt Papier dazwischen.', 'Der Außenspiegel war sowieso alt.'], ['There was room for exactly one sheet of paper.', 'That mirror was old anyway.']),
+      turbo: tt(['Festhalten!', 'Das ist bestimmt noch erlaubt.'], ['Hold on!', 'Surely that is still legal.']),
+      wiese: tt(['Eine Abkürzung war das nicht.', 'Schöne Wiese. Schöne Steine.'], ['That was no short cut.', 'Lovely meadow. Lovely rocks.']),
       vorbei: tt(['Schönen Tag noch!', 'Links ist da, wo Platz ist.', 'Der wollte bestimmt gerade einparken.'], ['Have a nice day!', 'Left is wherever there is room.', 'He was surely just about to park.']),
       treffer: tt(['Das war vorher schon kaputt.', 'Wer stellt denn so etwas auf die Straße?'], ['It was like that before.', 'Who puts a thing like that on the road?']),
       oel: tt(['Eine Pirouette, für die Haltungsnoten.'], ['A pirouette, for the judges.']),
@@ -118,6 +128,7 @@ const Kino = (() => {
     },
     licht: {
       los: tt(['Es beginnt mit einer einzigen Kerze.'], ['It all starts with a single candle.']),
+      patzer: tt(['Da hat wohl jemand geschlafen.', 'Das hätte man kommen sehen können.'], ['Somebody must have been asleep.', 'One could have seen that coming.']),
       kerze: tt(['Noch eine Kerze.', 'Es wird schon ein bisschen heller.'], ['Another candle.', 'It is getting a little brighter.']),
       kauf: tt(['Das Geschäft leuchtet.', 'Mehr Licht!'], ['Business is glowing.', 'More light!']),
       idee: tt(['Jemandem ist ein Licht aufgegangen.', 'Was für ein heller Kopf.'], ['Somebody has seen the light.', 'What a bright mind.']),
@@ -153,7 +164,7 @@ const Kino = (() => {
 
   // ---------------------------------------------------------------- Was die Spiele statt des Rahmens bekommen: speichert und zählt nichts
   const api = {
-    show: true, scale: 1, started() {}, save() {}, goal() { say('ziel', 1); }, top: () => 0, restart() {}, sound() {}, motor() {},
+    show: true, scale: 1, started() {}, save() {}, goal() { say('ziel', 1); }, top: () => 0, restart() {}, party() {}, sound() {}, motor() {},
     toast(text) { if (performance.now() > sayUntil) caption(text); },
     facts(list) { facts = list.filter(([, n]) => n !== tt('Rekord', 'Best')); showFacts(); }, tools(list) { tools = list; },
     won: text => end('gewonnen', text), lost: text => end('verloren', text), finished: (title, text, good) => end(good ? 'gewonnen' : 'verloren', text),
@@ -189,6 +200,7 @@ const Kino = (() => {
       return 330;
     },
     solitaer(a) {
+      if (a.oops) say('patzer', 1);
       if (a.finish) { say('fertig', 1); const t = tools.find(k => k.id === 'fertig'); if (t) t.run(); return 900; }
       const R = SolitaerRegeln, king = !a.draw && a.to.p === 't' && !T.tab[a.to.c].u.length;
       if (a.draw) { R.draw(T); say('ziehen', .07); } else { R.move(T, a.from, a.to); if (king) say('koenig', .8); else if (a.to.p === 'f') say('ablegen', .12); }
@@ -206,6 +218,7 @@ const Kino = (() => {
       const had = Math.max(...T.cells);
       press(ARROW[a.dir]);
       const top = Math.max(...T.cells);
+      if (a.oops) { say('patzer', 1); return 900; }
       if (top > had && top >= 512) say('gross', top === 2048 ? 0 : 1); else if (T.cells.filter(v => !v).length < 2) say('eng', .04);
       return 185;
     },
@@ -228,7 +241,7 @@ const Kino = (() => {
     },
     farbcode(a) {
       const pal = all('.pal button');
-      if (T.rows.length) say(a.left === 1 ? 'eine' : a.left < 25 ? 'wenige' : 'viele', a.left === 1 ? 1 : .6);
+      if (a.oops) say('patzer', 1); else if (T.rows.length) say(a.left === 1 ? 'eine' : a.left < 25 ? 'wenige' : 'viele', a.left === 1 ? 1 : .6);
       a.guess.forEach((c, k) => {
         // manchmal zögert die Hand und nimmt erst eine andere Farbe
         if (rand() < .12) { later(() => pal[(c + 1) % pal.length].click(), 620); later(() => all('.now .peg')[k].click(), 320); }
@@ -289,16 +302,19 @@ const Kino = (() => {
     bilder(a) {
       const b = all('.bi-grid button')[a.i], o = { bubbles: true, cancelable: true, pointerId: 1, button: a.v === 2 ? 2 : 0 };
       for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, o));
+      if (a.slip) { say('patzer', 1); return 1100; }
+      if (a.fix) { say('fix', .4); return 500; }
       say('weiter', .02);
       return a.v === 1 ? 105 : 50;
     },
     wuerfel(a) {
       if (a.wait) return 250;
+      if (a.think) { say('gierig', 1); return 1500; }
       if (a.roll) { one('.roll').click(); say('wurf', .12); return 1250; }
       if (a.keep !== undefined) { all('.dice button')[a.keep].click(); return 380; }
       const b = all('.sheet button.p1')[a.write], v = WuerfelRegeln.value(a.write, T.dice);
       b.click(); if (!v) b.click();
-      if (!over) say(v ? 'viel' : 'null', v >= 30 ? .8 : v ? 0 : 1);
+      if (!over) { if (a.lost) say('verzockt', 1); else say(v ? 'viel' : 'null', v >= 30 ? .8 : v ? 0 : 1); }
       return 900;
     },
     // Der Wagen fährt von selbst; gelenkt wird zwanzigmal in der Sekunde
@@ -306,14 +322,16 @@ const Kino = (() => {
       if (!M.on) { M.on = true; Object.assign(M, { lives: T.lives, passed: T.passed, part: 0 }); }
       Rennen.go();                          // beim ersten Mal und nach einer Pause
       Rennen.drive(a.steer);
-      if (T.lives < M.lives) say('treffer', 1); else if (T.passed > M.passed) say('vorbei', .1); else if (T.spin > 0 && !M.spin) say('oel', .8);
+      const off = Math.abs(T.x) > 1;
+      if (T.lives < M.lives) say(off ? 'wiese' : 'treffer', 1); else if (T.turbos > (M.fast || 0)) say('turbo', .5); else if (T.close > (M.tight || 0)) say('knapp', .5); else if (T.passed > M.passed) say('vorbei', .1); else if (T.spin > 0 && !M.spin) say('oel', .8);
       const part = Math.floor(T.pos / RennenRegeln.SCENE); if (part > M.part) { M.part = part; say('szene', .5); }
-      M.lives = T.lives; M.passed = T.passed; M.spin = T.spin > 0;
+      M.lives = T.lives; M.passed = T.passed; M.fast = T.turbos; M.tight = T.close; M.spin = T.spin > 0;
       return 50;
     },
     // Im Zeitraffer: Jeder Handgriff lässt eine Sekunde mehr vergehen
     licht(a) {
       const L = LichtRegeln, t = a.target;
+      const out = T.heaven ? T.heaven.on.filter(o => o === 2).length : T.map ? T.map.roads.filter(r => r[2] === 2).length : 0; if (out > (M.out || 0)) say('patzer', 1); M.out = out;
       if (!t) { L.tick(T, 1); return 200; }
       const pick = { wax: '[data-do=wax]', pull: '[data-do=pull]', event: '[data-news] button', town: '.ask button', job: '.ask button', fork: '.fork button:not(:disabled)', road: '.spot [data-road]:not(:disabled)', guard: '[data-do=guard]', einfach: '[data-kind=einfach]', fein: '[data-kind=fein]', sign: '.offer button', meteor: '.meteor', shade: '[data-do=shade]', star: '.spot [data-light]:not(:disabled)' }[t] ||
         (L.SHOP[t] ? `[data-buy=${t}]` : `.list [data-k=${t}]`);
