@@ -1052,6 +1052,10 @@ test('Musikkino: Zwischentitel für jedes Spiel, und das Kino fasst Partien und 
   for (const [id, l] of Object.entries(lines)) ok(l.los && (l.gewonnen || l.verloren) && Object.values(l).flat().every(t => typeof t === 'string' && t.length > 4 && t.length < 80), id);
   ok(!/Store\.|Stats\./.test(code), 'speichert nichts');
 });
+test('Einstellungen: Hinweis auf KI und Lizenzen, die verwiesenen Dateien gibt es', () => {
+  const src = read('js/app.js'); for (const t of ['mit KI erzeugt', 'generated with AI', '<b>Claude</b>', '<b>Suno</b>', '<b>Stable Audio</b>', 'keine einzige Bilddatei']) ok(src.includes(t), t);
+  const files = [...src.matchAll(/link\('([^']+)'/g)].map(m => m[1]); eq([...new Set(files)].sort(), ['LICENSE', 'README.md#datenschutz', 'radio/LIZENZ.md'], 'Verweise'); files.forEach(f => ok(read(f.split('#')[0]).length > 200, f)); ok(read('README.md').includes('\n## Datenschutz\n'), 'Abschnitt im README');
+});
 test('Siegfeier: jedes Spiel feiert, und nichts bleibt liegen', () => {
   for (const f of ['minen', 'solitaer', 'sudoku', 'doppelt', 'schiffe', 'schlange', 'farbcode', 'paare', 'schatz', 'kreuzwort', 'gitter', 'licht', 'wuerfel']) ok(/Feier\.run\(/.test(read(`js/${f}.js`)), f + ' feiert');
   for (const f of ['bilder', 'rennen']) ok(/api\.party\(\)/.test(read(`js/${f}.js`)), f + ' lässt Konfetti fallen');

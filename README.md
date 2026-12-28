@@ -4,8 +4,7 @@ Kleine Spiele für zwischendurch auf einer einzigen Seite: **Minenfeld**, **Soli
 **Fünf Würfel**, **Schlange**, **Überholspur**, **Farbcode**, **Paare finden**, **Schatzgräber**, **Kreuzworträtsel**, **Wörtergitter** und **Lichtermeer**.
 
 Läuft komplett im Browser, ohne Installation, ohne Werbung und ohne externe Bibliotheken – online oder als einzelne Datei
-auch ganz ohne Internet. Die Grafik wird im Programm
-gezeichnet.
+auch ganz ohne Internet. Alle Grafiken zeichnet das Programm selbst, während du spielst; in den Spielen steckt keine einzige Bilddatei.
 
 *English:* a small collection of classic pastimes – minefield, solitaire, sudoku, picture puzzles, a number-merging
 puzzle, sinking ships and a dice game against the computer, snake, a racing game, a colour code, pairs, a treasure-digging game,
@@ -77,9 +76,12 @@ Wie ein weiteres Spiel dazukommt, steht in [CONTRIBUTING.md](CONTRIBUTING.md#ein
 
 ## Klänge und Musik
 
-Kartenklänge, Explosion, Treffer, Platschen, Graben, Truhe, Biss, die Melodien am Partieende und die Hintergrundmusik sind **mit KI erzeugt** (Stable Audio 3.0 von
-[Stability AI](https://stability.ai/)) und danach zugeschnitten. Alle übrigen Töne entstehen im Programm.
-*The card, explosion, hit, splash, digging, chest and bite sounds, the closing jingles and the background music were generated with AI (Stable Audio 3.0).*
+Kurzweil ist mit KI entstanden: Programmierung und Liedtexte mit Claude ([Anthropic](https://www.anthropic.com/)), Klänge und Hintergrundmusik mit Stable Audio,
+das Alte Radio mit Suno. *Made with AI: programming and lyrics with Claude, sounds and background music with Stable Audio, the Old Radio with Suno.*
+
+Die Aufnahmen in den Spielen (Karten, Würfel, Motor, Graben, Biss und viele mehr), die Melodien am Partieende und die Hintergrundmusik sind **mit KI erzeugt** (Stable Audio 3.0 von
+[Stability AI](https://stability.ai/)) und danach zugeschnitten. Kurze Klicks und Signale entstehen im Programm.
+*The recorded sounds in the games, the closing jingles and the background music were generated with AI (Stable Audio 3.0).*
 
 Die Liste „Weltreise“: Zum Stück „Leises Trio“, das auch in der Offline-Datei steckt, kommen zwölf weitere, an Musik aus aller Welt angelehnt. Sie laufen in zufälliger Reihenfolge, der Knopf neben dem Titel
 springt weiter. In der Liste hinter dem Lautsprecher lassen sich einzelne Stücke direkt abspielen oder aus der Zufallsfolge herausnehmen:
@@ -127,7 +129,7 @@ Musik und Gesang sind **mit KI erzeugt** ([Suno](https://suno.com/)), die Texte 
 ## Datenschutz
 
 - **Keine Cookies, kein Tracking, keine Analyse-Dienste, keine Inhalte von anderen Servern.** Einzig die Verweise auf Archipel und Rechtsdrall
-  (als „online ↗“ gekennzeichnet) und auf den Quelltext öffnen auf Klick eine andere Seite.
+  (als „online ↗“ gekennzeichnet) sowie auf Quelltext und Lizenzen öffnen auf Klick eine andere Seite.
 - Partien, Statistik und Einstellungen liegen nur in deinem Browser (localStorage). Unter **Einstellungen → Alles löschen**
   entfernst du sie wieder.
 - Die Online-Fassung liegt auf GitHub Pages. GitHub verarbeitet dabei technisch notwendige Daten wie die IP-Adresse, siehe
