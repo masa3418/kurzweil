@@ -108,7 +108,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Stück nicht erreichbar, springt der Ersatz ein. Aufbau der Dateien: CONTRIBUTING.md; das Format beibehalten, damit neue Pakete auch mit
   älteren Offline-Fassungen laufen.
 - **Altes Radio** ist die Standardmusik (Wunsch des Nutzers): eine von zwei Listen im Player (`listOf`, `Sfx.list`). Beim Öffnen eines Spiels beginnt sein
-  Lied (`THEMES`, `theme`), danach geht es zufällig weiter. Fünfzehn Lieder mit Gesang in `radio/`, zu jedem Spiel eines (für Minigolf, Mau-Mau und Stellwerk kommen sie noch, im Test unter `quiet`), vom Nutzer mit Suno erzeugt (Bezahl-Abo), Texte von
+  Lied (`THEMES`, `theme`), danach geht es zufällig weiter. Achtzehn Lieder mit Gesang in `radio/`, zu jedem Spiel eines, vom Nutzer mit Suno erzeugt (Bezahl-Abo), Texte von
   Claude. Sie laufen einmal durch (`once`), dann kommt das nächste. Eigene Lizenz (`radio/LIZENZ.md`, nicht MIT), der Vermerk „made with suno“ in den MP3s
   muss bleiben (Test). Offline ein eigenes Paket, damit `kurzweil-musik.paket` unverändert bleibt. Umwandeln: `tools/musik.py lied`.
   In neuen Texten und Titeln keine Künstler, fremden Liedzeilen oder fremden Spiele nennen.
