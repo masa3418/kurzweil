@@ -15,33 +15,50 @@ const Stellwerk = (() => {
     { name: tt('Berge', 'Mountains'), col: '#8b56c2', ink: '#fff', d: 'M2 19l7-12 4 7 2-3 7 8zM7 11l2 2 2-2' },
     { name: tt('See', 'Lake'), col: '#d9486e', ink: '#fff', d: 'M3 9q3-3 6 0t6 0 6 0M3 14q3-3 6 0t6 0 6 0M3 19q3-3 6 0t6 0 6 0' },
   ];
+  // Dienstwoche: Tage und ihre Besonderheiten
+  const DAYS = tt('Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag', 'Monday Tuesday Wednesday Thursday Friday Saturday Sunday').split(' ');
+  const TWIST = [
+    [tt('Ruhiger Anfang', 'A gentle start'), tt('Stell die Weichen, damit jeder Zug zu seiner Farbe findet.', 'Set the points so that every train finds its colour.')],
+    [tt('Nebel', 'Fog'), tt('Wohin ein Zug will, siehst du erst, wenn er aus dem Nebel kommt.', 'You only see where a train is going once it leaves the fog.')],
+    [tt('Markttag', 'Market day'), tt('Jeder zweite Zug will zum Markt. Rote Signale halten Züge auf.', 'Every other train is heading for the market. Red signals hold trains back.')],
+    [tt('Rost', 'Rust'), tt('Immer wieder klemmt eine Weiche. Tipp sie dreimal an, bis sie nachgibt.', 'Now and then a set of points jams. Tap it three times until it gives way.')],
+    [tt('Feierabendverkehr', 'Rush hour'), tt('Von 16 bis 19 Uhr kommen die Züge besonders dicht.', 'Between 4 and 7 pm the trains come thick and fast.')],
+    [tt('Offenes Gatter', 'The open gate'), tt('Der Bauer hat das Gatter offen gelassen: Heute laufen viele Kühe herum.', 'The farmer left the gate open: lots of cows are about today.')],
+    [tt('Der große Sonntag', 'The big Sunday'), tt('Klemmende Weichen, Kühe und Feierabendverkehr, alles an einem Tag.', 'Jammed points, cows and rush hour, all in one day.')],
+  ];
   const ICON = GOALS.map(q => new Path2D(q.d));
   let S, api, box, cv, g, pads = [], cowPad, lab, W = 0, H = 0, u = 1, ox = 0, oy = 0, dpr = 1, tall = false, run = false, frame = 0, last = 0, sum = 0, pops = [], boom = null, base = null, note = null, said = {}, braked = new Set(), rolls = new Set(), squeal = -9;
-  const over = () => S.status !== 'neu' && S.status !== 'laeuft', P = () => R.plan(S.level);
+  const over = () => S.status !== 'neu' && S.status !== 'laeuft', P = () => R.plan(S), fog = T => !R.known(S, T);
   const FX = 16, FY = 9, at = (x, y) => (tall ? [ox + (FY - y) * u, oy + x * u] : [ox + x * u, oy + y * u]);      // Plan → Bild
 
   function start(stage, a, state) {
     stop();
-    S = state; api = a; W = 0; sum = 0; pops = []; boom = null; base = null; said = {}; braked = new Set(); rolls = new Set(); squeal = -9;
+    S = state; api = a; said = {}; build(stage);
+  }
+  function build(stage) {
+    W = 0; sum = 0; pops = []; boom = null; base = null; shown = ''; braked = new Set(); rolls = new Set(); squeal = -9;
     box = document.createElement('div'); box.className = 'sw'; const p = P();
     box.innerHTML = `<canvas role="img" aria-label="${tt('Gleisplan', 'Track plan')}"></canvas>${p.switches.map((_, k) => `<button class="pad w" data-w="${k}"></button>`).join('')}${p.sig.map((_, k) => `<button class="pad s" data-g="${k}"></button>`).join('')}<button class="pad cow" hidden aria-label="${tt('Kuh verscheuchen', 'Shoo the cow')}"></button><div class="note"></div>`;
     cv = box.querySelector('canvas'); g = cv.getContext('2d'); note = box.querySelector('.note'); cowPad = box.querySelector('.cow');
     pads = [...box.querySelectorAll('.w, .s')];
     pads.forEach(b => { b.onpointerdown = e => { if (!e.button) { e.preventDefault(); hit(b); } }; b.onclick = e => { if (e.detail === 0) hit(b); }; });      // detail 0: Tastatur oder Skript
     cowPad.onpointerdown = e => { e.preventDefault(); shoo(); }; cowPad.onclick = e => { if (e.detail === 0) shoo(); };
-    note.onclick = go;
+    note.onclick = e => { if (e.target.closest('button')) go(); };
     stage.replaceChildren(box); resize(); info();
   }
   function stop() { if (run) api.motor(null); run = false; cancelAnimationFrame(frame); }
-  function go() { if (run || over()) return; if (S.status === 'neu') { S.status = 'laeuft'; api.started(); api.sound('pfiff'); } run = true; last = performance.now(); sum = 0; info(); frame = requestAnimationFrame(loop); }
+  function go() {
+    if (run || over()) return; cancelAnimationFrame(frame); if (S.rest) { R.morning(S); build(box.parentElement); api.sound('pfiff'); api.save(); }
+    if (S.status === 'neu') { S.status = 'laeuft'; api.started(); api.sound('pfiff'); } run = true; last = performance.now(); sum = 0; info(); frame = requestAnimationFrame(loop);
+  }
   function pause() { if (!run) return; run = false; cancelAnimationFrame(frame); api.motor(null); rolls.clear(); api.save(); info(); draw(); }
   function hit(b) {
-    if (over()) return; go();
-    if (b.dataset.w !== undefined) { if (R.flip(S, +b.dataset.w)) api.sound('weiche'); else { api.sound('falsch'); const [x, y] = P().node[P().switches[+b.dataset.w]]; pop(x, y, tt('Besetzt!', 'Occupied!'), '#ffe08a'); } }
+    if (over() || S.rest) return; go();
+    if (b.dataset.w !== undefined) { const k = +b.dataset.w, did = R.flip(S, k); if (did === 'klemmt') { api.sound('weiche'); const [x, y] = P().node[P().switches[k]]; pops = pops.filter(q => !q.jam); pop(x, y, S.jam.left > 1 ? tt(`Klemmt! Noch ${S.jam.left}-mal`, `Jammed! ${S.jam.left} more`) : tt('Klemmt! Noch einmal', 'Jammed! Once more'), '#ffd0a0'); pops[pops.length - 1].jam = true; } else if (did) api.sound('weiche'); else { api.sound('falsch'); const [x, y] = P().node[P().switches[+b.dataset.w]]; pop(x, y, tt('Besetzt!', 'Occupied!'), '#ffe08a'); } }
     else if (R.signal(S, +b.dataset.g)) api.sound('signal');
     labels(); draw();
   }
-  function shoo() { go(); if (R.shoo(S)) { api.sound('muh'); draw(); } }
+  function shoo() { if (over() || S.rest) return; go(); if (R.shoo(S)) { api.sound('muh'); draw(); } }
   const pop = (x, y, text, col) => pops.push({ t: 0, x, y, text, col });
 
   function loop(now) {
@@ -68,19 +85,28 @@ const Stellwerk = (() => {
     else if (what === 'rumms') { api.sound('rumms'); boom = { t: 0, x: L.at[0], y: L.at[1] }; pop(...L.at, tt('Rumms! Zwei Beschwerden', 'Crash! Two complaints'), '#ffb3a8'); }
     else if (what === 'stau') { api.sound('falsch'); api.toast(tt('Stau vor der Einfahrt: ein Zug wurde umgeleitet.', 'Jam at the entrance: a train was diverted.')); }
     else if (what === 'kuh') { api.sound('muh'); if (!said.kuh) { said.kuh = true; api.toast(tt('Eine Kuh auf dem Gleis! Tipp sie an.', 'A cow on the line! Tap it.')); } }
+    else if (what === 'klemmt') { api.sound('signal'); if (!said.jam) { said.jam = true; api.toast(tt('Eine Weiche klemmt! Tipp sie dreimal an.', 'A set of points is jammed! Tap it three times.')); } }
+    if (what === 'tag') { run = false; api.motor(null); rolls.clear(); api.sound('pfiff'); draw(); api.save(); }
     if (what === 'ende') {
       run = false; api.motor(null); draw(); info(); const good = S.status === 'gewonnen', text = tt(`${S.points} Punkte · ${S.right} Züge am Ziel`, `${S.points} points · ${S.right} trains delivered`);
-      api.finished(good ? tt('Feierabend! Schicht geschafft.', 'End of shift! Well done.') : tt('Zu viele Beschwerden.', 'Too many complaints.'), text, good);
+      const day = R.today(S) && DAYS[S.day];
+      if (day) { if (good) api.party(); api.finished(good ? tt('Dienstwoche geschafft!', 'You made it through the week!') : tt(`Zu viele Beschwerden am ${day}.`, `Too many complaints on ${day}.`), text, good); }
+      else api.finished(good ? tt('Feierabend! Schicht geschafft.', 'End of shift! Well done.') : tt('Zu viele Beschwerden.', 'Too many complaints.'), text, good);
       if (good) Feier.run(() => Feier.works(box, ['#ffd54a', '#ff6b57', '#7ee0ff', '#fff', '#8dff9e'], 12));
-    } else api.save();
+    } else if (what !== 'tag') api.save();
     info();
+  }
+  // Dienstplan der Woche: was geschafft ist, was heute kommt und womit zu rechnen ist
+  function diary() {
+    const next = S.day + (S.rest ? 1 : 0), [name, text] = TWIST[next], lives = S.rest ? Math.min(R.LIVES, S.lives + R.REST) : S.lives, begun = !S.rest && S.clock > 0;
+    return `${S.rest ? `<strong>${tt(`${DAYS[S.day]} geschafft!`, `${DAYS[S.day]} done!`)}</strong>` : ''}<div class="week" role="img" aria-label="${tt(`Tag ${next + 1} von 7`, `Day ${next + 1} of 7`)}">${DAYS.map((d, i) => `<i class="${i < next ? 'done' : i === next ? 'now' : ''}">${d.slice(0, tt(2, 3))}</i>`).join('')}</div><b>${DAYS[next]}: ${name}</b><span>${text}</span>${S.rest ? `<span class="calm">${tt(`Geduld ${lives} von ${R.LIVES}`, `Patience ${lives} of ${R.LIVES}`)}${lives > S.lives ? tt(' (+1 über Nacht)', ' (+1 overnight)') : ''}</span>` : ''}<button class="primary">${begun ? tt('Weiter', 'Resume') : tt(`${DAYS[next]} beginnen`, `Start ${DAYS[next]}`)}</button>`;
   }
   const time = () => { const h = R.hour(S); return `${Math.floor(h)}:${String(Math.floor(h % 1 * 6) * 10).padStart(2, '0')}`; };
   let shown = '';
   function info(quick) {
-    note.hidden = run || over(); note.innerHTML = `<button class="primary">${S.status === 'neu' ? tt('Schicht beginnen', 'Start the shift') : tt('Weiter', 'Resume')}</button><span>${tt('Stell die Weichen, damit jeder Zug zu seiner Farbe findet.', 'Set the points so that every train finds its colour.')}${P().merges.length ? ' ' + tt('Rote Signale halten Züge auf.', 'Red signals hold trains back.') : ''}</span>`;
+    note.hidden = run || over(); if (quick && run && [time(), S.points, S.lives, run, over()].join() === shown) return; note.innerHTML = R.today(S) ? diary() : `<button class="primary">${S.status === 'neu' ? tt('Schicht beginnen', 'Start the shift') : tt('Weiter', 'Resume')}</button><span>${tt('Stell die Weichen, damit jeder Zug zu seiner Farbe findet.', 'Set the points so that every train finds its colour.')}${P().merges.length ? ' ' + tt('Rote Signale halten Züge auf.', 'Red signals hold trains back.') : ''}</span>`;
     const now = [time(), S.points, S.lives, run, over()].join(); if (quick && now === shown) return; shown = now;
-    api.facts([[time(), tt('Uhr', 'Clock')], [S.points, tt('Punkte', 'Points')], [`${S.lives}/${R.LIVES}`, tt('Geduld', 'Patience')]]);
+    api.facts([[time(), R.today(S) ? DAYS[S.day] : tt('Uhr', 'Clock')], [S.points, tt('Punkte', 'Points')], [`${S.lives}/${R.LIVES}`, tt('Geduld', 'Patience')]]);
     api.tools([{ id: 'pause', icon: run ? 'i-pause' : 'i-play', label: run ? 'Pause' : S.status === 'neu' ? tt('Los', 'Go') : tt('Weiter', 'Resume'), off: over(), run: () => (run ? pause() : go()) }]);
     labels();
   }
@@ -122,9 +148,11 @@ const Stellwerk = (() => {
   const mixed = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   // Tageslicht: früh rosig, mittags klar, abends golden, nachts blau
   function light() { const h = R.hour(S), T = [[6, [255, 170, 120, .26]], [8.5, [255, 240, 210, .04]], [16, [255, 240, 210, .04]], [19, [255, 140, 60, .26]], [20.5, [40, 40, 110, .42]], [22, [18, 24, 78, .46]]]; let i = 0; while (i < T.length - 2 && h > T[i + 1][0]) i++; return mixed(T[i][1], T[i + 1][1], Math.max(0, Math.min(1, (h - T[i][0]) / (T[i + 1][0] - T[i][0])))); }
-  function badge(x, y, r, k, ring) { g.fillStyle = ring || 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(x, y, r + 2.5, 0, 7); g.fill(); g.fillStyle = GOALS[k].col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); const s = r / 14.5; g.save(); g.translate(x - 12 * s, y - 12.3 * s); g.scale(s, s); g.strokeStyle = GOALS[k].ink; g.lineWidth = 2.3; g.lineCap = g.lineJoin = 'round'; g.stroke(ICON[k]); g.restore(); }
+  function badge(x, y, r, k, ring) {
+    if (k === null) { g.fillStyle = ring; g.beginPath(); g.arc(x, y, r + 2.5, 0, 7); g.fill(); g.fillStyle = '#6d7880'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${r * 1.5}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', x, y + r * .08); return; }
+    g.fillStyle = ring || 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(x, y, r + 2.5, 0, 7); g.fill(); g.fillStyle = GOALS[k].col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); const s = r / 14.5; g.save(); g.translate(x - 12 * s, y - 12.3 * s); g.scale(s, s); g.strokeStyle = GOALS[k].ink; g.lineWidth = 2.3; g.lineCap = g.lineJoin = 'round'; g.stroke(ICON[k]); g.restore(); }
   function draw() {
-    if (!W) return; const p = P(), id = [W, H, dpr, S.level, tall].join(); if (!base || base.id !== id) { base = ground(); base.id = id; }
+    if (!W) return; const p = P(), id = [W, H, dpr, S.level, S.day, tall].join(); if (!base || base.id !== id) { base = ground(); base.id = id; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineJoin = 'round';
     // Gestellter Weg: hell; die andere Seite der Weiche bleibt grau und hat eine Lücke
     p.switches.forEach((n, k) => { const [a, b] = p.outOf(n), on = p.edge[S.set[k] ? b : a], off = p.edge[S.set[k] ? a : b], piece = (e, x, y) => { const pts = [R.spot(e, x)]; for (let d = x + .2; d < y; d += .2) pts.push(R.spot(e, d)); pts.push(R.spot(e, y)); g.beginPath(); pts.forEach(q => g.lineTo(...at(q[0], q[1]))); }; g.lineCap = 'round'; piece(off, .3, 1.05); g.strokeStyle = 'rgba(70,45,30,.75)'; g.lineWidth = u * .36; g.stroke(); piece(on, 0, 1.75); g.strokeStyle = '#22303a'; g.lineWidth = u * .42; g.stroke(); g.strokeStyle = '#ffe14d'; g.lineWidth = u * .2; g.stroke(); });
@@ -132,20 +160,27 @@ const Stellwerk = (() => {
     const list = [...S.trains].sort((a, b) => a.pos - b.pos); list.forEach(train);
     const [r, gg, b, a] = light(); g.fillStyle = `rgba(${r | 0},${gg | 0},${b | 0},${a.toFixed(3)})`; g.fillRect(0, 0, W, H);
     const night = Math.max(0, Math.min(1, (R.hour(S) - 18.8) / 1.5)); if (night) { (base.homes || []).forEach(([x, y, s]) => { g.fillStyle = `rgba(255,214,110,${night})`; g.fillRect(x, y, s, s); }); g.globalCompositeOperation = 'lighter'; list.forEach(T => { const [x, y, d] = R.along(S, T, .1), [px, py] = at(x, y), [qx, qy] = at(x + Math.cos(d) * 1.5, y + Math.sin(d) * 1.5), v = g.createRadialGradient(px, py, 0, (px + qx) / 2, (py + qy) / 2, u * 1.25); v.addColorStop(0, `rgba(255,230,150,${.6 * night})`); v.addColorStop(1, 'rgba(255,230,150,0)'); g.fillStyle = v; g.beginPath(); g.arc((px + qx) / 2, (py + qy) / 2, u * 1.25, 0, 7); g.fill(); }); g.globalCompositeOperation = 'source-over'; }
+    if (R.has(S, 'nebel')) mist();
     // Ab hier immer gut sichtbar, auch nachts: Weichen, Signale, Ziele, Zugschilder
-    p.switches.forEach((n, k) => { const [x, y] = at(...p.node[n]), lock = R.locked(S, k), e = p.edge[p.outOf(n)[S.set[k]]], q = R.spot(e, .9), [tx, ty] = at(q[0], q[1]), an = Math.atan2(ty - y, tx - x), rr = Math.max(13, u * .36); g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(x + 1.5, y + 2, rr + 1, 0, 7); g.fill(); g.fillStyle = lock ? '#c9c2b4' : '#fff'; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); g.strokeStyle = '#22303a'; g.lineWidth = 2.5; g.stroke(); g.save(); g.translate(x, y); g.rotate(an); g.fillStyle = lock ? '#857c6c' : '#b85c00'; g.beginPath(); g.moveTo(rr * .68, 0); g.lineTo(-rr * .25, -rr * .55); g.lineTo(-rr * .05, 0); g.lineTo(-rr * .25, rr * .55); g.fill(); g.restore(); });
+    p.switches.forEach((n, k) => { const [x, y] = at(...p.node[n]), lock = R.locked(S, k), jam = S.jam && S.jam.k === k, e = p.edge[p.outOf(n)[S.set[k]]], q = R.spot(e, .9), [tx, ty] = at(q[0], q[1]), an = Math.atan2(ty - y, tx - x), rr = Math.max(13, u * .36); g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(x + 1.5, y + 2, rr + 1, 0, 7); g.fill(); g.fillStyle = lock ? '#c9c2b4' : jam ? '#ffb27a' : '#fff'; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); g.strokeStyle = jam ? '#a33a10' : '#22303a'; g.lineWidth = jam ? 3.5 : 2.5; g.stroke(); if (jam) for (let i = 0; i < 3; i++) { g.strokeStyle = i < S.jam.left ? '#a33a10' : 'rgba(255,255,255,.75)'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, rr + 6, -1.571 + i * 2.094 + .16, -1.571 + (i + 1) * 2.094 - .16); g.stroke(); } g.save(); g.translate(x, y); g.rotate(an); g.fillStyle = lock ? '#857c6c' : '#b85c00'; g.beginPath(); g.moveTo(rr * .68, 0); g.lineTo(-rr * .25, -rr * .55); g.lineTo(-rr * .05, 0); g.lineTo(-rr * .25, rr * .55); g.fill(); g.restore(); });
     p.sig.forEach((_, k) => { const [x, y, d, s] = sigAt(k), [sx, sy] = at(x, y), [px, py] = at(x + Math.sin(d) * .55 * s, y - Math.cos(d) * .55 * s), rr = Math.max(9, u * .2); g.strokeStyle = S.stop[k] ? '#ff3b30' : 'rgba(30,40,46,.6)'; g.lineWidth = S.stop[k] ? 5 : 2.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(px, py); g.lineTo(sx, sy); g.stroke(); g.fillStyle = '#1c242a'; g.beginPath(); g.roundRect(px - rr * 1.15, py - rr * 1.95, rr * 2.3, rr * 3.9, rr * .7); g.fill(); [['#ff3b30', '#4a2422', S.stop[k], -1], ['#3ddc6b', '#1f3d2a', !S.stop[k], 1]].forEach(([on, off, lit, s]) => { if (lit) { g.fillStyle = on + '55'; g.beginPath(); g.arc(px, py + s * rr * .88, rr * 1.35, 0, 7); g.fill(); } g.fillStyle = lit ? on : off; g.beginPath(); g.arc(px, py + s * rr * .88, rr * .72, 0, 7); g.fill(); }); });
-    list.forEach(T => { const [x, y] = R.along(S, T, .55), [px, py] = at(x, y), wait = R.KINDS[T.kind].wait, hot = T.age > wait * .75; badge(px, py, Math.max(11, u * .3), T.to, hot ? (T.age > wait ? '#ff3b30' : '#ffb020') : '#fff'); });
+    list.forEach(T => { const [x, y] = R.along(S, T, .55), [px, py] = at(x, y), wait = R.KINDS[T.kind].wait, hot = T.age > wait * .75; badge(px, py, Math.max(11, u * .3), fog(T) ? null : T.to, hot ? (T.age > wait ? '#ff3b30' : '#ffb020') : '#fff'); });
     p.out.forEach((n, k) => { const [x, y] = at(...p.node[n]), rr = Math.max(14, u * .42), [bx, by] = tall ? [x, y + rr + 2] : [x + rr + 2, y]; badge(bx, by, rr, k, '#fff'); g.font = `750 ${tall ? Math.max(10.5, Math.min(14, u * .29)) : Math.max(12, Math.min(15, u * .32))}px system-ui, sans-serif`; g.textBaseline = 'middle'; const text = GOALS[k].name, tx = tall ? bx : bx + rr + 6, ty = tall ? by + rr + 11 : by; g.textAlign = tall ? 'center' : 'left'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(20,30,24,.75)'; g.strokeText(text, tx, ty); g.fillStyle = '#fff'; g.fillText(text, tx, ty); });
     // Wartende vor der Einfahrt
-    S.queue.forEach((q, i) => q.forEach((T, k) => { const [x, y] = at(...p.node[p.in[i]]), d = 15 + k * 24; badge(tall ? x + (k + 1) * 26 : x + 2, tall ? y - 8 : y - 20 - d + 8, 9, T.to, '#ffb020'); }));
+    S.queue.forEach((q, i) => q.forEach((T, k) => { const [x, y] = at(...p.node[p.in[i]]), d = 15 + k * 24; badge(tall ? x + (k + 1) * 26 : x + 2, tall ? y - 8 : y - 20 - d + 8, 9, fog(T) ? null : T.to, '#ffb020'); }));
     if (S.cow) { const e = p.edge[S.cow.edge], [x, y] = R.spot(e, S.cow.at), [px, py] = at(x, y), s = Math.max(48, u * 1.3); cowPad.hidden = false; cowPad.style.cssText = `left:${px - s / 2}px;top:${py - s / 2}px;width:${s}px;height:${s}px`; } else cowPad.hidden = true;
     if (boom) { const [x, y] = at(boom.x, boom.y), k = Math.min(1, boom.t / .5); for (let i = 0; i < 9; i++) { const v = i * .7 + 1, d = u * (.3 + k * 1.1) * (.5 + rnd(i) * .7); g.fillStyle = `rgba(${i % 3 ? '235,238,242' : '255,190,90'},${(.85 * Math.max(0, 1 - boom.t / 1.4)).toFixed(2)})`; g.beginPath(); g.arc(x + Math.cos(v) * d, y + Math.sin(v) * d, u * (.25 + rnd(i + 7) * .3) * (1 + k * .6), 0, 7); g.fill(); } }
     pops.forEach(q => { const [x, y] = at(q.x, q.y), size = Math.max(14, Math.min(20, u * .42)); g.globalAlpha = Math.min(1, (1.5 - q.t) * 2.5); g.font = `800 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const half = g.measureText(q.text).width / 2 + 6, tx = Math.max(half, Math.min(W - half, x)), ty = Math.max(14, y - u * .75 - (calm.matches ? 0 : q.t * 22)); g.lineWidth = 4; g.strokeStyle = 'rgba(20,26,30,.8)'; g.strokeText(q.text, tx, ty); g.fillStyle = q.col; g.fillText(q.text, tx, ty); g.globalAlpha = 1; });
   }
+  // Nebelbank über der Einfahrt, dazu ein leichter Schleier über allem
+  function mist() {
+    const [x0, y0] = at(0, 4.5), [x1, y1] = at(2.9, 4.5), v = g.createLinearGradient(x0, tall ? y0 : 0, tall ? x0 : x1, tall ? y1 : 0); v.addColorStop(0, 'rgba(226,232,236,.92)'); v.addColorStop(.4, 'rgba(226,232,236,.72)'); v.addColorStop(1, 'rgba(226,232,236,0)');
+    g.fillStyle = 'rgba(226,232,236,.16)'; g.fillRect(0, 0, W, H); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 7; i++) { const drift = calm.matches ? 0 : Math.sin(S.clock * .25 + i * 1.7) * .5, [x, y] = at(.1 + rnd(i + 60) * 1.4 + drift, .6 + i * 1.3), r = u * (.8 + rnd(i + 70) * .6), c = g.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, 'rgba(240,244,246,.5)'); c.addColorStop(1, 'rgba(240,244,246,0)'); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  }
   // Zug: Wagen für Wagen auf der Strecke, die Lok vorn
   function train(T) {
-    const len = R.cars(T), n = T.kind === 'gueter' ? 5 : T.kind === 'eil' ? 3 : 2, gap = .07, one = (len - gap * (n - 1)) / n, col = GOALS[T.to].col, wide = u * .44;
+    const len = R.cars(T), n = T.kind === 'gueter' ? 5 : T.kind === 'eil' ? 3 : 2, gap = .07, one = (len - gap * (n - 1)) / n, col = fog(T) ? '#8b969d' : GOALS[T.to].col, wide = u * .44;
     for (let k = n - 1; k >= 0; k--) {
       const mid = k * (one + gap) + one / 2, [x, y] = R.along(S, T, mid - one * .4), [x2, y2] = R.along(S, T, mid + one * .4), [ax, ay] = at(x, y), [bx, by] = at(x2, y2), an = Math.atan2(ay - by, ax - bx), L = one * u;
       g.save(); g.translate((ax + bx) / 2, (ay + by) / 2); g.fillStyle = 'rgba(0,0,0,.28)'; g.save(); g.translate(2, 3); g.rotate(an); g.beginPath(); g.roundRect(-L / 2, -wide / 2, L, wide, u * .1); g.fill(); g.restore(); g.rotate(an);
@@ -173,7 +208,7 @@ const Stellwerk = (() => {
 
   return {
     id: 'stellwerk', name: tt('Stellwerk', 'Signal Box'), text: tt('Weichen stellen, Züge halten, Kühe verscheuchen: eine Schicht im Bahnhof.', 'Set points, hold trains, shoo cows: one shift at the station.'),
-    levels: [['dorf', tt('Dorfbahnhof', 'Village station')], ['stadt', tt('Stadtbahnhof', 'Town station')], ['knoten', tt('Knotenbahnhof', 'Junction')]], stats: ['played', 'won', 'top'],
+    levels: [['dorf', tt('Dorfbahnhof', 'Village station')], ['stadt', tt('Stadtbahnhof', 'Town station')], ['knoten', tt('Knotenbahnhof', 'Junction')], ['woche', tt('Dienstwoche', 'Full week')]], stats: ['played', 'won', 'top'],
     help: tt(`
       <p>Züge kommen von links (am Handy von oben) und wollen zu einem Ziel. Farbe und Zeichen auf dem Zug verraten, zu welchem. Deine Schicht geht von 6 bis 22 Uhr, das sind etwa vier Minuten.</p>
       <ul><li><b>Weichen:</b> Tipp auf die runden Schilder. Der Pfeil zeigt, wohin der nächste Zug fährt. Solange ein Zug darüberfährt, ist die Weiche verriegelt.</li>
@@ -182,6 +217,7 @@ const Stellwerk = (() => {
       <li><b>Punkte:</b> 10 je Zug, 15 für Eilzüge, 12 für Güterzüge, jeder fünfte pünktliche in Folge bringt 10 extra. Wer zu lange wartet, kommt verspätet an und zählt weniger. Ein roter Ring heißt: Es ist schon zu spät.</li>
       <li><b>Geduld:</b> Ein falsches Ziel oder ein Stau vor der Einfahrt kostet einen Punkt Geduld, ein Zusammenstoß zwei. Sind alle fünf weg, ist die Schicht vorbei.</li>
       <li>Manchmal steht eine <b>Kuh</b> auf dem Gleis. Tipp sie an.</li>
+      <li><b>Dienstwoche:</b> sieben kürzere Schichten auf allen drei Bahnhöfen, jede dichter als die letzte und mit einer Besonderheit. Die Geduld nimmst du mit in den nächsten Tag, über Nacht kommt ein Punkt zurück. Geschafft ist sie am Sonntagabend. Zwischen den Tagen kannst du aufhören und später weiterspielen.</li>
       <li><b>Tastatur:</b> <kbd>1</kbd>–<kbd>6</kbd> Weichen, <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> … Signale, <kbd>K</kbd> Kuh, <kbd>Leertaste</kbd> Pause</li></ul>`, `
       <p>Trains arrive from the left (on phones from the top) and want to reach a destination. The colour and sign on the train tell you which one. Your shift runs from 6 am to 10 pm, which is about four minutes.</p>
       <ul><li><b>Points:</b> tap the round plates. The arrow shows where the next train will go. While a train is passing, the points are locked.</li>
@@ -190,6 +226,7 @@ const Stellwerk = (() => {
       <li><b>Score:</b> 10 per train, 15 for expresses, 12 for freight trains, and every fifth one on time in a row earns 10 extra. If a train waits too long it arrives late and counts for less. A red ring means it is already too late.</li>
       <li><b>Patience:</b> a wrong destination or a jam at the entrance costs one point of patience, a crash two. When all five are gone, the shift is over.</li>
       <li>Sometimes a <b>cow</b> stands on the line. Tap it.</li>
+      <li><b>Full week:</b> seven shorter shifts at all three stations, each busier than the last and with a twist of its own. Your patience carries over to the next day, and one point returns overnight. You have made it on Sunday evening. You can stop between days and carry on later.</li>
       <li><b>Keyboard:</b> <kbd>1</kbd>–<kbd>6</kbd> points, <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> … signals, <kbd>K</kbd> cow, <kbd>Space</kbd> to pause</li></ul>`),
     preview() {
       const track = 'M-10 84H92C118 84 122 40 150 40H322M92 84H322M150 84C176 84 180 130 208 130H322', wagon = (x, y, c, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-25" y="-10" width="50" height="20" rx="5" fill="${c}" stroke="#0005"/><rect x="-20" y="-6" width="37" height="12" rx="2" fill="#fff5"/></g>`;
