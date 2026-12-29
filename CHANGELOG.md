@@ -10,10 +10,11 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
 - **Neues Spiel „Mau-Mau“:** gegen einen bis drei Mitspieler mit Eigenheiten: Eine vergisst ständig das „Mau“, einer hortet Buben. Sie sehen nur ihre eigenen Karten. Hausregeln sind einstellbar.
 - **Neues Spiel „Stellwerk“:** Weichen und Signale stellen, damit jeder Zug sein Ziel findet. Eine Schicht dauert etwa vier Minuten, vom Morgenrot bis in die Nacht, auf drei Bahnhöfen.
   Güterzug, Personenzug und Eilzug hört man am Fahrgeräusch.
+  Höchste Stufe ist die Dienstwoche: sieben Schichten von Montag bis Sonntag, mit Nebel, Markttag, klemmenden Weichen, Feierabendverkehr und vielen Kühen.
 - **Drei neue Lieder** im Alten Radio, zu jedem neuen Spiel eines: Hawaiigitarre, ein deutscher Schlager und ein Eisenbahn-Swing.
 
 *English:* three new games: Mini Golf (27 holes with windmills, water, pipes and moving obstacles, alone or for two), Mau-Mau (the German card classic against up to three quirky opponents, with
-house rules) and Signal Box (set points and signals so that every train finds its way, one shift takes about four minutes), each with its own song.
+house rules) and Signal Box (set points and signals so that every train finds its way, one shift takes about four minutes; the top level is a full week of seven shifts with fog, market day, jammed points, rush hour and stray cows), each with its own song.
 
 ## 0.8.0
 

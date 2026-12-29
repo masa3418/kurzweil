@@ -1097,11 +1097,21 @@ test('Mau-Mau: der Computer sieht keine fremden Karten, alle Gegner sind schlagb
   for (const [level, low, high] of [['zwei', .38, .7], ['vier', .15, .45]]) { let won = 0; for (let k = 1; k <= 150; k++) { const r = makeRand(k), P0 = Q.create(level, r); for (let n = 0; n < 4000 && ['neu', 'laeuft'].includes(P0.status); n++) { if (P0.ended !== null) { Q.next(P0); continue; } const p = P0.turn, a = Q.decide(Q.view(P0, p), p ? P0.who[p - 1] : 'blum', r); if (a.mau) Q.say(P0, p); ok(a.play !== undefined ? Q.play(P0, a.play, a.wish) : a.draw ? Q.draw(P0) : Q.skip(P0), 'erlaubter Zug'); if (n % 40 === 0) eq(Q.sanitize(clone(P0)), P0, 'Speicherprüfung'); } if (P0.status === 'gewonnen') won++; } ok(won / 150 > low && won / 150 < high, `${level}: ${won} von 150`); }
 });
 test('Stellwerk: jede Schicht ist zu schaffen, Nichtstun nicht', () => {
-  const shift = (level, seed, lag) => { const S = T0.create(level, makeRand(seed)); let w = 0; for (let n = 0; n < 60 * 420 && ['neu', 'laeuft'].includes(S.status); n++) { T0.step(S, 1 / 60); w -= 1 / 60; if (w <= 0 && lag < 99) { const a = T0.advise(S); if (a) { if (a.shoo) T0.shoo(S); else if (a.flip !== undefined) T0.flip(S, a.flip); else T0.signal(S, a.signal); w = lag; } } if (n % 1500 === 0) { const { last, ...z } = S; eq(T0.sanitize(clone(z)), z, 'Speicherprüfung'); } } return S; };
-  for (const level of Object.keys(T0.LEVELS)) {
+  let days = [];
+  const shift = (level, seed, lag) => { days = []; const S = T0.create(level, makeRand(seed)); let w = 0; for (let n = 0; n < 60 * 1400 && ['neu', 'laeuft'].includes(S.status); n++) { if (S.rest) { days.push(S.day); eq(T0.sanitize(clone((({ last, ...z }) => z)(S))).rest, true, 'Feierabend gespeichert'); T0.morning(S); } T0.step(S, 1 / 60); w -= 1 / 60; if (w <= 0 && lag < 99) { const a = T0.advise(S); if (a) { if (a.shoo) T0.shoo(S); else if (a.flip !== undefined) T0.flip(S, a.flip); else T0.signal(S, a.signal); w = lag; } } if (n % 1500 === 0) { const { last, ...z } = S; eq(T0.sanitize(clone(z)), z, 'Speicherprüfung'); } } return S; };
+  for (const level of ['dorf', 'stadt', 'knoten']) {
     const P0 = T0.plan(level); P0.in.forEach(n => eq(P0.reach[n].length, P0.out.length, `${level}: von ${n} aus sind alle Ziele erreichbar`));
     for (let k = 1; k <= 4; k++) { const S = shift(level, k, .5); ok(S.status === 'gewonnen' && S.right > 30, `${level} ${k}: ${S.status}, ${S.right} am Ziel`); } eq(shift(level, 1, 1e9).status, 'verloren', level + ' ohne Fahrdienstleiter');
   }
+  for (let k = 1; k <= 3; k++) { const S = shift('woche', k, .3); ok(S.status === 'gewonnen' && S.day === 6, `Dienstwoche ${k}: ${S.status} am Tag ${S.day + 1}`); eq(days, [0, 1, 2, 3, 4, 5], 'sechs Nächte'); }
+  let lost = 0; for (let k = 1; k <= 4; k++) if (shift('woche', k, 1.7).status === 'verloren') lost++; ok(lost >= 3, 'gemächlich ist die Woche kaum zu schaffen');
+});
+test('Stellwerk: Dienstwoche mit Nebel, klemmender Weiche, Nachtruhe und alten Partien', () => {
+  const S = T0.create('woche', makeRand(1)); S.lives = 2; ok(!T0.morning(S), 'erst nach Feierabend'); S.rest = true; eq(T0.step(S, 1), [], 'nachts fährt nichts'); ok(T0.morning(S) && S.day === 1 && S.lives === 3 && S.clock === 0 && !S.rest, 'neuer Tag, ein Punkt Geduld zurück');
+  const t = { id: 1, kind: 'regio', to: 1, way: [0], pos: .5, v: 1, age: 0, stuck: 0 }; ok(!T0.known(S, t) && T0.known(S, { ...t, pos: 2 }) && T0.known(T0.create('dorf', makeRand(1)), t), 'Nebel verbirgt das Ziel nur kurz');
+  S.trains = [t]; eq(T0.advise(S), null, 'auch der Vorspieler sieht nicht durch den Nebel'); S.trains = []; S.day = 3; S.rest = false; Object.assign(S, clone((Z => { Z.day = 2; Z.rest = true; T0.morning(Z); return Z; })(T0.create('woche', makeRand(2))))); S.jam = { k: 1, left: 3 };
+  eq([T0.flip(S, 1), S.set[1], T0.flip(S, 1), T0.flip(S, 1), S.set[1], S.jam], ['klemmt', 0, 'klemmt', true, 1, null], 'dreimal tippen'); ok(T0.flip(S, 1) === true, 'danach leicht');
+  const old = T0.create('stadt', makeRand(1)); for (const k of ['day', 'rest', 'jam', 'jamAt']) delete old[k]; ok(T0.sanitize(clone(old)), 'Partien von früher laufen weiter'); ok(!T0.sanitize({ ...clone(old), day: 3 }), 'Tag nur in der Dienstwoche');
 });
 test('Stellwerk: Signal, Einmündung, verriegelte Weiche, Kuh', () => {
   const S = T0.create('stadt', makeRand(1)), P0 = T0.plan('stadt'), train = (id, k, pos) => ({ id, kind: 'regio', to: 2, way: [k], pos, v: 1.75, age: 0, stuck: 0 }), run = (Z, sec) => { const out = []; for (let k = 0; k < sec * 60; k++) out.push(...T0.step(Z, 1 / 60)); return out; }; S.next = S.cowAt = 9e4;
