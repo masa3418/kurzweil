@@ -305,7 +305,7 @@ const Vorspieler = (() => {
       if (S.status === 'neu' || (S.phase === 1 && S.machine < 6)) { const a = L.advice(S); if (!a.target || a.target === 'pull' || a.have < a.want) return { target: 'pull' }; }
       const a = L.advice(S);
       // Manchmal verschläft er einen Sturm oder einen Schatten, das entscheidet sich je Gefahr nur einmal
-      if (['guard', 'shade'].includes(a.target)) { const id = a.target === 'guard' ? S.map.storm : S.heaven.shade.until; if (M.danger !== id) { M.danger = id; M.asleep = rand() < .35; } if (M.asleep) { const L2 = L.advice({ ...S, map: S.map && { ...S.map, safe: 1 }, heaven: S.heaven && { ...S.heaven, shade: null } }); return L2.target && L2.have >= L2.want ? { target: L2.target } : { wait: true }; } }
+      if (['guard', 'shade'].includes(a.target)) { const id = a.target === 'guard' ? S.map.storm : (S.heaven.front || S.heaven.shade).until; if (M.danger !== id) { M.danger = id; M.asleep = rand() < .35; } if (M.asleep) { const L2 = L.advice({ ...S, map: S.map && { ...S.map, safe: 1 }, heaven: S.heaven && { ...S.heaven, shade: null, front: null } }); return L2.target && L2.have >= L2.want ? { target: L2.target } : { wait: true }; } }
       return a.target && a.have >= a.want ? { target: a.target } : { wait: true };
     },
   };

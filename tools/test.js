@@ -691,7 +691,7 @@ function shine(level) {
       if (S.jobs.length) L.accept(S, 0);
       L.setKind(S, L.bestKind(S));
     } else if (S.phase === 2) { L.guard(S); const k = L.nextRoad(S); if (L.power(S) < L.need(S) + 30) L.buy(S, 'wind'); else if (k >= 0) L.wire(S, k); }
-    else { if (S.offer.length) L.pickSign(S, S.offer[1]); L.catchStar(S); L.repel(S); const n = L.nextStar(S); if (n.star >= 0 && !n.bots) L.light(S, n.star); }
+    else { if (S.offer.length) L.pickSign(S, S.offer[1]); L.catchStar(S); L.repel(S); const n = L.nextStar(S); if (n.star >= 0 && !n.bots) L.light(S, n.star, n.task); }
     if (S.event) L.decide(S, sec % 2);
     for (const k of L.open(S)) L.invent(S, k);
     if (sec % 300 === 0) eq(L.sanitize(clone(S)), S, 'gültig');
@@ -819,18 +819,35 @@ test('Lichtermeer: jedes Sternbild lässt sich Stern für Stern anzünden', () =
   }
 });
 test('Lichtermeer: Boten, Sternarten und Schatten', () => {
-  const S = above('kompass'), H = S.heaven; H.kind.fill('stern'); H.kind[1] = 'doppel'; H.kind[2] = 'riese'; H.kind[4] = 'pulsar'; H.kind[6] = 'nebel';
+  const S = above('kompass'), H = S.heaven; H.kind.fill('stern'); H.kind[1] = 'doppel'; H.kind[2] = 'riese'; H.kind[4] = 'pulsar'; H.kind[6] = 'nebel'; const stop = () => { S.nextCloud = S.nextMeteor = H.nextWish = H.nextFront = 9e8; }; stop();
   const K = L.room(S), grow = part => { const T = clone(S); T.bots = K * part; const b = T.bots; L.tick(T, 1); return T.bots - b; };
   ok(grow(.5) > grow(.1) * 2 && grow(.5) > grow(.95) * 2, 'halb voll wächst am schnellsten'); const T = clone(S), U = clone(S); L.tick(T, 40); for (let q = 0; q < 200; q++) L.tick(U, .2); ok(Math.abs(T.bots / U.bots - 1) < .001 && T.bots < K, 'Zeitsprünge stimmen, nie mehr als Platz');
-  S.bots = K; ok(L.light(S, 0) && !L.light(S, 0) && !L.lightable(S, 3) && L.lightable(S, 1) && L.room(S) > K, 'weiter nur entlang der Linien, mehr Platz');
-  const g = L.growRate(S); S.bots = 200; ok(L.light(S, 1) && L.growRate(S) > g * 1.15, 'Doppelstern'); const c3 = L.starCost(S, 3); S.bots = 200; L.light(S, 2); ok(Math.abs(L.starCost(S, 3) / c3 - L.SKYWARD.giant) < .01, 'Riese macht Nachbarn billiger');
+  S.bots = K; const [a, z] = [L.linksOf(S).find(l => l.includes(1)).find(i => i !== 1), H.kind.length]; ok(L.light(S, a) && !L.light(S, a) && L.lightable(S, 1) && [...H.on.keys()].filter(i => L.lightable(S, i)).length < z - 2 && L.room(S) > K, 'weiter nur entlang der Linien, mehr Platz');
+  // Aufgaben: Nest zählt beim Doppelstern doppelt, Linse macht dunkle Nachbarn billiger, Wache gibt es erst ab dem zweiten Bild
+  const g = L.growRate(S); S.bots = 200; ok(L.light(S, 1, 'nest') && L.growRate(S) > g * 1.3 && Math.abs(L.nestling(S, 1) - 2 * (L.SKYWARD.nest + L.SKYWARD.mate)) < .01, 'Doppelstern als Nest, ein heller Nachbar');
+  const dark = L.reach(S, 1).find(i => H.on[i] !== 1 && H.kind[i] === 'stern'), dear = L.starCost(S, dark); S.bots = 200; ok(!L.assign(S, 1, 'nest') && !L.assign(S, 1, 'wache') && L.assign(S, 1, 'linse') && L.growRate(S) < g * 1.4 && Math.abs(L.starCost(S, dark) / dear - L.SKYWARD.lens) < .01, 'als Linse'); eq(L.sanitize(clone(S)), S, 'gültig');
+  S.bots = 200; ok(!L.light(S, dark, 'wache') && !L.light(S, dark, 'x') && L.assign(S, 1, 'nest'), 'nur, was es schon gibt');
   const prices = [...Array(30).keys()].map(q => L.starCost({ ...S, clock: q }, 4)); ok(Math.max(...prices) > Math.min(...prices) * 3, 'Pulsar schwankt');
   H.shade = { star: 1, until: S.clock + 5 }; const V2 = clone(S), W2 = clone(S); W2.heaven.shield = 1; ok(L.repel(S) && !S.heaven.shade && !L.repel(S), 'vertrieben'); const b = W2.bots; ok(L.repel(W2) && W2.bots === b && !W2.heaven.shield, 'Schild');
-  L.tick(V2, 6); eq([V2.heaven.on[1], V2.stars < S.stars, L.lightable(V2, 1), !!L.sanitize(clone(V2))], [2, true, true, true], 'erloschen, aber wieder anzuzünden');
-  for (const bad of [{ ...H, kind: ['stern'] }, { ...H, on: H.on.map(() => 3) }, { ...H, shade: { star: 99, until: 1 } }, null]) eq(L.sanitize({ ...clone(S), heaven: bad }), null, 'ungültig');
+  V2.full = 1; V2.signs = ['biene', 'kompass']; V2.stars = 2e7; L.tick(V2, 6); eq([V2.heaven.on[1], V2.heaven.task[1], L.lightable(V2, 1), !!L.sanitize(clone(V2))], [2, '', true, true], 'erloschen, aber wieder anzuzünden');
+  for (const bad of [{ ...H, kind: ['stern'] }, { ...H, on: H.on.map(() => 3) }, { ...H, shade: { star: 99, until: 1 } }, { ...H, task: H.task.map(() => 'x') }, { ...H, wish: { what: 'x' } }, { ...H, front: { x: -1, until: 1 } }, null]) eq(L.sanitize({ ...clone(S), heaven: bad }), null, 'ungültig');
+});
+test('Lichtermeer: Wachen, Finsternis und Wünsche am Himmel', () => {
+  const S = above('kompass'), H = S.heaven, quiet = () => { S.nextCloud = S.nextMeteor = H.nextWish = H.nextFront = 9e8; }; Object.assign(S, { full: 3, signs: ['biene', 'eule', 'fuchs', 'kompass'], stars: 1e12 }); quiet(); H.kind.fill('stern'); H.on.fill(1); H.on[0] = 0; H.task = H.on.map(o => (o ? 'nest' : ''));
+  S.bots = L.room(S); H.front = { x: 20, until: S.clock + 5 }; const risk = L.darkened(S), i = risk[0]; ok(risk.length > 2 && L.assign(S, i, 'wache') && L.safe(S, i) && L.darkened(S).length < risk.length, 'Wache schützt sich und Nachbarn');
+  const T = clone(S), n = L.darkened(T).length; L.tick(T, 6); eq([T.heaven.on.filter(o => o === 2).length, T.heaven.front, T.heaven.on[i]], [Math.min(n, L.FRONT.most), null, 1], 'Finsternis löscht nur Unbewachtes'); ok(L.sanitize(clone(T)), 'gültig');
+  const U = clone(S), b = U.bots; ok(L.repel(U) && !U.heaven.front && U.bots < b, 'abgeschirmt'); L.tick(U, 6); ok(!U.heaven.on.includes(2), 'nichts erloschen'); S.heaven.front = null; S.heaven.shade = { star: i, until: S.clock + 5 }; L.tick(S, .1); eq(S.heaven.shade, null, 'Schatten weichen vor der Wache');
+  for (const w of [{ what: 'stern', n: 0, pay: 'ideen' }, { what: 'linse', n: 1, pay: 'schild' }, { what: 'schnuppe', n: 0, pay: 'boten' }]) {
+    const Z = clone(S); Z.heaven.wish = { ...w, name: 1, until: Z.clock + 30, time: 30 }; Z.bots = L.room(Z) * .5; ok(L.sanitize(clone(Z)), 'gültig'); L.tick(Z, .1); ok(Z.heaven.wish, 'noch offen'); const was = [Z.ideas, Z.heaven.shield];
+    if (w.what === 'stern') { Z.heaven.on[1] = 0; Z.heaven.task[1] = ''; Z.bots = L.room(Z); ok(L.light(Z, 0), 'angezündet'); } else if (w.what === 'linse') ok(L.assign(Z, i, 'linse'), 'umgeteilt'); else { Z.meteor = Z.clock + 5; L.catchStar(Z); }
+    ok(!Z.heaven.wish && Z.news.hope === w.pay && (w.pay !== 'ideen' || Z.ideas > was[0] + 300) && (w.pay !== 'schild' || Z.heaven.shield === was[1] + 1), 'erfüllt: ' + w.what); const V = clone(S); V.heaven.wish = { ...w, name: 1, until: V.clock + 1, time: 30 }; L.tick(V, 2); eq(V.heaven.wish, null, 'verfallen');
+  }
+  // Partien aus 0.8.0: Sterne ohne Aufgaben, in der langen Fassung kommen Sterne auf den Linien dazu
+  for (const level of ['normal', 'kurz']) { const O = above('krone'); O.level = level; const len = L.FIGURES.krone[0].length; O.heaven = { kind: ['doppel', 'riese', ...Array(len - 2).fill('stern')], on: [1, 1, ...Array(len - 2).fill(0)], beat: 5, shade: null, shield: 1 }; O.stars = 1e6; const N = L.sanitize(clone(O)); ok(N && N.heaven.on.length === L.pointsOf(N).length && (level === 'kurz') === (N.heaven.on.length === len), 'alte Partie ' + level); eq(N.heaven.task.slice(0, 2), ['nest', 'linse'], 'Aufgaben ergänzt'); L.tick(N, 1); ok(L.sanitize(clone(N)), 'gültig'); }
 });
 test('Lichtermeer: am Himmel zählen Reihenfolge und Zeitpunkt', () => {
   const mean = opt => sum([1, 2, 3, 4, 5, 6, 7, 8].map(k => sky(L, makeRand, 'kurz', k, opt).min)) / 8, base = mean({});
+  const tasks = ['zufall', 'nest', 'linse', 'wache'].map(task => sum([...Array(12).keys()].map(k => sky(L, makeRand, 'normal', k + 1, { task }).min)) / 12), wise = sum([...Array(12).keys()].map(k => sky(L, makeRand, 'normal', k + 1).min)) / 12; ok(tasks.every(m => m > wise * 1.04) && tasks[3] > wise * 1.25, `Aufgaben zählen: ${wise.toFixed(1)} gegen ${tasks.map(m => m.toFixed(1)).join(' ')}`);
   ok(mean({ star: 'zufall' }) > base * 1.15 && mean({ meteor: false }) > base * 1.1, 'planlos dauert länger'); const q = sky(L, makeRand, 'normal', 1), r = sky(L, makeRand, 'normal', 1, { shade: 'nie' }); ok(r.lost > q.lost + 3 && r.S.status === 'gewonnen', 'ohne Abwehr erlöschen Sterne, man kommt trotzdem ans Ziel');
   const ways = ['schwarm', 'spiegel'].flatMap(a => ['besen', 'prisma'].map(b => mean({ way: [a, b] }))); ok(Math.max(...ways) < Math.min(...ways) * 1.3, 'alle Wege brauchbar: ' + ways.map(m => m.toFixed(1)).join(' '));
 });
@@ -863,7 +880,7 @@ test('Lichtermeer: Sternbilder, Sternschnuppen und Wolken', () => {
   L.tick(S, 600); eq([S.clock, S.stars, S.offer], [clock, stars, offer], 'ohne Wahl steht die Zeit');
   ok(!L.pickSign(S, 'biene') && L.pickSign(S, offer[0]) && !S.offer.length, 'gewählt');
   const H = S.heaven, stop = () => { S.nextCloud = S.nextMeteor = 9e8; };
-  eq([H.kind.length, H.on.includes(1)], [L.FIGURES[offer[0]][0].length, false], 'alle Sterne dunkel'); stop(); eq(L.sanitize(clone(S)), S, 'gültig');
+  eq([H.kind.length, H.on.includes(1)], [L.pointsOf(S).length, false], 'alle Sterne dunkel'); stop(); eq(L.sanitize(clone(S)), S, 'gültig');
   ok(!L.catchStar(S), 'keine Schnuppe da'); S.meteor = S.clock + 5; const b = S.bots; ok(L.catchStar(S) && S.bots > b && !L.catchStar(S), 'gefangen');
   for (let k = 0; k < 200 && !S.full; k++) { stop(); S.bots = L.room(S); L.light(S, H.kind.findIndex((q, i) => L.lightable(S, i))); }
   S.news = null;
