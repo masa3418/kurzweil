@@ -16,13 +16,13 @@ const Stellwerk = (() => {
     { name: tt('See', 'Lake'), col: '#d9486e', ink: '#fff', d: 'M3 9q3-3 6 0t6 0 6 0M3 14q3-3 6 0t6 0 6 0M3 19q3-3 6 0t6 0 6 0' },
   ];
   const ICON = GOALS.map(q => new Path2D(q.d));
-  let S, api, box, cv, g, pads = [], cowPad, lab, W = 0, H = 0, u = 1, ox = 0, oy = 0, dpr = 1, tall = false, run = false, frame = 0, last = 0, sum = 0, pops = [], boom = null, base = null, note = null, said = {};
+  let S, api, box, cv, g, pads = [], cowPad, lab, W = 0, H = 0, u = 1, ox = 0, oy = 0, dpr = 1, tall = false, run = false, frame = 0, last = 0, sum = 0, pops = [], boom = null, base = null, note = null, said = {}, braked = new Set(), squeal = -9;
   const over = () => S.status !== 'neu' && S.status !== 'laeuft', P = () => R.plan(S.level);
   const FX = 16, FY = 9, at = (x, y) => (tall ? [ox + (FY - y) * u, oy + x * u] : [ox + x * u, oy + y * u]);      // Plan → Bild
 
   function start(stage, a, state) {
     stop();
-    S = state; api = a; W = 0; sum = 0; pops = []; boom = null; base = null; said = {};
+    S = state; api = a; W = 0; sum = 0; pops = []; boom = null; base = null; said = {}; braked = new Set(); squeal = -9;
     box = document.createElement('div'); box.className = 'sw'; const p = P();
     box.innerHTML = `<canvas role="img" aria-label="${tt('Gleisplan', 'Track plan')}"></canvas>${p.switches.map((_, k) => `<button class="pad w" data-w="${k}"></button>`).join('')}${p.sig.map((_, k) => `<button class="pad s" data-g="${k}"></button>`).join('')}<button class="pad cow" hidden aria-label="${tt('Kuh verscheuchen', 'Shoo the cow')}"></button><div class="note"></div>`;
     cv = box.querySelector('canvas'); g = cv.getContext('2d'); note = box.querySelector('.note'); cowPad = box.querySelector('.cow');
@@ -32,9 +32,9 @@ const Stellwerk = (() => {
     note.onclick = go;
     stage.replaceChildren(box); resize(); info();
   }
-  function stop() { run = false; cancelAnimationFrame(frame); }
+  function stop() { if (run) api.motor(null); run = false; cancelAnimationFrame(frame); }
   function go() { if (run || over()) return; if (S.status === 'neu') { S.status = 'laeuft'; api.started(); api.sound('pfiff'); } run = true; last = performance.now(); sum = 0; info(); frame = requestAnimationFrame(loop); }
-  function pause() { if (!run) return; run = false; cancelAnimationFrame(frame); api.save(); info(); draw(); }
+  function pause() { if (!run) return; run = false; cancelAnimationFrame(frame); api.motor(null); api.save(); info(); draw(); }
   function hit(b) {
     if (over()) return; go();
     if (b.dataset.w !== undefined) { if (R.flip(S, +b.dataset.w)) api.sound('weiche'); else { api.sound('falsch'); const [x, y] = P().node[P().switches[+b.dataset.w]]; pop(x, y, tt('Besetzt!', 'Occupied!'), '#ffe08a'); } }
@@ -49,8 +49,13 @@ const Stellwerk = (() => {
     const dt = Math.min(.1, (now - last) / 1000); last = now; sum += dt;
     while (sum >= STEP && run) { sum -= STEP; R.step(S, STEP).forEach(happen); }
     pops = pops.filter(q => (q.t += dt) < 1.5); if (boom && (boom.t += dt) > 1.4) boom = null;
-    draw(); if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) info(true);
+    if (run) noises(); draw(); if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) info(true);
     if (run || boom || pops.length) frame = requestAnimationFrame(run ? loop : rest);
+  }
+  // Leises Rattern, solange etwas rollt, bei schnellen Zügen etwas flotter; wer vor Signal oder Kuh hält, bremst hörbar
+  function noises() {
+    const fast = Math.max(0, ...S.trains.map(T => T.v)); api.motor(fast > .15 ? Math.min(1, fast / 2.7) : null, 'rattern');
+    for (const T of S.trains) { const full = R.KINDS[T.kind].speed; if (T.v > full * .9) braked.delete(T.id); else if (T.v < full * .55 && T.pos > .8 && !braked.has(T.id)) { braked.add(T.id); if (S.clock - squeal > 1.2) { squeal = S.clock; api.sound('bremse'); } } }
   }
   // Nach dem Ende noch ausklingen lassen
   function rest(now) { const dt = Math.min(.1, (now - last) / 1000); last = now; pops = pops.filter(q => (q.t += dt) < 1.5); if (boom && (boom.t += dt) > 1.4) boom = null; draw(); if (boom || pops.length) frame = requestAnimationFrame(rest); }
@@ -64,7 +69,7 @@ const Stellwerk = (() => {
     else if (what === 'stau') { api.sound('falsch'); api.toast(tt('Stau vor der Einfahrt: ein Zug wurde umgeleitet.', 'Jam at the entrance: a train was diverted.')); }
     else if (what === 'kuh') { api.sound('muh'); if (!said.kuh) { said.kuh = true; api.toast(tt('Eine Kuh auf dem Gleis! Tipp sie an.', 'A cow on the line! Tap it.')); } }
     if (what === 'ende') {
-      run = false; draw(); info(); const good = S.status === 'gewonnen', text = tt(`${S.points} Punkte · ${S.right} Züge am Ziel`, `${S.points} points · ${S.right} trains delivered`);
+      run = false; api.motor(null); draw(); info(); const good = S.status === 'gewonnen', text = tt(`${S.points} Punkte · ${S.right} Züge am Ziel`, `${S.points} points · ${S.right} trains delivered`);
       api.finished(good ? tt('Feierabend! Schicht geschafft.', 'End of shift! Well done.') : tt('Zu viele Beschwerden.', 'Too many complaints.'), text, good);
       if (good) Feier.run(() => Feier.works(box, ['#ffd54a', '#ff6b57', '#7ee0ff', '#fff', '#8dff9e'], 12));
     } else api.save();

@@ -76,14 +76,14 @@ const GolfRegeln = (() => {
     const ex = bx - ax, ey = by - ay, u = Math.max(0, Math.min(1, ((b.x - ax) * ex + (b.y - ay) * ey) / (ex * ex + ey * ey)));
     return hit(b, ax + ex * u, ay + ey * u, BALL, sx, sy);
   }
-  // Ein Rechenschritt des Balls b = { x, y, vx, vy }; liefert '' oder was geschah: 'bande' (mit b.bump), 'wasser', 'loch', 'rohr', 'ruht'
+  // Ein Rechenschritt des Balls b = { x, y, vx, vy }; liefert '' oder was geschah: 'bande' (mit b.bump und b.by, wenn es ein Mühlenflügel war), 'wasser', 'loch', 'rohr', 'ruht'
   function roll(h, b, t, dt = STEP) {
     let ax = 0, ay = 0; const v0 = Math.hypot(b.vx, b.vy);
     for (const s of h.slope) if (within(s, b.x, b.y)) { ax += s[4]; ay += s[5]; }
     const slow = (h.sand.some(s => within(s, b.x, b.y)) ? SAND : ROLL) + DRAG * v0;
     if (v0 > 0) { const k = Math.max(0, 1 - slow * dt / v0); b.vx *= k; b.vy *= k; }
     b.vx += ax * dt; b.vy += ay * dt; b.x += b.vx * dt; b.y += b.vy * dt;
-    let bump = 0;
+    let bump = 0; b.by = '';
     for (const e of walls(h)) bump = Math.max(bump, edge(b, e, 0, 0));
     for (const p of h.post) bump = Math.max(bump, hit(b, p[0], p[1], p[2] + BALL, 0, 0, .9));
     for (const m of h.slide) {
@@ -92,7 +92,7 @@ const GolfRegeln = (() => {
     }
     for (const m of h.mill) {
       const a = millAt(m, t), c = Math.cos(a) * m[2], s = Math.sin(a) * m[2], w = m[3] * 2 * Math.PI;
-      if (Math.hypot(b.x - m[0], b.y - m[1]) < m[2] + BALL) { const got = edge(b, [m[0] - c, m[1] - s, m[0] + c, m[1] + s], -w * (b.y - m[1]), w * (b.x - m[0])); bump = Math.max(bump, got); }
+      if (Math.hypot(b.x - m[0], b.y - m[1]) < m[2] + BALL) { const got = edge(b, [m[0] - c, m[1] - s, m[0] + c, m[1] + s], -w * (b.y - m[1]), w * (b.x - m[0])); bump = Math.max(bump, got); if (got) b.by = 'fluegel'; }
     }
     const v = Math.hypot(b.vx, b.vy);
     for (const p of h.pipe) if (Math.hypot(b.x - p[0], b.y - p[1]) < CUP + .06 && v < 9.5) { const a = p[4] * Math.PI / 180; b.x = p[2]; b.y = p[3]; b.vx = Math.cos(a) * p[5]; b.vy = Math.sin(a) * p[5]; return 'rohr'; }

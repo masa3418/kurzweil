@@ -12,7 +12,7 @@ const Golf = (() => {
     see: { out: ['#4f9cc9', '#4791bd'], felt: ['#4aa38a', '#439a81'], rim: ['#d9c39a', '#97805a'], block: ['#e6d2a8', '#a08a62'], flag: '#f0b429' },
     burg: { out: ['#8a8f7a', '#7e836f'], felt: ['#5b8a4a', '#548244'], rim: ['#a9adb5', '#686d78'], block: ['#b9bdc5', '#6f7480'], flag: '#8a3fa0' },
   };
-  let S, api, box, cv, g, card, msg, W = 0, H = 0, u = 1, dpr = 1, tall = false, base = null, frame = 0, last = 0, sum = 0, aim = null, drag = null, show = null, trail = [], pops = [], best = {}, hinted = false, dirty = true, hits = 0;
+  let S, api, box, cv, g, card, msg, W = 0, H = 0, u = 1, dpr = 1, tall = false, base = null, frame = 0, last = 0, sum = 0, aim = null, drag = null, show = null, trail = [], pops = [], best = {}, hinted = false, dirty = true, hits = 0, sandy = false, rolling = false;
   const over = () => S.status !== 'neu' && S.status !== 'laeuft';
   const name = h => tt(...h.name), who = p => (p ? tt('Violett', 'Purple') : tt('Gelb', 'Yellow'));
   const BALLS = ['#ffd23f', '#a77bf0'];
@@ -33,7 +33,7 @@ const Golf = (() => {
     info(); resize(); last = performance.now(); frame = requestAnimationFrame(loop);
   }
   function stop() {
-    cancelAnimationFrame(frame); frame = 0; const st = box && box.parentElement;
+    hush(); cancelAnimationFrame(frame); frame = 0; const st = box && box.parentElement;
     if (st) st.onpointerdown = st.onpointermove = st.onpointerup = st.onpointercancel = null;
   }
 
@@ -68,19 +68,23 @@ const Golf = (() => {
   function loop(now) {
     if (!frame) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (show) { show.t += dt * 1000; dirty = true; if (show.t > SHOW) { show = null; base = null; trail = []; if (over()) finish(); else info(); } }
+    if (show) { hush(); show.t += dt * 1000; dirty = true; if (show.t > SHOW) { show = null; base = null; trail = []; if (over()) finish(); else info(); } }
     else if (!over()) {
       sum += dt;
       while (sum >= STEP && !show) { sum -= STEP; const h = R.hole(S), n = S.hole, p = S.turn, was = S.now, from = { x: S.ball.x, y: S.ball.y }, what = R.tick(S); if (what) happen(what, h, n, p, was, from); }
+      // Rollt der Ball in den Sand, knirscht es einmal
+      const inSand = !show && R.moving(S) && R.hole(S).sand.some(q => S.ball.x > q[0] && S.ball.x < q[0] + q[2] && S.ball.y > q[1] && S.ball.y < q[1] + q[3]); if (inSand && !sandy && Math.hypot(S.ball.vx, S.ball.vy) > .8) api.sound('sand'); sandy = inSand;
+      const pace = !show && R.moving(S) ? Math.hypot(S.ball.vx, S.ball.vy) : 0; if (pace > .25) { rolling = true; api.motor(Math.min(1, pace / 9) * (inSand ? .6 : 1), 'rollen'); } else hush();
       if (R.moving(S)) { trail.push([S.ball.x, S.ball.y]); if (trail.length > 26) trail.shift(); dirty = true; } else if (trail.length) { trail.shift(); dirty = true; }
-      if (lively(R.hole(S))) dirty = true;
+      if (lively(R.hole(S)) || (demo() && !calm.matches)) dirty = true;
     }
     if (pops.length) { pops = pops.filter(q => (q.t += dt) < 1.3); dirty = true; }
     if (dirty) { dirty = false; draw(); }
     frame = requestAnimationFrame(loop);
   }
+  const hush = () => { if (rolling) { rolling = false; api.motor(null); } };
   function happen(what, h, n, p, was, from) {
-    if (what === 'bande') { if (hits++ < 12 && S.ball.bump > .8) api.sound('bande'); return; }
+    if (what === 'bande') { if (hits++ < 12 && S.ball.bump > .8) api.sound(S.ball.by || 'bande'); return; }
     if (what === 'rohr') { api.sound('rohr'); trail = []; return; }
     if (what === 'ruht') { api.save(); return info(); }
     if (what === 'wasser') { api.sound('platsch'); trail = []; pops.push({ t: 0, x: from.x, y: from.y, text: tt('Platsch! +1', 'Splash! +1') }); api.save(); return info(); }
@@ -196,13 +200,12 @@ const Golf = (() => {
       g.fillStyle = R.two(S) ? col : '#fff'; round(g, x, y, r); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = .03; g.stroke(); g.fillStyle = 'rgba(255,255,255,.85)'; round(g, x - sx * .7, y - sy * .7, r * .3); g.fill();
     }
     for (const m of h.mill) mill(m, t, theme, sx, sy);
-    if (aim && !show && !R.moving(S)) arrow(h);
+    if (aim && !show && !R.moving(S)) arrow(h, aim);
     // Alles Weitere aufrecht, auch wenn die Bahn gedreht ist
     g.setTransform(dpr, 0, 0, dpr, 0, 0); const at = (x, y) => (tall ? [y * u, H - x * u] : [x * u, y * u]);
     const [fx, fy] = at(cx, cy), up = (near ? 1.9 : 1.45) * u; g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = u * .07; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + up * .55, fy + up * .3); g.stroke();
     g.strokeStyle = '#f4f4f0'; g.lineWidth = u * .08; g.lineCap = 'round'; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - up); g.stroke(); g.fillStyle = look.flag; g.beginPath(); g.moveTo(fx, fy - up); g.lineTo(fx + u * .8, fy - up + u * .24); g.lineTo(fx, fy - up + u * .5); g.fill();
-    // Erster Schlag: Der Ball winkt, bis jemand weiß, wie es geht
-    if (S.status === 'neu' && !aim && !api.show && !show) { const [x, y] = at(S.ball.x, S.ball.y); label(tt('Ziehen und loslassen', 'Pull back and release'), Math.max(W * .3, Math.min(W * .7, x)), y + u * 1.2, Math.max(13, u * .4), '#fff'); }
+    if (demo()) teach(h, at);
     pops.forEach(q => { const [x, y] = at(q.x, q.y), k = Math.max(0, q.t); g.globalAlpha = Math.min(1, (1.3 - k) * 3); label(q.text, Math.max(70, Math.min(W - 70, x)), y - u * (1.3 + (calm.matches ? 0 : k * .8)), Math.max(17, u * .62), q.gold ? '#ffe14d' : '#fff'); g.globalAlpha = 1; });
   }
   function label(text, x, y, size, col) { g.font = `800 ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * .24; g.strokeStyle = 'rgba(16,30,24,.7)'; g.strokeText(text, x, y); g.fillStyle = col; g.fillText(text, x, y); }
@@ -212,15 +215,31 @@ const Golf = (() => {
     for (const k of [-1, 1]) { g.save(); g.translate(x, y); g.rotate(a + (k < 0 ? Math.PI : 0)); g.fillStyle = theme === 'burg' ? '#d8dbe1' : '#fff6e4'; g.strokeStyle = theme === 'burg' ? '#5d626e' : '#a8642f'; g.lineWidth = .06; g.beginPath(); g.roundRect(.1, -.15, r - .04, .3, .08); g.fill(); g.stroke(); g.beginPath(); for (let q = .35; q < r; q += .25) { g.moveTo(q, -.15); g.lineTo(q, .15); } g.stroke(); g.restore(); }
     g.fillStyle = theme === 'burg' ? '#5d626e' : '#c4452f'; round(g, x, y, .24); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; round(g, x - sx * .6, y - sy * .6, .08); g.fill();
   }
-  // Ziellinie: der echte Weg bis kurz nach der ersten Bande, danach muss man selbst schätzen
-  function arrow(h) {
-    const a = aim.angle * Math.PI / 180, v = R.speed(aim.power), b = { x: S.ball.x, y: S.ball.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v }, col = aim.power < .4 ? '#9dff9a' : aim.power < .75 ? '#ffe14d' : '#ff8a5c'; let far = 0, bounced = false, t = S.clock, x0 = b.x, y0 = b.y, dot = 0;
-    const max = 1.2 + aim.power * 5.2; g.fillStyle = col;
-    while (far < max) { t += STEP * 2; const what = R.roll({ ...h, mill: [], slide: [], pipe: [] }, b, t, STEP * 2); far += Math.hypot(b.x - x0, b.y - y0); x0 = b.x; y0 = b.y; if (far > dot) { g.globalAlpha = 1 - far / max * .7; round(g, b.x, b.y, .085); g.fill(); dot += .34; } if (what === 'bande') { if (bounced) break; bounced = true; } else if (what) break; }
-    g.globalAlpha = 1;
-    // Schläger hinter dem Ball, je stärker, desto weiter ausgeholt
-    const back = .42 + aim.power * 1.5; g.save(); g.translate(S.ball.x, S.ball.y); g.rotate(a); g.strokeStyle = col; g.lineWidth = .1; g.setLineDash([.16, .16]); g.beginPath(); g.moveTo(-.3, 0); g.lineTo(-back, 0); g.stroke(); g.setLineDash([]); g.fillStyle = '#39424f'; g.beginPath(); g.roundRect(-back - .2, -.34, .2, .68, .06); g.fill(); g.fillStyle = '#cfd5dc'; g.fillRect(-back - .05, -.3, .06, .6); g.restore();
-    g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = .16; g.beginPath(); g.arc(S.ball.x, S.ball.y, .42, 0, 7); g.stroke(); g.strokeStyle = col; g.beginPath(); g.arc(S.ball.x, S.ball.y, .42, -Math.PI / 2, -Math.PI / 2 + aim.power * 2 * Math.PI); g.stroke();
+  // Zielen: vorn ein kräftiger Pfeil, danach Punkte bis kurz nach der ersten Bande; hinten der Schläger, je stärker, desto weiter ausgeholt.
+  // Beides sieht mit Absicht ganz verschieden aus, damit vorn und hinten nicht zu verwechseln sind
+  function arrow(h, { angle, power }, alpha = 1) {
+    const a = angle * Math.PI / 180, v = R.speed(power), b = { x: S.ball.x, y: S.ball.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v }, col = power < .4 ? '#a8ff9a' : power < .75 ? '#ffe14d' : '#ff9a5c', way = [], max = 1.6 + power * 5.2, still = { ...h, mill: [], slide: [], pipe: [] };
+    let far = 0, wall = 99, t = S.clock, x0 = b.x, y0 = b.y, dot = 0;
+    while (far < max) { t += STEP * 2; const what = R.roll(still, b, t, STEP * 2); far += Math.hypot(b.x - x0, b.y - y0); x0 = b.x; y0 = b.y; if (far > dot) { way.push([b.x, b.y, far]); dot += .34; } if (what === 'bande') { if (wall < 99) break; wall = far; } else if (what) break; }
+    const len = Math.max(.75, Math.min(.95 + power * 2.1, wall - .1)); g.save(); g.globalAlpha = alpha;
+    g.fillStyle = col; way.forEach(([x, y, d]) => { if (d < len + .25) return; g.globalAlpha = alpha * (1 - d / max * .7); round(g, x, y, .09); g.fill(); }); g.globalAlpha = alpha;
+    g.translate(S.ball.x, S.ball.y); g.rotate(a); g.lineJoin = 'round';
+    // Schläger
+    const back = .36 + power * .85; g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = .13; g.lineCap = 'round'; g.beginPath(); g.moveTo(-back - .1, .12); g.lineTo(-back - 1.05, .52); g.stroke(); g.strokeStyle = '#8a5a34'; g.lineWidth = .11; g.beginPath(); g.moveTo(-back - .16, 0); g.lineTo(-back - 1.1, .36); g.stroke(); g.strokeStyle = '#2b3138'; g.lineWidth = .19; g.beginPath(); g.moveTo(-back - .72, .22); g.lineTo(-back - 1.1, .36); g.stroke();
+    g.fillStyle = '#4b5561'; g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = .04; g.beginPath(); g.roundRect(-back - .24, -.42, .24, .84, .07); g.fill(); g.stroke(); g.fillStyle = '#dfe4ea'; g.fillRect(-back - .06, -.36, .06, .72);
+    // Pfeil: breiter Schaft mit großer Spitze, vom Ball weg
+    const tip = Math.min(.62, len * .5), body = () => { g.beginPath(); g.moveTo(.3, -.09); g.lineTo(len - tip, -.17); g.lineTo(len - tip, -.42); g.lineTo(len, 0); g.lineTo(len - tip, .42); g.lineTo(len - tip, .17); g.lineTo(.3, .09); g.closePath(); };
+    body(); g.strokeStyle = 'rgba(16,30,24,.6)'; g.lineWidth = .16; g.stroke(); g.fillStyle = col; g.fill(); g.restore();
+  }
+  // Vor dem ersten Schlag: Ein Finger macht es vor, zieht nach hinten und lässt los
+  const demo = () => S.status === 'neu' && !aim && !drag && !api.show && !show;
+  function teach(h, at) {
+    const k = calm.matches ? .7 : (performance.now() % 3000) / 3000, pull = Math.min(1, k / .55), soft = pull * pull * (3 - 2 * pull), power = .08 + .5 * soft, alpha = k < .82 ? 1 : Math.max(0, 1 - (k - .82) / .12), angle = Math.atan2(h.cup[1] - S.ball.y, h.cup[0] - S.ball.x) * 180 / Math.PI, c = Math.cos(angle * Math.PI / 180), s = Math.sin(angle * Math.PI / 180);
+    place(g); arrow(h, { angle, power }, .9 * alpha); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Man darf überall ziehen, deshalb liegt der Finger mitten auf dem Feld, neben der Bahn des Balls
+    const x0 = Math.max(4.6, Math.min(R.W - 4.6, S.ball.x + c * 6)), y0 = Math.max(2.2, Math.min(R.H - 2.2, S.ball.y + (tall ? 2 : 2.3))), d = soft * 2, [fx, fy] = at(x0 - c * d, y0 - s * d), [sx, sy] = at(x0, y0), r = Math.max(9, u * .27);
+    g.globalAlpha = alpha; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = r * .5; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(fx, fy); g.stroke(); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(16,30,24,.6)'; g.lineWidth = 2.5; g.beginPath(); g.arc(fx, fy, r * (k > .75 && !calm.matches ? 1.35 : 1), 0, 7); g.fill(); g.stroke(); g.globalAlpha = 1;
+    const size = Math.max(14, Math.min(20, u * .42)), text = tt('Nach hinten ziehen, loslassen', 'Pull back, then let go'); g.font = `800 ${size}px system-ui, sans-serif`; const half = g.measureText(text).width / 2 + 8, [bx, by] = at(x0 - c, y0 - s); label(text, Math.max(half, Math.min(W - half, bx)), by + (tall ? u * 2.1 : r * 2 + size * .6), size, '#fff');
   }
 
   return {
@@ -230,7 +249,7 @@ const Golf = (() => {
     help: tt(`
       <p>Bring den Ball mit möglichst wenigen Schlägen ins Loch. Eine Runde hat <b>neun Bahnen</b>.</p>
       <ul><li><b>Zielen:</b> Zieh irgendwo auf dem Spielfeld vom Ziel weg, wie bei einer Schleuder, und lass los. Je weiter du ziehst, desto fester der Schlag. Zum Abbrechen zieh zurück zum Anfang.</li>
-      <li>Die gepunktete Linie zeigt den Weg bis kurz nach der ersten Bande.</li>
+      <li>Der <b>Pfeil</b> zeigt nach vorn, dorthin rollt der Ball. Der Schläger holt dahinter aus. Je länger der Pfeil, desto fester. Die Punkte zeigen den Weg bis kurz nach der ersten Bande.</li>
       <li>Ist der Ball zu schnell, springt er über das Loch.</li>
       <li><b>Sand</b> bremst, auf <b>Schrägen</b> rollt der Ball in Pfeilrichtung, <b>Rohre</b> bringen ihn woandershin.</li>
       <li><b>Wasser</b> kostet einen Strafschlag, und du schlägst noch einmal von derselben Stelle.</li>
@@ -239,7 +258,7 @@ const Golf = (() => {
       <li><b>Tastatur:</b> <kbd>←</kbd> <kbd>→</kbd> drehen, <kbd>↑</kbd> <kbd>↓</kbd> Kraft, mit <kbd>Umschalt</kbd> feiner, <kbd>Leertaste</kbd> schlagen</li></ul>`, `
       <p>Get the ball into the hole in as few strokes as you can. A round has <b>nine holes</b>.</p>
       <ul><li><b>Aiming:</b> anywhere on the board, pull away from your target like a slingshot and let go. The further you pull, the harder the stroke. To cancel, move back to where you started.</li>
-      <li>The dotted line shows the path until just after the first cushion.</li>
+      <li>The <b>arrow</b> points forward, that is where the ball will roll. The putter swings back behind it. The longer the arrow, the harder the stroke. The dots show the path until just after the first cushion.</li>
       <li>If the ball is too fast, it jumps over the hole.</li>
       <li><b>Sand</b> slows the ball, on <b>slopes</b> it rolls with the arrows, <b>pipes</b> take it somewhere else.</li>
       <li><b>Water</b> costs a penalty stroke, and you play again from the same spot.</li>
@@ -255,6 +274,6 @@ const Golf = (() => {
     },
     picbg: '#86c05f',
     create: level => R.create(level), sanitize: R.sanitize, forSave: s => ({ ...s, ball: { ...s.ball }, clock: Math.round(s.clock * 100) / 100 }), score: s => s.points,
-    start, stop, resize, key, idle: () => !!api && document.hidden, shot(a) { aim = { angle: a.angle, power: a.power }; dirty = true; return { fire: shoot, busy: () => !!show || R.moving(S) }; },
+    start, stop, resize, key, halt: hush, idle: () => !!api && document.hidden, shot(a) { aim = { angle: a.angle, power: a.power }; dirty = true; return { fire: shoot, busy: () => !!show || R.moving(S) }; },
   };
 })();

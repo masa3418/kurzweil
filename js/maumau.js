@@ -56,7 +56,7 @@ const MauMau = (() => {
   function lay(c, wish) {
     const fresh = S.status === 'neu', p = S.turn, owed = S.owe, r = R.play(S, c, wish); wishing = null; if (!r) return render();
     if (fresh) api.started();
-    api.sound('karte'); note = '';
+    api.sound(R.rank(c) === R.SIEBEN ? 'knall' : 'karte'); note = '';
     if (r.caught >= 0) caught(r.caught);
     const k = R.rank(c), foe = p ? S.who[p - 1] : null;
     if (r.won) return endRound(p);
