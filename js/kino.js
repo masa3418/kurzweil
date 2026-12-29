@@ -115,6 +115,39 @@ const Kino = (() => {
       gewonnen: tt(['Können. Reines Können.'], ['Skill. Pure skill.']),
       verloren: tt(['Die Würfel waren schuld.', 'Glück im Spiel wird überschätzt.'], ['The dice are to blame.', 'Luck is overrated.']),
     },
+    golf: {
+      los: tt(['Ganz ruhig. Es ist nur ein Ball.', 'Neun Löcher. Was soll da schiefgehen?'], ['Easy now. It is only a ball.', 'Nine holes. What could go wrong?']),
+      bahn: tt(['Die nächste Bahn. Er liest das Gras.', 'Neue Bahn, neues Glück.', 'Von hier sieht das leicht aus.'], ['Next hole. He is reading the grass.', 'New hole, new luck.', 'It looks easy from here.']),
+      wild: tt(['Mit Gefühl! … Oder so.', 'Er will es jetzt wissen.', 'Viel hilft viel.'], ['Gently! … Or like that.', 'He means business now.', 'More is more.']),
+      wasser: tt(['Der Ball konnte nicht schwimmen.', 'Ein Bad war nicht geplant.'], ['The ball could not swim.', 'A swim was not planned.']),
+      loch: tt(['Drin. Genau so war das gedacht.', 'Er nickt, als wäre es Absicht.'], ['In. Exactly as intended.', 'He nods as if he had meant it.']),
+      ass: tt(['Mit einem Schlag! Hat das jemand gesehen?'], ['Hole in one! Did anyone see that?']),
+      viele: tt(['Darüber reden wir nicht.', 'Das zählt als Training.'], ['We do not talk about this one.', 'That counts as practice.']),
+      gewonnen: tt(['Schläger putzen, Limonade holen.', 'Eine Runde fürs Fotoalbum.'], ['Clean the putter, fetch some lemonade.', 'A round for the photo album.']),
+      verloren: tt(['Der Schläger war schief. Bestimmt.', 'Über Par, aber mit Stil.'], ['The putter was bent. Surely.', 'Over par, but with style.']),
+    },
+    maumau: {
+      los: tt(['Fünf Karten und ein Pokergesicht.', 'Wer mischt, verliert. Sagt man.'], ['Five cards and a poker face.', 'Whoever deals, loses. They say.']),
+      sieben: tt(['Eine Sieben. Mit freundlichen Grüßen.', 'Zwei für die Nachbarschaft.'], ['A seven. With kind regards.', 'Two for the neighbours.']),
+      bube: tt(['Der Bube. Er hat lange gewartet.', 'Wünschen darf man sich ja was.'], ['The jack. He has waited long.', 'One may make a wish.']),
+      ziehen: tt(['Nichts passt. Wie im Kleiderschrank.', 'Noch eine. Die Hand wird langsam voll.'], ['Nothing fits. Like the wardrobe.', 'One more. The hand is filling up.']),
+      mau: tt(['Mau! Laut und deutlich.', 'Mau. Diesmal dran gedacht.'], ['Mau! Loud and clear.', 'Mau. Remembered this time.']),
+      patzer: tt(['Da war doch noch was …', 'Er sagt nichts. Er müsste aber.'], ['Was there not something …', 'He says nothing. He should, though.']),
+      runde: tt(['Neue Karten, alte Feindschaft.', 'Nächste Runde. Da lächelt schon wieder jemand.'], ['New cards, old rivalries.', 'Next round. Somebody is smiling again.']),
+      gewonnen: tt(['Mau-Mau! Der Kuchen gehört ihm.', 'Gewonnen. Ganz ohne Schummeln.'], ['Mau-Mau! The cake is his.', 'Won. Without any cheating.']),
+      verloren: tt(['Alle Buben auf der Hand. Alle.', 'Die Karten waren schuld.'], ['All the jacks in hand. All of them.', 'It was the cards.']),
+    },
+    stellwerk: {
+      los: tt(['Sechs Uhr früh. Der Kaffee ist heiß.', 'Dienstbeginn. Mütze auf.'], ['Six in the morning. The coffee is hot.', 'On duty. Cap on.']),
+      an: tt(['Pünktlich. Das glaubt einem ja keiner.', 'Auf die Minute.'], ['On time. Nobody will believe it.', 'To the minute.']),
+      patzer: tt(['Kurz ins Schinkenbrot beißen …', 'Nur einen Schluck Kaffee …', 'Oh, ein Schmetterling.'], ['Just a bite of the sandwich …', 'Just one sip of coffee …', 'Oh, a butterfly.']),
+      falsch: tt(['Die wollten ans Meer. Jetzt sind sie auf dem Berg.', 'Schöne Grüße aus dem falschen Bahnhof.'], ['They wanted the sea. Now they are up a mountain.', 'Greetings from the wrong station.']),
+      rumms: tt(['Das gibt ein längeres Formular.', 'Rumms. Alle aussteigen, bitte.'], ['That means a long form to fill in.', 'Crash. Everybody off, please.']),
+      kuh: tt(['Die Kuh hat keine Fahrkarte.', 'Eine Kuh. Steht so nicht im Fahrplan.'], ['The cow has no ticket.', 'A cow. That is not in the timetable.']),
+      signal: tt(['Halt. Du wartest kurz.'], ['Stop. You wait a moment.']),
+      gewonnen: tt(['Zweiundzwanzig Uhr. Licht aus, Mütze ab.', 'Feierabend. Die Weichen schlafen auch.'], ['Ten at night. Lights out, cap off.', 'End of shift. The points sleep too.']),
+      verloren: tt(['Die Beschwerden stapeln sich bis zur Decke.', 'Morgen übernimmt die Kollegin.'], ['The complaints reach the ceiling.', 'A colleague takes over tomorrow.']),
+    },
     rennen: {
       los: tt(['Anschnallen. Eine Bremse gibt es nicht.', 'Nur kurz Brötchen holen.'], ['Buckle up. There are no brakes.', 'Just popping out for some bread.']),
       knapp: tt(['Da passte noch genau ein Blatt Papier dazwischen.', 'Der Außenspiegel war sowieso alt.'], ['There was room for exactly one sheet of paper.', 'That mirror was old anyway.']),
@@ -328,6 +361,33 @@ const Kino = (() => {
       M.lives = T.lives; M.passed = T.passed; M.fast = T.turbos; M.tight = T.close; M.spin = T.spin > 0;
       return 50;
     },
+    golf(a) {
+      if (a.wait) return 200;
+      const n = T.hole, had = T.cards[0].length;
+      if (M.shots !== undefined && had > M.shots) { const k = T.cards[0][had - 1]; say(k === 1 ? 'ass' : k > 4 ? 'viele' : 'loch', k === 1 || k > 4 ? 1 : .35); } else if (M.wet !== undefined && T.now > M.wet + 1) say('wasser', 1);
+      M.shots = had; if (a.look) { M.wet = undefined; if (n) say('bahn', .5); return 1900; }
+      M.wet = T.now; if (a.wild) say('wild', 1);
+      Golf.shot({ angle: a.angle + 14, power: a.power * .5 });      // die Hand sucht erst noch
+      later(() => Golf.shot({ angle: a.angle, power: a.power }), 650); later(() => { Golf.shot({ angle: a.angle, power: a.power }).fire(); }, 500);
+      return 450;
+    },
+    maumau(a) {
+      if (a.wait) return 250;
+      if (a.round) { const b = one('.mm .over:not([hidden]) .go'); if (!b) return 300; later(() => { const c = one('.mm .over:not([hidden]) .go'); if (c) c.click(); say('runde', .7); }, 700); return 1900; }
+      if (a.draw || a.pass) { if (a.draw) say('ziehen', .2); one('.mm .dr').click(); return 700; }
+      const R = MauMauRegeln, r = R.rank(a.play), left = T.hands[0].length;
+      if (a.mau) { one('.mm .mau').click(); say('mau', .6); } else if (a.last) say('patzer', 1);
+      later(() => { one(`.mm .card[data-c="${a.play}"]`).click(); if (r === R.BUBE && left > 1) later(() => { const b = one(`.mm .wish [data-s="${a.wish}"]`); if (b) b.click(); say('bube', .5); }, 300); else if (r === R.SIEBEN) say('sieben', .35); }, 850);
+      return a.mau || a.last ? 700 : 300;
+    },
+    stellwerk(a) {
+      Stellwerk.go(); const n = T.wrong, c = T.lives;
+      if (M.wrong !== undefined && n > M.wrong) say('falsch', 1); else if (M.lives !== undefined && c < M.lives - 1) say('rumms', 1); else if (T.right > (M.right || 0)) say('an', .07); if (T.cow && !M.cow) say('kuh', .9);
+      M.wrong = n; M.lives = c; M.right = T.right; M.cow = !!T.cow;
+      if (a.wait) return 90; if (a.bite) { say('patzer', 1); return 200; }
+      const b = a.shoo ? one('.sw .cow') : one(a.flip !== undefined ? `.sw [data-w="${a.flip}"]` : `.sw [data-g="${a.signal}"]`); if (b && !b.hidden) b.click(); if (a.signal !== undefined && T.stop[a.signal]) say('signal', .1);
+      return 120;
+    },
     // Im Zeitraffer: Jeder Handgriff lässt eine Sekunde mehr vergehen
     licht(a) {
       const L = LichtRegeln, t = a.target;
@@ -342,7 +402,7 @@ const Kino = (() => {
       return t === 'pull' ? 170 : 420;
     },
   };
-  const LIMIT = { schatz: 3000, licht: 9000, doppelt: 4000, schlange: 9000, rennen: 9000 };      // so viele Handgriffe höchstens, falls sich einer verrennt
+  const LIMIT = { schatz: 3000, licht: 9000, doppelt: 4000, schlange: 9000, rennen: 9000, golf: 9000, maumau: 9000, stellwerk: 9000 };      // so viele Handgriffe höchstens, falls sich einer verrennt
 
   // ---------------------------------------------------------------- Ablauf: ein Handgriff nach dem anderen
   function plan(ms) { clearTimeout(timer); if (running) timer = setTimeout(step, ms); }
@@ -448,7 +508,7 @@ const Kino = (() => {
       } else {
         clearTimeout(timer);
         if (G && G.halt) G.halt();
-        if (G && ['licht', 'wuerfel'].includes(G.id)) { G.stop(); frozen = true; }       // sonst liefe die Zeit im Lichtermeer weiter, und der Computer würfelte
+        if (G && ['licht', 'wuerfel', 'maumau'].includes(G.id)) { G.stop(); frozen = true; }       // sonst liefe die Zeit im Lichtermeer weiter, und der Computer würfelte oder spielte Karten
       }
       awake(go);
     }

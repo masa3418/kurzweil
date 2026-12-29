@@ -12,7 +12,7 @@
 //   start(stage, api, S) Partie im Element stage aufbauen;  resize() neu einpassen;  key(e) Taste, true = verbraucht
 // Freiwillig:
 //   stop()               laufende Zeitgeber beenden
-//   stats                Spalten der Statistik: 'played', 'won', 'best' (Zeit), 'top' (Punkte in S.points), 'goal' (Ziel erreicht)
+//   stats                Spalten der Statistik: 'played', 'won', 'best' (Zeit), 'top' (Punkte in S.points), 'low' (wenigste, in S.points), 'goal' (Ziel erreicht)
 //   uncounted            Stufen ohne Statistik
 //   halt(), idle()       anhalten (Fenster gewechselt, Dialog offen) / steht das Spiel gerade? Dann steht auch die Uhr
 //   climb                nach einem Sieg die nächste Stufe anbieten (oder Funktion der Partie, die das entscheidet);  score(S) Punkte, die eine aufgegebene Partie zählt;  depth(S) erreichte Schicht
@@ -20,7 +20,7 @@
 // und kommt unten in GAMES. Von api bekommt das Spiel: started() beim ersten Zug, save() nach jedem weiteren, won(text),
 // lost(text), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, party() Konfetti, top() Rekord, restart(S), toast(text), sound(name), motor(Tempo oder null, Schleife), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
 // ---------------------------------------------------------------------------
-const GAMES = [Minen, Solitaer, Sudoku, Bilder, Doppelt, Schiffe, Wuerfel, Schlange, Rennen, Farbcode, Paare, Schatz, Kreuzwort, Gitter, Licht];
+const GAMES = [Minen, Solitaer, Sudoku, Bilder, Doppelt, Schiffe, MauMau, Wuerfel, Schlange, Rennen, Golf, Stellwerk, Farbcode, Paare, Schatz, Kreuzwort, Gitter, Licht];
 const $ = id => document.getElementById(id);
 let game = null, S = null;       // laufendes Spiel und seine Partie (null = Übersicht)
 
@@ -67,6 +67,7 @@ const counts = () => !(game.uncounted || []).includes(S.level);
 function settle() {
   if (!counts()) return false;
   if (game.depth) Stats.depth(game.id, S.level, game.depth(S));
+  if (statsOf(game).includes('low')) return S.status === 'gewonnen' && Stats.low(game.id, S.level, S.points);
   return statsOf(game).includes('top') && Stats.points(game.id, S.level, game.score ? game.score(S) : S.points);
 }
 const api = {
@@ -123,12 +124,12 @@ function showHome() {
   $('stage').replaceChildren();
   $('tiles').replaceChildren(...GAMES.map(g => {
     const saved = loadGame(g), running = saved && saved.status === 'laeuft', b = document.createElement('button');
-    const list = g.levels.map(([l]) => Stats.of(g.id, l)), won = list.reduce((n, e) => n + e.won, 0), top = Math.max(...list.map(e => e.top));
+    const list = g.levels.map(([l]) => Stats.of(g.id, l)), won = list.reduce((n, e) => n + e.won, 0), top = Math.max(...list.map(e => e.top)), low = Math.min(...list.map(e => e.low || Infinity));
     b.className = 'tile';
     b.style.cssText = `--c: var(--${g.id}); --picbg: ${g.picbg}`;
     b.innerHTML = `<span class="pic">${g.preview()}</span><span class="tx"><strong>${esc(g.name)}</strong><span class="ds">${esc(g.text)}</span>
       <span class="st"><span class="go">${running ? tt('Weiterspielen', 'Continue') + ' · ' + fmtTime(saved.t) : tt('Spielen', 'Play')}</span>
-      <span>${top ? tt(`Rekord ${top}`, `Best ${top}`) : won ? tt(`${won}× gewonnen`, `${won}× won`) : ''}</span></span></span>`;
+      <span>${low < Infinity ? tt(`Rekord ${low} Schläge`, `Best ${low} strokes`) : top ? tt(`Rekord ${top}`, `Best ${top}`) : won ? tt(`${won}× gewonnen`, `${won}× won`) : ''}</span></span></span>`;
     b.onclick = () => { location.hash = g.id; };
     return b;
   }));
@@ -251,7 +252,7 @@ function ask(text, label, yes, no = () => {}) {
 }
 function showHelp() {
   const COLS = { played: [tt('Gespielt', 'Played'), e => e.played], won: [tt('Gewonnen', 'Won'), e => e.won], goal: [tt('Ziel erreicht', 'Goal reached'), e => e.won],
-    best: [tt('Bestzeit', 'Best time'), e => (e.best ? fmtTime(e.best) : '–')], top: [tt('Rekord', 'Best score'), e => e.top || '–'], deep: [tt('Schicht', 'Layer'), e => e.deep || '–'] };
+    best: [tt('Bestzeit', 'Best time'), e => (e.best ? fmtTime(e.best) : '–')], top: [tt('Rekord', 'Best score'), e => e.top || '–'], deep: [tt('Schicht', 'Layer'), e => e.deep || '–'], low: [tt('Wenigste Schläge', 'Fewest strokes'), e => e.low || '–'] };
   const cols = [...statsOf(game), ...(game.depth ? ['deep'] : [])].map(k => COLS[k]), levels = game.levels.filter(([l]) => !(game.uncounted || []).includes(l));
   const rows = levels.map(([l, n]) => { const e = Stats.of(game.id, l); return `<tr><td>${esc(n)}</td>${cols.map(c => `<td>${c[1](e)}</td>`).join('')}</tr>`; }).join('');
   dialog(`<h2>${esc(game.name)}</h2>${game.help}<h3>${tt('Deine Statistik', 'Your statistics')}</h3>

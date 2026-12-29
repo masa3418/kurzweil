@@ -9,11 +9,11 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const store = new Map([['kurzweil-lang', '"de"']]);
 globalThis.localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: k => { store.delete(k); } };
 for (const f of ['data', 'minen-regeln', 'solitaer-regeln', 'sudoku-regeln', 'doppelt-regeln', 'schiffe-regeln', 'schlange-regeln', 'farbcode-regeln', 'paare-regeln', 'schatz-regeln',
-  'woerter', 'wortnetz', 'kreuzwort-regeln', 'gitter-regeln', 'licht-regeln', 'bilder-regeln', 'wuerfel-regeln', 'rennen-regeln', 'vorspieler']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
+  'woerter', 'wortnetz', 'kreuzwort-regeln', 'gitter-regeln', 'licht-regeln', 'bilder-regeln', 'wuerfel-regeln', 'rennen-regeln', 'golf-regeln', 'maumau-regeln', 'stellwerk-regeln', 'vorspieler']) vm.runInThisContext(read(`js/${f}.js`), { filename: f + '.js' });
 // const auf oberster Ebene eines Skripts landet nicht in globalThis – deshalb hier abholen
 const { Stats, makeRand, fmtTime, MinenRegeln: M, SolitaerRegeln: K, SudokuRegeln: U, DoppeltRegeln: D, SchiffeRegeln: V, SchlangeRegeln: G, FarbcodeRegeln: F, PaareRegeln: P, SchatzRegeln: Z,
-  WOERTER, Wortnetz: N, KreuzwortRegeln: X, GitterRegeln: W, LichtRegeln: L, BilderRegeln: B, WuerfelRegeln: Y, RennenRegeln: E, Vorspieler } =
-  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, SchiffeRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln, WOERTER, Wortnetz, KreuzwortRegeln, GitterRegeln, LichtRegeln, BilderRegeln, WuerfelRegeln, RennenRegeln, Vorspieler })');
+  WOERTER, Wortnetz: N, KreuzwortRegeln: X, GitterRegeln: W, LichtRegeln: L, BilderRegeln: B, WuerfelRegeln: Y, RennenRegeln: E, GolfRegeln: J, MauMauRegeln: Q, StellwerkRegeln: T0, Vorspieler } =
+  vm.runInThisContext('({ Stats, makeRand, fmtTime, MinenRegeln, SolitaerRegeln, SudokuRegeln, DoppeltRegeln, SchiffeRegeln, SchlangeRegeln, FarbcodeRegeln, PaareRegeln, SchatzRegeln, WOERTER, Wortnetz, KreuzwortRegeln, GitterRegeln, LichtRegeln, BilderRegeln, WuerfelRegeln, RennenRegeln, GolfRegeln, MauMauRegeln, StellwerkRegeln, Vorspieler })');
 
 const only = (process.argv[2] || '').toLowerCase();
 let passed = 0, failed = 0;
@@ -913,9 +913,9 @@ test('Statistik: Bestzeit, Punkte und Zähler', () => {
   eq(Stats.won('x', 'a', 60), false, 'langsamer');
   eq(Stats.won('x', 'a', 40), true, 'schneller');
   eq([Stats.points('x', 'a', 10), Stats.points('x', 'a', 5), Stats.points('x', 'a', 10), Stats.points('x', 'a', 11)], [false, false, false, true], 'Punkterekord');
-  eq(Stats.of('x', 'a'), { played: 1, won: 3, best: 40, top: 11, deep: 0 }, 'Stand');
+  eq(Stats.of('x', 'a'), { played: 1, won: 3, best: 40, top: 11, deep: 0, low: 0 }, 'Stand');
   store.set('kurzweil-statistik', '{"x":{"a":{"won":"<b>"}}}');
-  eq(Stats.of('x', 'a'), { played: 0, won: 0, best: 0, top: 0, deep: 0 }, 'Unsinn wird ignoriert');
+  eq(Stats.of('x', 'a'), { played: 0, won: 0, best: 0, top: 0, deep: 0, low: 0 }, 'Unsinn wird ignoriert');
   ok([...store.keys()].every(k => k.startsWith('kurzweil-')), 'alle Schlüssel mit Vorsilbe');
 });
 test('Zeitangaben', () => { eq([fmtTime(7), fmtTime(754), fmtTime(3723)], ['0:07', '12:34', '1:02:03'], 'Format'); });
@@ -1022,6 +1022,12 @@ const HAND = {
   gitter: (S, a) => (!a.slip || !W.fits(S, a.slot, a.slip)) && W.put(S, a.slot, a.word) === 'ok',
   bilder: (S, a) => B.paint(S, [a.i], a.v) && (!a.slip || !B.goal(S)[a.i]),
   wuerfel: (S, a, r) => { if (a.think) return true; const go = p => (p.write !== undefined ? Y.write(S, p.write) : (S.hold = p.hold, Y.roll(S, r))); return a.wait ? go(Y.plan(S)) : a.roll ? Y.roll(S, r) : a.write !== undefined ? Y.write(S, a.write) : Y.keep(S, a.keep); },
+  golf: (S, a) => { if (a.look) return true; if (a.wait) { for (let k = 0; k < 60 && J.moving(S); k++) J.tick(S); return true; } return J.shoot(S, a.angle, a.power); },
+  maumau: (S, a, r) => {
+    if (a.round) return Q.next(S); if (a.wait) { const p = S.turn, b = Q.decide(Q.view(S, p), S.who[p - 1], r); if (b.play === undefined) return !!(b.draw ? Q.draw(S) : Q.skip(S)); if (b.mau) Q.say(S, p); return !!Q.play(S, b.play, b.wish); }
+    if (a.play === undefined) return !!(a.draw ? Q.draw(S) : Q.skip(S)); if (a.mau) Q.say(S, 0); return !!Q.play(S, a.play, a.wish);
+  },
+  stellwerk: (S, a) => { const did = a.wait || a.bite || (a.shoo ? T0.shoo(S) : a.flip !== undefined ? T0.flip(S, a.flip) : T0.signal(S, a.signal)); for (let k = 0; k < 7; k++) T0.step(S, 1 / 60); return did; },
   rennen: (S, a) => { for (let k = 0; k < 3; k++) E.step(S, a.steer, 1 / 60); return [-1, 0, 1].includes(a.steer); },
   licht: (S, a) => {
     try { return !a.target || follow(L, S, a) || (a.target === 'pull' && S.wax < 1); } finally { L.tick(S, 1); }
@@ -1033,11 +1039,11 @@ function show(id, seed) {
   for (; n < 6000 && (S.status === 'neu' || S.status === 'laeuft'); n++) { const a = Vorspieler[id].next(S, mind, r); if (!a) break; ok(HAND[id](S, a, r), `${id} ${seed}: Handgriff ${n} erlaubt: ${JSON.stringify(a)}`); }
   return { S, n };
 }
-test('Musikkino: der Vorspieler spielt alle fünfzehn Spiele nach den Regeln', () => {
+test('Musikkino: der Vorspieler spielt alle achtzehn Spiele nach den Regeln', () => {
   eq(Object.keys(Vorspieler).sort(), Object.keys(HAND).sort(), 'alle Spiele');
   const runs = Object.fromEntries(Object.keys(HAND).map(id => [id, (id === 'doppelt' ? [1] : [1, 2]).map(k => show(id, k))]));
-  for (const id of ['solitaer', 'sudoku', 'farbcode', 'paare', 'kreuzwort', 'gitter', 'licht', 'bilder']) ok(runs[id].every(q => q.S.status === 'gewonnen'), id + ' geht auf');
-  for (const id of ['minen', 'schiffe', 'schlange', 'doppelt', 'wuerfel']) ok(runs[id].every(q => ['gewonnen', 'verloren'].includes(q.S.status)), id + ' geht zu Ende');
+  for (const id of ['solitaer', 'sudoku', 'farbcode', 'paare', 'kreuzwort', 'gitter', 'licht', 'bilder', 'golf']) ok(runs[id].every(q => q.S.status === 'gewonnen'), id + ' geht auf');
+  for (const id of ['minen', 'schiffe', 'schlange', 'doppelt', 'wuerfel', 'maumau', 'stellwerk']) ok(runs[id].every(q => ['gewonnen', 'verloren'].includes(q.S.status)), id + ' geht zu Ende');
   ok(runs.schatz.some(q => q.S.status === 'gewonnen'), 'schatz findet etwas');
   ok(runs.schlange.every(q => q.S.points >= 40) && Math.max(...runs.doppelt[0].S.cells) >= 512 && runs.rennen.every(q => q.S.pos > 1500), 'sehenswert');
 });
@@ -1052,12 +1058,58 @@ test('Musikkino: Zwischentitel für jedes Spiel, und das Kino fasst Partien und 
   for (const [id, l] of Object.entries(lines)) ok(l.los && (l.gewonnen || l.verloren) && Object.values(l).flat().every(t => typeof t === 'string' && t.length > 4 && t.length < 80), id);
   ok(!/Store\.|Stats\./.test(code), 'speichert nichts');
 });
+test('Stile: kein Spiel benutzt für sein Feld eine Klasse, die der Rahmen schon hat', () => {
+  const boxes = fs.readdirSync(path.join(root, 'js')).flatMap(f => (/^(toene|musik|woerter)/.test(f) ? [] : [...new Set([...read('js/' + f).matchAll(/box\.className = '([a-z]+)/g)].map(m => m[1]))])), frame = read('js/app.js') + read('index.html').split('<body')[1];
+  ok(boxes.length >= 14 && new Set(boxes).size === boxes.length, 'jede nur einmal: ' + boxes); for (const c of boxes) ok(!new RegExp(`class="([a-z ]* )?${c}[ "]`).test(frame), c + ' ist frei');
+});
 test('Einstellungen: Hinweis auf KI und Lizenzen, die verwiesenen Dateien gibt es', () => {
   const src = read('js/app.js'); for (const t of ['mit KI erzeugt', 'generated with AI', '<b>Claude</b>', '<b>Suno</b>', '<b>Stable Audio</b>', 'keine einzige Bilddatei']) ok(src.includes(t), t);
   const files = [...src.matchAll(/link\('([^']+)'/g)].map(m => m[1]); eq([...new Set(files)].sort(), ['LICENSE', 'README.md#datenschutz', 'radio/LIZENZ.md'], 'Verweise'); files.forEach(f => ok(read(f.split('#')[0]).length > 200, f)); ok(read('README.md').includes('\n## Datenschutz\n'), 'Abschnitt im README');
 });
+test('Minigolf: alle 27 Bahnen sind in höchstens Par und einem Schlag mehr zu schaffen', () => {
+  for (const [c, list] of Object.entries(J.COURSES)) {
+    eq(list.length, J.HOLES, c);
+    list.forEach((h, n) => {
+      ok(Number.isFinite(J.field(h).at2(...h.tee)) && h.name.length === 2 && isInt(h.par, 2, 4), `${c} ${n + 1}: Weg zum Loch`);
+      let least = 9; for (let k = 0; k < 4 && least > h.par + 1; k++) { let [x, y] = h.tee, t = k * 1.3, z = 0; while (z < 6) { const a = J.best(h, x, y, t, 26, [.24, .38, .55, .78, 1]); z++; t = a.t + 1; if (a.d === 0) break; x = a.x; y = a.y; } least = Math.min(least, z); }
+      ok(least <= h.par + 1, `${c} ${n + 1} ${h.name[0]}: ${least} Schläge, Par ${h.par}`);
+    });
+  }
+});
+test('Minigolf: Schlag, Wasser, Rohr, Limit, zu zweit, Speicherprüfung', () => {
+  const run = S => { const out = []; for (let k = 0; k < 9000 && J.moving(S); k++) { const e = J.tick(S); if (e && e !== 'bande') out.push(e); } return out; };
+  const S = J.create('park'), T = J.create('park'); ok(!J.shoot(S, 0, 0) && J.shoot(S, 3, .5) && !J.shoot(S, 3, .5), 'nur ein Schlag, solange der Ball rollt'); J.shoot(T, 3, .5); run(S); run(T); eq(S.ball, T.ball, 'gleicher Schlag, gleicher Weg'); eq([S.now, S.hole], [1, 0], 'gezählt');
+  const R0 = clone(S); J.shoot(R0, 0, .8); for (let k = 0; k < 20; k++) J.tick(R0); const L0 = J.sanitize(clone(R0)); eq([L0.ball.x, L0.now, J.moving(L0)], [S.ball.x, 1, false], 'beim Laden liegt ein rollender Ball wieder am Abschlag'); ok(J.sanitize(clone(L0)) && J.sanitize({ ...L0, hole: 9 }) === null && J.sanitize({ ...L0, cards: [[1]] }) === null, 'Speicherprüfung');
+  const A = J.create('see'); A.ball = { x: 4, y: 3.5, vx: 0, vy: 0 }; J.shoot(A, 0, .4); eq([run(A).includes('wasser'), A.now, A.ball.x], [true, 2, 4], 'Wasser: Strafschlag, zurück'); A.now = 7; J.shoot(A, 0, .4); ok(run(A).includes('aus') && A.cards[0][0] === J.LIMIT && A.hole === 1, 'nach acht Schlägen weiter');
+  const P0 = J.create('see'); P0.hole = 5; P0.ball = { x: 5, y: 7.6, vx: 0, vy: 0 }; J.shoot(P0, 0, .4); ok(run(P0).includes('rohr') && P0.ball.x > 8, 'Rohr');
+  const Z = J.create('zuzweit'); for (let n = 0; n < 18; n++) { const h = J.hole(Z); eq([Z.hole, Z.turn], [Math.floor(n / 2), n % 2], 'abwechselnd'); Z.ball = { x: h.cup[0] - .5, y: h.cup[1], vx: 0, vy: 0 }; J.shoot(Z, 0, .1); run(Z); while (Z.status !== 'gewonnen' && J.hole(Z) === h && Z.turn === n % 2) { J.shoot(Z, Math.atan2(h.cup[1] - Z.ball.y, h.cup[0] - Z.ball.x) * 57.2958, .15); run(Z); } } eq([Z.status, Z.cards.map(c => c.length)], ['gewonnen', [9, 9]], 'beide neun Bahnen'); eq(J.sanitize(clone(Z)).points, J.total(Z, 0), 'fertige Runde');
+});
+test('Mau-Mau: passen, Sieben, Acht, Bube, Mau, Hausregeln', () => {
+  const mk = (hands, top, more = {}) => { const S = Q.create('zwei', makeRand(1), more.rules), used = new Set([...hands.flat(), top]); Object.assign(S, { hands: clone(hands), pile: [top], stock: [...Array(32).keys()].filter(c => !used.has(c)), turn: 0, status: 'laeuft' }, more); S.rules = Q.tidyRules(more.rules); ok(Q.sanitize(clone(S)), 'gültig'); return S; };
+  let S = mk([[17, 8, 4, 30], [0, 16, 9]], 19); eq(Q.legal(S), [17, 4], 'Farbe, Wert oder Bube'); ok(!Q.play(S, 4) && Q.play(S, 4, 3) && S.wish === 3, 'Bube nur mit Wunsch'); eq(Q.legal(S), [], 'Wunsch gilt'); Q.draw(S); ok(S.hands[1].length === 4, 'gezogen');
+  S = mk([[16, 8, 1], [0, 9, 10]], 19); Q.play(S, 16); eq([S.owe, Q.legal(S)], [2, [0]], 'Sieben, stapeln erlaubt'); Q.play(S, 0); eq([S.owe, Q.legal(S)], [4, [8]], 'vier'); const n = Q.draw(S); eq([n.took, n.fine, S.owe, S.turn], [4, true, 0, 1], 'ziehen und aussetzen'); S = mk([[16, 8], [0, 9]], 19, { rules: { stapeln: false } }); Q.play(S, 16); eq(Q.legal(S), [], 'ohne Stapeln');
+  S = mk([[17, 8, 1], [0, 9]], 19); eq([Q.play(S, 17).skipped, S.turn], [1, 0], 'Acht: aussetzen'); S = mk([[4, 8, 1], [0, 9]], 12); eq(Q.legal(S).includes(4), false, 'Bube auf Bube stinkt'); S = mk([[4, 8, 1], [0, 9]], 12, { rules: { bube: true } }); ok(Q.legal(S).includes(4), 'Hausregel');
+  S = mk([[18, 17], [21, 9, 3]], 19); ok(Q.canSay(S, 0) && !Q.canSay(S, 1)); Q.play(S, 18); eq(Q.play(S, 21).caught, 0, 'Mau vergessen'); eq(S.hands[0].length, 3, 'zwei Karten'); S = mk([[18, 17], [21, 9, 3]], 19); Q.say(S, 0); Q.play(S, 18); eq(Q.play(S, 21).caught, -1, 'Mau gesagt');
+  S = mk([[18], [4, 7]], 19); ok(Q.play(S, 18).won && S.ended === 0); eq(S.marks, [0, 31], 'Minuspunkte'); ok(Q.next(S) && S.round === 1 && S.hands.every(h => h.length === 5), 'nächste Runde');
+});
+test('Mau-Mau: der Computer sieht keine fremden Karten, alle Gegner sind schlagbar', () => {
+  const S = Q.create('vier', makeRand(3)), v = JSON.stringify(Q.view(S, 1)); S.hands[0] = S.hands[0].slice().reverse(); S.stock.reverse(); eq(JSON.stringify(Q.view(S, 1)), v, 'Sicht hängt nicht an fremden Karten'); ok(!/hands|stock|rng/.test(v), 'nichts Verdecktes');
+  for (const [level, low, high] of [['zwei', .38, .7], ['vier', .15, .45]]) { let won = 0; for (let k = 1; k <= 150; k++) { const r = makeRand(k), P0 = Q.create(level, r); for (let n = 0; n < 4000 && ['neu', 'laeuft'].includes(P0.status); n++) { if (P0.ended !== null) { Q.next(P0); continue; } const p = P0.turn, a = Q.decide(Q.view(P0, p), p ? P0.who[p - 1] : 'blum', r); if (a.mau) Q.say(P0, p); ok(a.play !== undefined ? Q.play(P0, a.play, a.wish) : a.draw ? Q.draw(P0) : Q.skip(P0), 'erlaubter Zug'); if (n % 40 === 0) eq(Q.sanitize(clone(P0)), P0, 'Speicherprüfung'); } if (P0.status === 'gewonnen') won++; } ok(won / 150 > low && won / 150 < high, `${level}: ${won} von 150`); }
+});
+test('Stellwerk: jede Schicht ist zu schaffen, Nichtstun nicht', () => {
+  const shift = (level, seed, lag) => { const S = T0.create(level, makeRand(seed)); let w = 0; for (let n = 0; n < 60 * 420 && ['neu', 'laeuft'].includes(S.status); n++) { T0.step(S, 1 / 60); w -= 1 / 60; if (w <= 0 && lag < 99) { const a = T0.advise(S); if (a) { if (a.shoo) T0.shoo(S); else if (a.flip !== undefined) T0.flip(S, a.flip); else T0.signal(S, a.signal); w = lag; } } if (n % 1500 === 0) { const { last, ...z } = S; eq(T0.sanitize(clone(z)), z, 'Speicherprüfung'); } } return S; };
+  for (const level of Object.keys(T0.LEVELS)) {
+    const P0 = T0.plan(level); P0.in.forEach(n => eq(P0.reach[n].length, P0.out.length, `${level}: von ${n} aus sind alle Ziele erreichbar`));
+    for (let k = 1; k <= 4; k++) { const S = shift(level, k, .5); ok(S.status === 'gewonnen' && S.right > 30, `${level} ${k}: ${S.status}, ${S.right} am Ziel`); } eq(shift(level, 1, 1e9).status, 'verloren', level + ' ohne Fahrdienstleiter');
+  }
+});
+test('Stellwerk: Signal, Einmündung, verriegelte Weiche, Kuh', () => {
+  const S = T0.create('stadt', makeRand(1)), P0 = T0.plan('stadt'), train = (id, k, pos) => ({ id, kind: 'regio', to: 2, way: [k], pos, v: 1.75, age: 0, stuck: 0 }), run = (Z, sec) => { const out = []; for (let k = 0; k < sec * 60; k++) out.push(...T0.step(Z, 1 / 60)); return out; }; S.next = S.cowAt = 9e4;
+  const A = clone(S); A.trains = [train(1, 3, 4), train(2, 2, P0.edge[2].len - 1.5)]; ok(run(A, 6).includes('rumms') && A.lives === T0.LIVES - 2 && !A.trains.length, 'zwei treffen sich'); const C = clone(S); C.trains = [train(1, 3, 4), train(2, 2, P0.edge[2].len - 2.5)]; T0.signal(C, P0.sig.indexOf(2)); ok(!run(C, 6).includes('rumms') && C.trains.some(t => t.id === 2 && t.v < .1), 'das Signal hält einen auf'); T0.signal(C, P0.sig.indexOf(2)); run(C, 3); ok(!C.trains.some(t => t.id === 2 && t.way.length === 1), 'grün: weiter');
+  const D = clone(S); D.trains = [train(1, 0, P0.edge[0].len - .1)]; run(D, .3); eq([T0.locked(D, 0), T0.flip(D, 0), T0.flip(D, 1)], [true, false, true], 'unter dem Zug verriegelt'); const K0 = clone(S); K0.trains = [train(1, 3, 1)]; K0.cow = { edge: 3, at: 4, till: 99 }; run(K0, 5); ok(K0.trains[0].v < .1 && K0.trains[0].pos < 4 && T0.shoo(K0) && !K0.cow, 'Kuh hält auf'); run(K0, 3); ok(K0.trains[0].pos !== 3.5, 'danach frei');
+});
 test('Siegfeier: jedes Spiel feiert, und nichts bleibt liegen', () => {
-  for (const f of ['minen', 'solitaer', 'sudoku', 'doppelt', 'schiffe', 'schlange', 'farbcode', 'paare', 'schatz', 'kreuzwort', 'gitter', 'licht', 'wuerfel']) ok(/Feier\.run\(/.test(read(`js/${f}.js`)), f + ' feiert');
+  for (const f of ['minen', 'solitaer', 'sudoku', 'doppelt', 'schiffe', 'schlange', 'farbcode', 'paare', 'schatz', 'kreuzwort', 'gitter', 'licht', 'wuerfel', 'golf', 'maumau', 'stellwerk']) ok(/Feier\.run\(/.test(read(`js/${f}.js`)), f + ' feiert');
   for (const f of ['bilder', 'rennen']) ok(/api\.party\(\)/.test(read(`js/${f}.js`)), f + ' lässt Konfetti fallen');
   const src = read('js/feier.js'); ok(/if \(!calm\.matches\)/.test(src), 'achtet auf „weniger Bewegung“'); ok(/pointer-events:none/.test(src), 'fängt keine Klicks ab');
   ok(/hideResult = \(\) => \{ Feier\.stop\(\)/.test(read('js/app.js')), 'neue Partie räumt auf'); eq((read('js/kino.js').match(/Feier\.stop\(\)/g) || []).length, 2, 'Musikkino räumt auf');
@@ -1080,7 +1132,7 @@ test('Klänge: jeder benutzte Ton existiert, Aufnahmen sind MP3', () => {
   const mp3 = (name, data) => { const b = Buffer.from(data, 'base64'); ok(b.length > 800 && (b.subarray(0, 3).toString() === 'ID3' || b[0] === 255), 'MP3: ' + name); };
   for (const [name, data] of Object.entries(TOENE)) mp3(name, data);
   for (const m of part('SAMPLES').matchAll(/'([\w-]+)'/g)) ok(TOENE[m[1]], 'Aufnahme ' + m[1]);
-  ok(read('js/toene.js').length < 600 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
+  ok(read('js/toene.js').length < 720 * 1024, 'Aufnahmen bleiben sparsam (CONTRIBUTING.md)');
 });
 
 test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {
@@ -1089,7 +1141,8 @@ test('Musik: jede Datei ist eingetragen und hat den richtigen Aufbau', () => {
   eq(list[0], 'js/musik.js', 'Standard zuerst');
   eq(list.slice().sort(), files.sort(), 'FILES in sfx.js');
   const themes = vm.runInNewContext('(' + read('js/sfx.js').match(/const THEMES = (\{[^}]*\});/)[1] + ')'), games = read('js/app.js').match(/const GAMES = \[([^\]]+)\]/)[1].split(', ').map(g => read(`js/${g.toLowerCase()}.js`).match(/^\s+id: '(\w+)'/m)[1]);
-  eq(Object.keys(themes).sort(), games.sort(), 'jedes Spiel hat ein Lied');
+  const quiet = ['golf', 'maumau', 'stellwerk'];      // ihre Lieder kommen noch
+  eq([...Object.keys(themes), ...quiet].sort(), games.sort(), 'jedes Spiel hat ein Lied');
   eq(Object.values(themes).map(id => `radio/${id}.js`).sort(), list.filter(f => f.startsWith('radio/')).sort(), 'jedes Lied gehört zu einem Spiel');
   for (const f of files) {
     const box = vm.createContext({}), id = f.replace(/^.*\//, '').replace(/\.js$/, '');

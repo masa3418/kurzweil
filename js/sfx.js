@@ -36,6 +36,17 @@ const Sfx = (() => {
     winter:   [.55, 'winter'],
     graben:   [.45, 'graben-a', 'graben-b', 'graben-c'],
     truhe:    [.5, 'truhe'],
+    putt:     [.34, 'putt-a', 'putt-b'],
+    putthart: [.5, 'putthart'],
+    bande:    [.26, 'bande-a', 'bande-b', 'bande-c'],
+    einlochen: [.5, 'einlochen'],
+    rohr:     [.3, 'rohr'],
+    pfiff:    [.2, 'pfiff'],
+    weiche:   [.3, 'weiche-a', 'weiche-b'],
+    signal:   [.26, 'signal-a', 'signal-b', 'signal-c'],
+    gong:     [.14, 'gong'],
+    muh:      [.3, 'muh'],
+    rumms:    [.5, 'rumms'],
     happs:    [.42, 'happs-a', 'happs-b', 'happs-c'],
     wende:    [.13, 'wende-a', 'wende-b', 'wende-c'],
     feld:     [.28, 'feld-a', 'feld-b', 'feld-c'],
@@ -122,8 +133,8 @@ const Sfx = (() => {
   let song = null, songGain = null, wish = 0, starting = false, nextTimer = 0, current = null, changed = () => {};
   const buffers = {};
   // Melodien am Ende einer Partie warten, bis der Klang davor im Wesentlichen vorbei ist (Sekunden)
-  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5, stift: .4, pinsel: .15, rums: .8, bums: .6, feld: .2, flaeche: .35, strich: .15, steine: .2, stern: .6 };
-  const VARY = ['hacke', 'bruch', 'graben', 'pinsel', 'vorbei', 'feld', 'strich', 'gleiten', 'klack', 'wachs', 'happs', 'wende'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
+  const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5, stift: .4, pinsel: .15, rums: .8, bums: .6, einlochen: .4, rumms: .6, gong: .6, feld: .2, flaeche: .35, strich: .15, steine: .2, stern: .6 };
+  const VARY = ['hacke', 'bruch', 'graben', 'pinsel', 'vorbei', 'feld', 'strich', 'gleiten', 'klack', 'wachs', 'happs', 'wende', 'putt', 'bande', 'weiche', 'signal'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
   let clear = 0;
   const lastOf = {};
 
