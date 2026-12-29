@@ -44,7 +44,7 @@ const Sfx = (() => {
     sand:     [.3, 'sand-a', 'sand-b'],
     fluegel:  [.3, 'fluegel-a', 'fluegel-b'],
     knall:    [.5, 'knall-a', 'knall-b'],
-    bremse:   [.11, 'bremse'],
+    bremse:   [.16, 'bremse'],
     pfiff:    [.2, 'pfiff'],
     weiche:   [.3, 'weiche-a', 'weiche-b'],
     signal:   [.26, 'signal-a', 'signal-b', 'signal-c'],
@@ -187,30 +187,36 @@ const Sfx = (() => {
     } catch (e) { /* ohne Ton weiterspielen */ }
   }
 
-  // Fahrgeräusche: laufen als leise Schleife, die Tonhöhe folgt dem Tempo. v von 0 bis etwa 1, null hält an.
-  // motor = Rennspiel, kriechen = Schlange im Gras, rattern = Züge im Stellwerk, rollen = Ball beim Minigolf (soft: wird mit dem Tempo auch leiser); loop: Länge der Schleife ab .1 s, rate: Abspieltempo bei Stillstand und Zuwachs bis v = 1
-  const LOOPS = { motor: { volume: .13, loop: 1.5622, rate: [1.05, 1.35] }, kriechen: { volume: .1, loop: 1.2, rate: [.85, .5] }, rattern: { volume: .14, loop: 1.6, rate: [.8, .5] }, rollen: { volume: .13, loop: 1.3, rate: [.7, .8], soft: true } };
-  let engine = null;
+  // Fahrgeräusche: laufen als leise Schleifen, die Tonhöhe folgt dem Tempo. v von 0 bis etwa 1, null hält an (ohne Namen: alle).
+  // motor = Rennspiel, kriechen = Schlange im Gras, rollen = Ball beim Minigolf, gueter/regio/eil = Züge im Stellwerk (dürfen gleichzeitig laufen).
+  // loop: Länge der Schleife ab .1 s, rate: Abspieltempo bei Stillstand und Zuwachs bis v = 1, soft: wird mit dem Tempo auch leiser, fade: so langsam ein und aus (Sekunden)
+  const LOOPS = {
+    motor: { volume: .13, loop: 1.5622, rate: [1.05, 1.35] }, kriechen: { volume: .1, loop: 1.2, rate: [.85, .5] }, rollen: { volume: .13, loop: 1.3, rate: [.7, .8], soft: true, fade: .04 },
+    gueter: { volume: .2, loop: 2.3, rate: [.6, .4], soft: true, fade: .3 }, regio: { volume: .14, loop: 1.5089, rate: [.6, .4], soft: true, fade: .25 }, eil: { volume: .11, loop: 1.44, rate: [.6, .4], soft: true, fade: .2 },
+  };
+  const engines = {};
   function motor(v, name = 'motor') {
-    if (engine && engine.name !== name && v !== null) motor(null);
     if (v === null || !on || document.hidden) {
-      if (engine) { const e = engine; engine = null; if (e.s) { e.g.gain.setTargetAtTime(0, ctx.currentTime, .06); e.s.stop(ctx.currentTime + .4); } }
+      for (const k of arguments.length > 1 && v === null ? [name] : Object.keys(engines)) { const e = engines[k], ease = e && (LOOPS[k].fade || .06); delete engines[k]; if (e && e.s) { e.g.gain.setTargetAtTime(0, ctx.currentTime, Math.max(.06, ease)); e.s.stop(ctx.currentTime + Math.max(.4, ease * 5)); } }
       return;
     }
+    const L = LOOPS[name];
     try {
-      if (!engine) {
-        const e = engine = { name, rate: 1, level: 1 }, L = LOOPS[name];
+      let e = engines[name];
+      if (!e) {
+        e = engines[name] = { rate: 1, level: 1 };
         sample(name).then(buffer => {
-          if (engine !== e) return;             // inzwischen schon wieder angehalten
+          if (engines[name] !== e) return;      // inzwischen schon wieder angehalten
           e.s = ctx.createBufferSource(); e.g = ctx.createGain();
           Object.assign(e.s, { buffer, loop: true, loopStart: .1, loopEnd: .1 + L.loop });
-          e.s.playbackRate.value = e.rate; e.g.gain.value = 0; e.g.gain.setTargetAtTime(L.volume * e.level, ctx.currentTime, L.soft ? .04 : .15);
+          e.s.playbackRate.value = e.rate; e.g.gain.value = 0; e.g.gain.setTargetAtTime(L.volume * e.level, ctx.currentTime, L.fade || .15);
           e.s.connect(e.g).connect(soundOut); e.s.start(0, .1);
         }).catch(() => {});
       }
-      engine.rate = LOOPS[name].rate[0] + LOOPS[name].rate[1] * v;
-      engine.level = LOOPS[name].soft ? Math.min(1, v * 1.6) : 1; if (engine.s && LOOPS[name].soft) engine.g.gain.setTargetAtTime(LOOPS[name].volume * engine.level, ctx.currentTime, .06);
-      if (engine.s) engine.s.playbackRate.setTargetAtTime(engine.rate, ctx.currentTime, .08);
+      const level = L.soft ? Math.min(1, v * 1.6) : 1;
+      e.rate = L.rate[0] + L.rate[1] * v;
+      if (e.s) { if (Math.abs(level - e.level) > .02) e.g.gain.setTargetAtTime(L.volume * level, ctx.currentTime, .08); e.s.playbackRate.setTargetAtTime(e.rate, ctx.currentTime, .08); }
+      if (!e.s || Math.abs(level - e.level) > .02) e.level = level;
     } catch (e) { /* ohne Ton weiterspielen */ }
   }
 

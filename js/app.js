@@ -18,7 +18,7 @@
 //   climb                nach einem Sieg die nächste Stufe anbieten (oder Funktion der Partie, die das entscheidet);  score(S) Punkte, die eine aufgegebene Partie zählt;  depth(S) erreichte Schicht
 //   recolor()            Farben haben gewechselt (nur nötig, wenn das Spiel sie selbst ausliest)
 // und kommt unten in GAMES. Von api bekommt das Spiel: started() beim ersten Zug, save() nach jedem weiteren, won(text),
-// lost(text), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, party() Konfetti, top() Rekord, restart(S), toast(text), sound(name), motor(Tempo oder null, Schleife), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
+// lost(text), finished(Titel, Text, gut) für Spiele um Punkte, goal() Ziel erreicht, party() Konfetti, top() Rekord, restart(S), toast(text), sound(name), motor(Tempo oder null, Schleife; null ohne Schleife hält alle an), facts([[Wert, Name]]) und tools([{ id, icon, label, run, off, pressed }]).
 // ---------------------------------------------------------------------------
 const GAMES = [Minen, Solitaer, Sudoku, Bilder, Doppelt, Schiffe, MauMau, Wuerfel, Schlange, Rennen, Golf, Stellwerk, Farbcode, Paare, Schatz, Kreuzwort, Gitter, Licht];
 const $ = id => document.getElementById(id);
@@ -95,7 +95,7 @@ const api = {
   restart(next) { confirmLeave(() => begin(game, next), tt('Diese Partie von vorn beginnen?', 'Start this game over?'), tt('Von vorn', 'Start over')); },
   toast,
   sound: name => Sfx.play(name),
-  motor: (v, name) => Sfx.motor(v, name),
+  motor: (...a) => Sfx.motor(...a),
   facts(list) { $('facts').innerHTML = list.map(([v, n]) => `<div class="fact">${esc(v)}<small>${esc(n)}</small></div>`).join(''); },
   tools(list) {
     // Unverändert? Dann die Knöpfe stehen lassen – ein Klick während des Neuaufbaus ginge verloren
