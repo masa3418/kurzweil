@@ -115,12 +115,16 @@ const Sfx = (() => {
     'radio/is-it-a-cat.js': ['Is It a Cat?', 'Is It a Cat?'],
     'radio/five-little-bones.js': ['Five Little Bones', 'Five Little Bones'],
     'radio/went-out-for-bread.js': ['I Just Went Out for Bread', 'I Just Went Out for Bread'],
+    'radio/round-the-windmill.js': ['Round and Round the Windmill', 'Round and Round the Windmill'],
+    'radio/woertchen-mau.js': ['Das kleine Wörtchen Mau', 'Das kleine Wörtchen Mau'],
+    'radio/wrong-train-right-town.js': ['Wrong Train, Right Town', 'Wrong Train, Right Town'],
   };
   // Welches Lied zu welchem Spiel gehört: Es beginnt, sobald man das Spiel öffnet
   const THEMES = {
     minen: 'watch-your-step', solitaer: 'solitaire-for-two', sudoku: 'nine-little-numbers', doppelt: 'double-it-baby', schiffe: 'you-sank-my-heart', schlange: 'longer-every-day',
     farbcode: 'maybe-red-maybe-blue', paare: 'seen-that-face', schatz: 'digging-for-you', kreuzwort: 'seven-letters', gitter: 'wo-gehoerst-du-hin', licht: 'million-little-lights',
     bilder: 'is-it-a-cat', wuerfel: 'five-little-bones', rennen: 'went-out-for-bread',
+    golf: 'round-the-windmill', maumau: 'woertchen-mau', stellwerk: 'wrong-train-right-town',
   };
   const PACKS = [];
   const MUSIC_VOLUME = .45;

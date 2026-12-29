@@ -60,9 +60,9 @@ const section = raw.split('\n').reduce((out, line) => {
   else out.push(line);
   return out;
 }, []).join('\n');
-fs.writeFileSync(path.join(dist, 'NOTES.md'), `**Offline spielen:** \`kurzweil-offline.html\` herunterladen und doppelklicken – alle Spiele stecken in dieser einen Datei, ohne Installation und ohne Internet. Leise Hintergrundmusik ist dabei (Lautsprecher oben rechts). Weitere Stücke stecken in \`kurzweil-musik.paket\`, fünfzehn Lieder mit Gesang in \`kurzweil-radio.paket\`: herunterladen und in denselben Ordner legen. Die Lieder sind mit KI erzeugt und fallen nicht unter die MIT-Lizenz (radio/LIZENZ.md).
+fs.writeFileSync(path.join(dist, 'NOTES.md'), `**Offline spielen:** \`kurzweil-offline.html\` herunterladen und doppelklicken – alle Spiele stecken in dieser einen Datei, ohne Installation und ohne Internet. Leise Hintergrundmusik ist dabei (Lautsprecher oben rechts). Weitere Stücke stecken in \`kurzweil-musik.paket\`, achtzehn Lieder mit Gesang in \`kurzweil-radio.paket\`: herunterladen und in denselben Ordner legen. Die Lieder sind mit KI erzeugt und fallen nicht unter die MIT-Lizenz (radio/LIZENZ.md).
 
-**Play offline:** download \`kurzweil-offline.html\` and double-click it – all games are in this one file, no installation, no internet. Quiet background music is included (speaker button at the top right). For more pieces, download \`kurzweil-musik.paket\`, for fifteen songs with vocals \`kurzweil-radio.paket\`, and put them into the same folder. The songs are AI-generated and not covered by the MIT license (radio/LIZENZ.md).
+**Play offline:** download \`kurzweil-offline.html\` and double-click it – all games are in this one file, no installation, no internet. Quiet background music is included (speaker button at the top right). For more pieces, download \`kurzweil-musik.paket\`, for eighteen songs with vocals \`kurzweil-radio.paket\`, and put them into the same folder. The songs are AI-generated and not covered by the MIT license (radio/LIZENZ.md).
 
 ${section}
 `);
