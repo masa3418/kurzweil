@@ -73,8 +73,8 @@ const Licht = (() => {
   // Sterne eines Sternbilds: Name und Wirkung
   const ORBS = {
     stern: [tt('Stern', 'Star'), tt('Schafft Platz für mehr Boten.', 'Makes room for more bearers.')],
-    doppel: [tt('Doppelstern', 'Twin star'), tt('Deine Boten vermehren sich 22 % schneller, solange er leuchtet.', 'Your bearers multiply 22% faster while it shines.')],
-    riese: [tt('Riese', 'Giant'), tt('Seine Nachbarn kosten nur noch die Hälfte, und er schafft doppelt so viel Platz.', 'Its neighbours cost only half, and it makes twice as much room.')],
+    doppel: [tt('Doppelstern', 'Twin star'), tt('Als Nest zählt er doppelt.', 'As a nest it counts twice.')],
+    riese: [tt('Riese', 'Giant'), tt('Als Linse oder Wache reicht er zwei Sterne weit. Er schafft auch doppelt so viel Platz.', 'As a lens or guard it reaches two stars far. It also makes twice as much room.')],
     pulsar: [tt('Pulsar', 'Pulsar'), tt('Sein Preis schwankt ständig. Warte den günstigen Moment ab.', 'Its price keeps changing. Wait for the right moment.')],
     nebel: [tt('Nebel', 'Nebula'), tt('Was sich darin verbirgt, siehst du erst, wenn er leuchtet.', 'You only find out what it hides once it shines.')],
   };
@@ -82,6 +82,27 @@ const Licht = (() => {
     boten: tt('Im Nebel warteten verirrte Lichtboten!', 'Lost light bearers were waiting in the nebula!'), ideen: tt('Im Nebel lagen 400 Ideen!', 'There were 400 ideas in the nebula!'),
     schild: tt('Ein Lichtschild! Der nächste Schatten prallt daran ab.', 'A shield of light! The next shadow will bounce off.'), schatten: tt('Im Nebel lauerte ein Schatten!', 'A shadow was lurking in the nebula!'),
   };
+  // Aufgaben der Sterne: Name, was sie an dieser Stelle bringen, Zeichen
+  const TASKS = {
+    nest: [tt('Nest', 'Nest'), i => { const by = Math.round(100 * R.nestling(S, i)), n = R.beside(S, i).filter(q => S.heaven.on[q] === 1).length; return tt(`Boten + ${by} % bei ${n} ${n === 1 ? 'hellem Nachbarn' : 'hellen Nachbarn'}`, `Bearers + ${by}% with ${n} lit ${n === 1 ? 'neighbour' : 'neighbours'}`); }],
+    linse: [tt('Linse', 'Lens'), i => { const n = R.reach(S, i).filter(q => S.heaven.on[q] !== 1).length, by = Math.round(100 - 100 * R.SKYWARD.lens); return n ? tt(`${n} ${n === 1 ? 'dunkler Nachbar' : 'dunkle Nachbarn'} ${by} % billiger`, `${n} dark ${n === 1 ? 'neighbour' : 'neighbours'} ${by}% cheaper`) : tt('Hier bringt sie nichts: kein dunkler Nachbar', 'No use here: no dark neighbours'); }],
+    wache: [tt('Wache', 'Guard'), i => { const n = R.reach(S, i).length + 1; return tt(`Schützt ${n} Sterne vor Schatten`, `Protects ${n} stars from shadows`); }],
+  };
+  const SIGIL = { nest: '<path d="M0-4.4V4.4M-4.4 0H4.4"/>', linse: '<circle cx="-.8" cy="-.8" r="3.4"/><path d="M1.8 1.8 4.6 4.6"/>', wache: '<path d="M0 -4.8 4 -3.2V.4C4 3 2 4.4 0 5.2-2 4.4-4 3-4 .4V-3.2z"/>' };
+  const sigil = t => `<svg class="sigil ${t}" viewBox="-7 -7 14 14" aria-hidden="true">${SIGIL[t]}</svg>`;
+  // Was jedes Sternbild Neues bringt
+  const DUSK = [
+    tt('Jeder Stern bekommt eine Aufgabe: Ein Nest bringt mehr Boten, je mehr helle Nachbarn es hat. Eine Linse macht dunkle Nachbarn billiger.', 'Every star gets a task: a nest brings more bearers the more lit neighbours it has. A lens makes dark neighbours cheaper.'),
+    tt('Neu: Schatten wachen auf und greifen nach hellen Sternen. Dafür kannst du Sterne jetzt als Wache einteilen.', 'New: shadows awaken and reach for lit stars. You can now post stars as guards against them.'),
+    tt('Neu: Sternschnuppen kommen jetzt zu dritt, eine nach der anderen.', 'New: shooting stars now come in threes, one after another.'),
+    tt('Zum Schluss: Finsternisse ziehen über den Himmel und löschen alles, was keine Wache schützt.', 'The finale: eclipses sweep across the sky and put out everything without a guard.'),
+  ];
+  // Wünsche von der Erde
+  const HOPES = {
+    stern: () => tt('Zünde den markierten Stern an', 'Light the marked star'), nest: w => tt(`${w.n} ${w.n === 1 ? 'Nest' : 'Nester'} am Himmel`, `${w.n} ${w.n === 1 ? 'nest' : 'nests'} in the sky`), linse: w => tt(`${w.n} ${w.n === 1 ? 'Linse' : 'Linsen'} am Himmel`, `${w.n} ${w.n === 1 ? 'lens' : 'lenses'} in the sky`),
+    wache: w => tt(`${w.n} ${w.n === 1 ? 'Wache' : 'Wachen'} am Himmel`, `${w.n} ${w.n === 1 ? 'guard' : 'guards'} in the sky`), boten: w => tt(`Sammle ${num(w.n, 0)} Boten`, `Gather ${num(w.n, 0)} bearers`), schnuppe: () => tt('Fang eine Sternschnuppe', 'Catch a shooting star'),
+  };
+  const GIFTS = { boten: n => tt(`${num(n, 0)} Boten`, `${num(n, 0)} bearers`), ideen: n => tt(`${num(n, 0)} Ideen`, `${num(n, 0)} ideas`), schild: () => tt('ein Lichtschild', 'a shield of light') };
   // Der Ratgeber: Was als Nächstes sinnvoll ist, in Worten
   const TIPS = {
     ziehen: [tt('Zieh ein paar Kerzen', 'Make a few candles'), tt('Sie verkaufen sich von selbst und bringen Geld.', 'They sell by themselves and earn you money.')],
@@ -109,6 +130,8 @@ const Licht = (() => {
     sternbild: [tt('Wähl das nächste Sternbild', 'Choose the next constellation'), tt('Es hilft dir in dieser Partie und bleibt für immer in deinem Sternenatlas.', 'It helps you in this game and stays in your star atlas forever.')],
     schnuppe: [tt('Eine Sternschnuppe! Schnell antippen!', 'A shooting star! Tap it quickly!'), tt('Sie bringt dir neue Lichtboten.', 'It brings you new light bearers.')],
     warten: [tt('Warte auf neue Boten', 'Wait for new bearers'), tt('Halt nach Sternschnuppen Ausschau.', 'Keep an eye out for shooting stars.')],
+    finsternis: [tt('Eine Finsternis zieht auf: Schirm den Himmel ab', 'An eclipse is coming: shield the sky'), tt('Oder teil noch schnell eine Wache ein. Was ungeschützt im Streifen liegt, erlischt.', 'Or quickly post a guard. Everything unprotected inside the band goes out.')],
+    umteilen: [tt('Gib einem Stern eine neue Aufgabe', 'Give a star a new task'), ''],
     schatten: [tt('Vertreib den Schatten', 'Drive the shadow away'), tt('Sonst löscht er den Stern, und du musst ihn neu anzünden.', 'Otherwise it puts out the star and you have to light it again.')],
   };
   // Sternbilder: Name, bleibender Vorteil, Punkte (0 … 100) und Linien
@@ -153,9 +176,10 @@ const Licht = (() => {
   function tipText(a) {
     if (a.id === 'stern' || a.id === 'sparen') {
       const n = R.nextStar(S), k = n.star < 0 ? 'stern' : S.heaven.kind[n.star], first = !S.heaven.on.includes(1);
-      if (a.id === 'stern') return [first ? tt(`Fang mit diesem Stern an: ${ORBS[k][0]}`, `Start with this star: ${ORBS[k][0]}`) : tt(`Zünde den nächsten Stern an: ${ORBS[k][0]}`, `Light the next star: ${ORBS[k][0]}`), ORBS[k][1]];
+      if (a.id === 'stern') return [first ? tt(`Fang mit diesem Stern an: ${ORBS[k][0]}`, `Start with this star: ${ORBS[k][0]}`) : tt(`Zünde den nächsten Stern an: ${ORBS[k][0]}`, `Light the next star: ${ORBS[k][0]}`), tt(`Hier am besten als ${TASKS[n.task][0]}: ${TASKS[n.task][1](n.star)}.`, `Best as a ${TASKS[n.task][0].toLowerCase()} here: ${TASKS[n.task][1](n.star)}.`)];
       return [tt(`Warte auf ${num(n.bots, 0)} Boten`, `Wait for ${num(n.bots, 0)} bearers`), tt('Gib nicht alle aus: Sind nur wenige übrig, dauert es lange, bis es wieder viele sind.', 'Do not spend them all: with only a few left it takes a long time until there are many again.')];
     }
+    if (a.id === 'umteilen') { const q = R.nextSwap(S), t = S.heaven.task[q.star]; if (q.star >= 0) return [tt(`Teil einen Stern um: ${TASKS[t][0]} zu ${TASKS[q.task][0]}`, `This ${TASKS[t][0].toLowerCase()} would do better as a ${TASKS[q.task][0].toLowerCase()}`), TASKS[q.task][1](q.star) + '.']; return TIPS.umteilen; }
     if (a.id === 'leitung' || a.id === 'flicken') {
       const n = goalOf(R.nextRoad(S)), p = S.map.places[n];
       if (a.id === 'leitung') return [tt(`Leg eine Leitung nach ${PLACES[p.name]}`, `Lay a line to ${PLACES[p.name]}`), p.spot ? `${SPOTS[p.spot][0]}: ${SPOTS[p.spot][1]}.` : tt('Oder such dir auf der Karte einen anderen Ort aus.', 'Or pick another place on the map.')];
@@ -264,7 +288,7 @@ const Licht = (() => {
           <div class="calls"><button data-do="wish"></button><button data-do="guard"></button></div></section>
         <div class="side"><section class="spot"></section><section><h3>${tt('Strom', 'Power')}</h3><p class="mood" data-v="mood"></p>${shop('wind')}</section></div></div><div class="cards">`,
       3: chain([['bots', tt('Lichtboten', 'Light bearers')], ['room', tt('Platz', 'Room')], ['srate', tt('Sterne', 'Stars')]]) + `<section class="offer" hidden></section><div class="field work"><section class="land"><div class="heaven"></div>${METEOR}
-          <div class="calls one"><button data-do="shade"></button></div></section>
+          <div class="calls"><button data-do="hope"></button><button data-do="shade"></button></div></section>
         <div class="side"><section class="spot"></section><section><h3>${tt('Deine Lichtboten', 'Your light bearers')}</h3><p class="mood" data-v="mood"></p></section></div></div><div class="cards">`,
     }[S.phase];
     box.innerHTML = head + body + ideas + '<details class="atlas" hidden></details></div>';
@@ -284,7 +308,8 @@ const Licht = (() => {
     if (S.phase === 2) box.querySelector('[data-do=wish]').onclick = () => { if (S.map.wish) { sel = S.map.wish.place; update(); } };
     box.querySelector('.tip').onclick = guide;
     box.querySelector('.meteor').onclick = shoot;
-    on('shade', () => { const shield = S.heaven.shield; const ok = R.repel(S); if (ok) api.toast(shield ? tt('Der Schild hat den Schatten abgewehrt.', 'The shield fended off the shadow.') : tt('Der Schatten ist vertrieben.', 'The shadow has been driven away.')); return ok; }, 'fund');
+    if (S.phase === 3) box.querySelector('[data-do=hope]').onclick = () => { const w = S.heaven && S.heaven.wish; if (w && w.what === 'stern') { sel = w.n; update(); } };
+    on('shade', () => { const shield = S.heaven.shield, front = S.heaven.front; const ok = R.repel(S); if (ok) api.toast(front ? tt('Die Finsternis zieht vorüber, kein Stern erlischt.', 'The eclipse passes and no star goes out.') : shield ? tt('Der Schild hat den Schatten abgewehrt.', 'The shield fended off the shadow.') : tt('Der Schatten ist vertrieben.', 'The shadow has been driven away.')); return ok; }, 'fund');
     shown = ''; dots = -1; tip = null; seen = null; news = sky = null; album = asked = '';
     resize();
   }
@@ -306,12 +331,13 @@ const Licht = (() => {
     b.append(s); setTimeout(() => s.remove(), 700);
     return true;
   }
-  const targetOf = a => a && a.target && box.querySelector(a.target === 'event' ? '[data-news]' : a.target === 'town' || a.target === 'job' ? '.ask' : a.target === 'fork' ? '.fork' : a.target === 'road' ? `[data-place="${goalOf(R.nextRoad(S))}"]` : a.target === 'guard' ? '[data-do=guard]' : a.target === 'star' ? `[data-star="${R.nextStar(S).star}"]` : a.target === 'shade' ? '[data-do=shade]' : R.KINDS[a.target] ? `[data-kind=${a.target}]` : a.target === 'sign' ? '.offer' : a.target === 'meteor' ? '.meteor' : a.target === 'pull' || a.target === 'wax' || a.target === 'less' || a.target === 'more' ? `[data-do=${a.target}]` : R.SHOP[a.target] ? `[data-buy=${a.target}]` : `[data-k=${a.target}]`);
+  const targetOf = a => a && a.target && box.querySelector(a.target === 'event' ? '[data-news]' : a.target === 'town' || a.target === 'job' ? '.ask' : a.target === 'fork' ? '.fork' : a.target === 'road' ? `[data-place="${goalOf(R.nextRoad(S))}"]` : a.target === 'guard' ? '[data-do=guard]' : a.target === 'star' ? `[data-star="${R.nextStar(S).star}"]` : a.target === 'task' ? `[data-star="${R.nextSwap(S).star}"]` : a.target === 'shade' ? '[data-do=shade]' : R.KINDS[a.target] ? `[data-kind=${a.target}]` : a.target === 'sign' ? '.offer' : a.target === 'meteor' ? '.meteor' : a.target === 'pull' || a.target === 'wax' || a.target === 'less' || a.target === 'more' ? `[data-do=${a.target}]` : R.SHOP[a.target] ? `[data-buy=${a.target}]` : `[data-k=${a.target}]`);
   // Auf den Hinweis tippen führt zum passenden Knopf
   function shoot() { if (R.falling(S)) { const n = num(R.room(S) * R.catchGain(S), 0); act(() => R.catchStar(S), 'fund'); api.toast(tt(`Gefangen! ${n} neue Lichtboten.`, `Caught it! ${n} new light bearers.`)); } }
   function guide() {
     if (tip.id === 'schnuppe') return shoot();           // die wartet nicht
     if (tip.target === 'star') { sel = R.nextStar(S).star; update(); }
+    if (tip.target === 'task' && R.nextSwap(S).star >= 0) { sel = R.nextSwap(S).star; update(); }
     if (tip.target === 'road') { sel = goalOf(R.nextRoad(S)); update(); }
     const t = targetOf(tip) || (tip.id === 'tueftler' ? box.querySelector('.ideas') : null);
     if (!t) return;
@@ -375,6 +401,8 @@ const Licht = (() => {
         return;
       }
       if ('nebula' in n) { api.toast(NEBULA[n.nebula]); return; }
+      if ('hope' in n) { api.sound('muenzen'); api.toast(tt(`Wunsch erfüllt! Dank: ${GIFTS[n.hope](n.n)}.`, `Wish granted! Reward: ${GIFTS[n.hope](n.n)}.`)); return; }
+      if ('eclipse' in n) { if (n.eclipse) api.sound('falsch'); api.toast(n.eclipse ? tt(`Die Finsternis hat ${n.eclipse === 1 ? 'einen Stern' : n.eclipse + ' Sterne'} gelöscht.`, `The eclipse has put out ${n.eclipse === 1 ? 'a star' : n.eclipse + ' stars'}.`) : tt('Die Finsternis ist vorüber. Alle Sterne leuchten noch.', 'The eclipse has passed. All the stars are still shining.')); return; }
       if ('faded' in n) { api.sound('falsch'); api.toast(tt('Der Schatten hat einen Stern gelöscht.', 'The shadow has put out a star.')); return; }
       if ('wish' in n) {
         const who = PLACES[S.map.places[n.wish].name];
@@ -446,16 +474,17 @@ const Licht = (() => {
   // ---------------------------------------------------------------- Himmel: das laufende Sternbild zum Antippen
   const spotAt = ([x, y]) => [Math.round(22 + x * 2.56), Math.round(16 + y * 2.24)];
   function heavenBuild() {
-    const k = S.signs[S.full], P = SKY[k][2].map(spotAt), H = S.heaven, star = r => { let d = ''; for (let i = 0; i < 10; i++) { const a = Math.PI * (i / 5 - .5), q = i % 2 ? r * .45 : r; d += `${i ? 'L' : 'M'}${(q * Math.cos(a)).toFixed(1)} ${(q * Math.sin(a)).toFixed(1)}`; } return d + 'z'; };
+    const k = S.signs[S.full], P = R.pointsOf(S).map(spotAt), H = S.heaven, star = r => { let d = ''; for (let i = 0; i < 10; i++) { const a = Math.PI * (i / 5 - .5), q = i % 2 ? r * .45 : r; d += `${i ? 'L' : 'M'}${(q * Math.cos(a)).toFixed(1)} ${(q * Math.sin(a)).toFixed(1)}`; } return d + 'z'; };
     const BODY = { stern: `<path d="${star(9)}"/>`, doppel: `<path transform="translate(-5 3)" d="${star(8)}"/><path transform="translate(6 -4)" d="${star(6.5)}"/>`, riese: `<circle r="10.5"/><path class="ray" d="M0-15v4M0 11v4M-15 0h4M11 0h4M-10.5-10.5l3 3M7.5 7.5l3 3M10.5-10.5l-3 3M-7.5 7.5l-3 3"/>`,
       pulsar: `<circle class="wave" r="13"/><circle r="5.5"/>`, nebel: `<path d="M-13 2c-1-7 6-6 8-10 5-4 10 0 10 4 7-1 9 6 5 9 1 5-6 7-9 4-5 3-13 1-14-7z"/>` };
     let o = '<defs><radialGradient id="k-star"><stop offset="0" stop-color="#fff4cf" stop-opacity=".9"/><stop offset=".4" stop-color="#ffd98a" stop-opacity=".4"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs><rect width="300" height="256" fill="#0b1030"/>';
     for (let i = 0; i < 60; i++) o += `<circle cx="${(rnd(i, 31) * 300).toFixed(0)}" cy="${(rnd(i, 32) * 256).toFixed(0)}" r="${(.4 + rnd(i, 33) * .7).toFixed(1)}" fill="#aeb9ea" opacity=".6"/>`;
-    o += '<g class="lines">' + lines(k).map((l, n) => { const [a, b] = R.linksOf(k)[n].map(i => P[i]); return `<path d="M${a}L${b}"/>`; }).join('') + '</g>';
-    o += P.map(([x, y], i) => `<g data-star="${i}" role="button" tabindex="0" transform="translate(${x} ${y})"><circle class="glow" r="30" fill="url(#k-star)"/><circle class="hit" r="21"/><circle class="ring" r="18"/><g class="orb ${H.kind[i]}">${BODY[H.kind[i]]}</g><g class="gloom"><circle r="24"/><text y="4"></text></g></g>`).join('');
+    o += '<g class="lines">' + R.linksOf(S).map(([a, b]) => `<path d="M${P[a]}L${P[b]}"/>`).join('') + '</g>';
+    o += `<g class="front" visibility="hidden"><rect y="0" width="${Math.round(R.FRONT.wide * 2.56) + 24}" height="256"/></g>`;
+    o += P.map(([x, y], i) => `<g data-star="${i}" role="button" tabindex="0" transform="translate(${x} ${y})"><circle class="glow" r="30" fill="url(#k-star)"/><circle class="hit" r="21"/><circle class="ward" r="16"/><circle class="ring" r="18"/><g class="orb ${H.kind[i]}">${BODY[H.kind[i]]}</g><g class="duty" transform="translate(11 11)"></g><text class="cost" y="27"></text><g class="gloom"><circle r="24"/><text y="4"></text></g></g>`).join('');
     box.querySelector('.heaven').innerHTML = `<svg class="chart" viewBox="0 0 300 256" aria-label="${SKY[k][0]}">${o}</svg>`;
     box.querySelectorAll('[data-star]').forEach(g => { const go = () => {      // der zweite Tipp auf denselben Stern zündet ihn an
-      const i = +g.dataset.star, again = box.querySelector('.spot [data-light]');
+      const i = +g.dataset.star, again = box.querySelector(`.spot [data-light=${R.bestTask(S, i)}]`);
       if (g.classList.contains('sel') && again && !again.disabled) { again.click(); return; }
       sel = i; api.sound('notiz'); update();
     }; g.onclick = go; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); go(); } }; });
@@ -464,36 +493,45 @@ const Licht = (() => {
     const work = box.querySelector('.work'), H = S.heaven, k = S.full + '|' + S.signs[S.full];
     work.hidden = !H || S.offer.length > 0; if (work.hidden) return;
     if (land.sky !== k) { land = { sky: k }; sel = guess = -1; heavenBuild(); }
-    const put = (key, e, name, v) => { if (land[key] !== v) { land[key] = v; e.setAttribute(name, v); } }, links = R.linksOf(S.signs[S.full]), paths = box.querySelectorAll('.heaven .lines path'), speed = R.LEVELS[S.level].speed;
+    const put = (key, e, name, v) => { if (land[key] !== v) { land[key] = v; e.setAttribute(name, v); } }, links = R.linksOf(S), paths = box.querySelectorAll('.heaven .lines path'), speed = R.LEVELS[S.level].speed;
     const next = R.nextStar(S).star; if (guess < 0 || !R.lightable(S, guess)) guess = next;
     if (sel >= 0 && H.on[sel] === 1 && land.was !== sel) { land.was = sel; }
     const at = sel >= 0 ? sel : guess >= 0 ? guess : 0;
     links.forEach(([a, b], n) => put('l' + n, paths[n], 'class', H.on[a] === 1 && H.on[b] === 1 ? 'built' : H.on[a] === 1 || H.on[b] === 1 ? 'open' : 'far'));
+    const gone = R.darkened(S), left = H.front || H.shade ? Math.max(0, Math.ceil(((H.front || H.shade).until - S.clock) / speed)) : 0, band = box.querySelector('.front');
+    put('front', band, 'visibility', H.front ? 'visible' : 'hidden'); if (H.front) put('frontx', band.firstChild, 'x', spotAt([H.front.x, 0])[0] - 12);
     H.kind.forEach((kind, i) => {
-      const g = box.querySelector(`[data-star="${i}"]`), can = R.lightable(S, i), dark = H.shade && H.shade.star === i;
-      put('s' + i, g, 'class', [H.on[i] === 1 ? 'lit' : can ? 'can' : '', H.on[i] === 2 ? 'cut' : '', i === at ? 'sel' : '', dark ? 'dark' : ''].filter(Boolean).join(' ') + (g.classList.contains('want') ? ' want' : ''));
-      put('sa' + i, g, 'aria-label', `${ORBS[kind][0]}, ${H.on[i] === 1 ? tt('leuchtet', 'shining') : tt('dunkel', 'dark')}${dark ? tt(', ein Schatten greift danach', ', a shadow is reaching for it') : ''}`);
-      if (dark) { const t = String(Math.max(0, Math.ceil((H.shade.until - S.clock) / speed))), x = g.querySelector('.gloom text'); if (x.textContent !== t) x.textContent = t; }
+      const g = box.querySelector(`[data-star="${i}"]`), can = R.lightable(S, i), dark = (H.shade && H.shade.star === i) || (H.front && gone.includes(i)), cost = can ? R.starCost(S, i) : 0, job = H.on[i] === 1 ? H.task[i] : '';
+      put('s' + i, g, 'class', [H.on[i] === 1 ? 'lit' : can ? 'can' : '', H.on[i] === 2 ? 'cut' : '', i === at ? 'sel' : '', dark ? 'dark' : '', H.on[i] === 1 && R.safe(S, i) ? 'safe' : '', can && R.lenses(S, i) ? 'cheap' : '', can && S.bots >= cost + 1 ? 'pay' : '', H.wish && H.wish.what === 'stern' && H.wish.n === i ? 'asked' : ''].filter(Boolean).join(' ') + (g.classList.contains('want') ? ' want' : ''));
+      put('sa' + i, g, 'aria-label', `${ORBS[kind][0]}, ${job ? tt('leuchtet als ', 'shining as ') + TASKS[job][0] : tt('dunkel', 'dark')}${can ? tt(`, kostet ${num(Math.ceil(cost), 0)} Boten`, `, costs ${num(Math.ceil(cost), 0)} bearers`) : ''}${dark ? tt(', ein Schatten greift danach', ', a shadow is reaching for it') : ''}`);
+      if (land['j' + i] !== job) { land['j' + i] = job; g.querySelector('.duty').innerHTML = job ? `<g class="${job}"><circle r="7.5"/>${SIGIL[job]}</g>` : ''; }
+      const price = can ? num(Math.ceil(cost), 0) : ''; if (land['c' + i] !== price) { land['c' + i] = price; g.querySelector('.cost').textContent = price; }
+      if (dark) { const t = String(left), x = g.querySelector('.gloom text'); if (x.textContent !== t) x.textContent = t; }
       if (kind === 'pulsar' && H.on[i] !== 1) put('w' + i, g.querySelector('.wave'), 'r', (6 + 5 * R.beatOf(S, i)).toFixed(1));
     });
-    if (!!H.shade !== dim) { dim = !!H.shade; if (dim) api.sound('schatten'); }
-    const b = box.querySelector('[data-do=shade]'), c = R.shadeCost(S), html = H.shade ? `<b>${tt(`Ein Schatten greift nach einem Stern! Noch ${Math.max(0, Math.ceil((H.shade.until - S.clock) / speed))} s`, `A shadow is reaching for a star! ${Math.max(0, Math.ceil((H.shade.until - S.clock) / speed))} s left`)}</b><small>${H.shield ? tt('Mit dem Lichtschild abwehren', 'Fend it off with the shield of light') : tt(`Vertreiben: ${num(c, 0)} Boten`, `Drive it away: ${num(c, 0)} bearers`)}</small>`
-      : `<small>${R.has(S, 'besen') || R.finished(S).includes('muehle') ? tt('Schatten kommen nicht mehr.', 'No more shadows.') : H.shield ? tt(`Alles ruhig. Lichtschilde: ${H.shield}`, `All quiet. Shields of light: ${H.shield}`) : tt('Alles ruhig, kein Schatten in Sicht.', 'All quiet, no shadow in sight.')}</small>`;
-    if (land.shade !== html) { land.shade = html; b.innerHTML = html; } b.disabled = !H.shade || (!H.shield && S.bots < c + 1); b.className = H.shade ? 'go bad' : '';
-    // Tafel zum gewählten Stern
-    const kind = H.kind[at], el2 = box.querySelector('.spot'), can = R.lightable(S, at), key = [at, H.on[at], can].join('|');
+    if (!!(H.shade || H.front) !== dim) { dim = !!(H.shade || H.front); if (dim) api.sound(H.front ? 'sturm' : 'schatten'); }
+    const c = R.shadeCost(S), threat = H.front || H.shade, how = H.shield ? tt('Mit dem Lichtschild abwehren', 'Fend it off with the shield of light') : (H.front ? tt('Abschirmen: ', 'Shield the sky: ') : tt('Vertreiben: ', 'Drive it away: ')) + tt(`${num(c, 0)} Boten`, `${num(c, 0)} bearers`);
+    const say = (name, html, off, cls) => { const b = box.querySelector(`[data-do=${name}]`); if (land['b' + name] !== html) { land['b' + name] = html; b.innerHTML = html; } b.disabled = off; put('k' + name, b, 'class', cls); };
+    say('shade', H.front ? `<b>${tt(`Finsternis in ${left} s! `, `Eclipse in ${left} s! `)}${gone.length ? tt(`${gone.length} ${gone.length === 1 ? 'Stern' : 'Sterne'} in Gefahr`, `${gone.length} ${gone.length === 1 ? 'star' : 'stars'} in danger`) : tt('Alles bewacht', 'All guarded')}</b><small>${how}</small>`
+      : H.shade ? `<b>${tt(`Ein Schatten greift nach einem Stern! Noch ${left} s`, `A shadow is reaching for a star! ${left} s left`)}</b><small>${how}</small>`
+        : `<small>${S.full < R.DUSK ? tt('Noch ist es ruhig am Himmel.', 'The sky is still quiet.') : R.calm(S) && S.full < R.ECLIPSE ? tt('Schatten kommen nicht mehr.', 'No more shadows.') : tt('Alles ruhig, kein Schatten in Sicht.', 'All quiet, no shadow in sight.')}${H.shield ? tt(` Lichtschilde: ${H.shield}`, ` Shields of light: ${H.shield}`) : ''}</small>`, !threat || (!H.shield && S.bots < c + 1), threat ? 'go bad' : '');
+    const w = H.wish;
+    say('hope', w ? `<b>${tt(`Wunsch aus ${PLACES[w.name]}: `, `A wish from ${PLACES[w.name]}: `)}${HOPES[w.what](w)}</b><small>${tt(`noch ${Math.max(0, Math.ceil((w.until - S.clock) / speed))} s · Dank: `, `${Math.max(0, Math.ceil((w.until - S.clock) / speed))} s left · reward: `)}${GIFTS[w.pay](R.hopePay(S, w.pay))}</small>` : `<small>${tt('Gerade wünscht sich niemand etwas.', 'Nobody is making a wish right now.')}</small>`, !w, w ? 'go' : '');
+    // Tafel zum gewählten Stern: anzünden und einteilen, später umteilen
+    const kind = H.kind[at], el2 = box.querySelector('.spot'), can = R.lightable(S, at), lit1 = H.on[at] === 1, all = R.tasks(S), cost = can ? R.starCost(S, at) : R.swapCost(S), best = R.bestTask(S, at), key = [at, H.on[at], can, H.task[at], all.length, R.reach(S, at).map(q => H.on[q]).join('')].join('|');
     if (land.spot !== key) {
       land.spot = key;
-      const state = H.on[at] === 1 ? tt('Leuchtet schon.', 'Already shining.') : H.on[at] === 2 ? tt('Erloschen. Neu anzünden kostet mehr.', 'Gone out. Lighting it again costs more.') : !can ? tt('Noch nicht erreichbar: Zünde erst einen Nachbarn an.', 'Out of reach: light a neighbour first.') : !H.on.includes(1) ? tt('Du darfst anfangen, wo du willst.', 'You may start wherever you like.') : '';
-      el2.innerHTML = `<h3>${ORBS[kind][0]}</h3><p>${ORBS[kind][1]} ${state}</p>` + (can ? `<div class="list"><button data-light><b>${tt('Anzünden', 'Light it')}</b><small></small><span></span></button></div>` : '');
-      const go = el2.querySelector('[data-light]'); if (go) go.onclick = () => act(() => { const ok = R.light(S, at); if (ok) sel = guess = -1; return ok; }, 'stern');
+      const state = lit1 ? '' : H.on[at] === 2 ? tt('Erloschen. Neu anzünden kostet mehr.', 'Gone out. Lighting it again costs more.') : !can ? tt('Noch nicht erreichbar: Zünde erst einen Nachbarn an.', 'Out of reach: light a neighbour first.') : !H.on.includes(1) ? tt('Du darfst anfangen, wo du willst.', 'You may start wherever you like.') : '';
+      el2.innerHTML = `<h3>${ORBS[kind][0]}</h3><p>${kind === 'stern' && lit1 ? '' : ORBS[kind][1]} ${state}</p>` + (can || lit1 ? `<p class="ask4"></p><div class="list roles">${all.map(t => `<button data-${can ? 'light' : 'take'}="${t}" ${lit1 && H.task[at] === t ? 'aria-pressed="true"' : ''}>${sigil(t)}<b>${TASKS[t][0]}</b><small>${TASKS[t][1](at)}</small></button>`).join('')}</div><p class="note"></p>` : '');
+      el2.querySelectorAll('[data-light]').forEach(b => { b.onclick = () => act(() => { const ok = R.light(S, at, b.dataset.light); if (ok) sel = guess = -1; return ok; }, 'stern'); });
+      el2.querySelectorAll('[data-take]').forEach(b => { b.onclick = () => act(() => R.assign(S, at, b.dataset.take), 'schieben'); });
     }
-    const go = el2.querySelector('[data-light]');
-    if (go) {
-      const cost = R.starCost(S, at), set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
-      go.disabled = S.bots < cost + 1; go.style.setProperty('--p', Math.min(100, Math.floor(100 * S.bots / (cost + 1))) + '%');
-      set(go.lastChild, tt(`${num(Math.ceil(cost), 0)} Boten`, `${num(Math.ceil(cost), 0)} bearers`));
-      set(go.children[1], kind === 'pulsar' ? (R.beatOf(S, at) < .8 ? tt('Gerade günstig!', 'Cheap right now!') : R.beatOf(S, at) > 1.6 ? tt('Gerade teuer', 'Expensive right now') : tt('Mittlerer Preis', 'Medium price')) : tt('oder noch einmal auf den Stern tippen', 'or tap the star again'));
+    const q4 = el2.querySelector('.ask4');
+    if (q4) {
+      const set = (e, t) => { if (e.textContent !== t) e.textContent = t; }, price = tt(`${num(Math.ceil(cost), 0)} Boten`, `${num(Math.ceil(cost), 0)} bearers`), beat = R.beatOf(S, at);
+      set(q4, can ? tt(`Anzünden für ${price} als …`, `Light it for ${price} as a …`) + (kind === 'pulsar' ? beat < .8 ? tt(' Gerade günstig!', ' Cheap right now!') : beat > 1.6 ? tt(' Gerade teuer.', ' Expensive right now.') : '' : '') : tt(`Leuchtet. Umteilen kostet ${price}.`, `Shining. Changing its task costs ${price}.`));
+      el2.querySelectorAll('.roles button').forEach(b => { const now = b.dataset.take === H.task[at]; b.disabled = now || S.bots < cost + 1; b.style.setProperty('--p', now ? '0%' : Math.min(100, Math.floor(100 * S.bots / (cost + 1))) + '%'); });
+      set(el2.querySelector('.note'), can ? tt(`Tippst du noch einmal auf den Stern, wird er: ${TASKS[best][0]}.`, `Tap the star again to make it a ${TASKS[best][0].toLowerCase()}.`) : '');
     }
   }
   // Begebenheit, Sternbilder zur Wahl und Atlas: nur neu bauen, wenn sich etwas geändert hat
@@ -512,8 +550,8 @@ const Licht = (() => {
     if (of && S.offer.join() !== sky) {
       sky = S.offer.join(); of.hidden = !sky;
       const have = atlas();
-      of.innerHTML = sky ? `<h3>${tt(`Welches Sternbild zündest du an? (${S.full + 1} von 4)`, `Which constellation will you light? (${S.full + 1} of 4)`)}</h3><p>${tt('Es hilft dir, sobald es leuchtet. Neue Bilder kommen in deinen Atlas und helfen dir in jeder weiteren Partie.', 'It helps you as soon as it is lit. New ones go into your atlas and help you in every future game.')}</p><div class="two">${S.offer.map(k => `<button data-sign="${k}">${signPic(k)}<b>${SKY[k][0]}</b><small>${NOW[R.SIGNS[k].now[0]](R.SIGNS[k].now[1])}</small><em>${have.includes(k) ? tt('schon im Atlas', 'already in your atlas') : tt('Neu! Künftig: ', 'New! From then on: ') + SKY[k][1]}</em></button>`).join('')}</div>` : '';
-      of.querySelectorAll('button').forEach(b => { b.onclick = () => act(() => R.pickSign(S, b.dataset.sign), 'ablegen'); });
+      of.innerHTML = sky ? `<h3>${tt(`Welches Sternbild zündest du an? (${S.full + 1} von 4)`, `Which constellation will you light? (${S.full + 1} of 4)`)}</h3><p>${tt('Es hilft dir, sobald es leuchtet. Neue Bilder kommen in deinen Atlas und helfen dir in jeder weiteren Partie.', 'It helps you as soon as it is lit. New ones go into your atlas and help you in every future game.')}</p><p class="dusk">${DUSK[S.full]}</p><div class="two">${S.offer.map(k => `<button data-sign="${k}">${signPic(k)}<b>${SKY[k][0]}</b><small>${NOW[R.SIGNS[k].now[0]](R.SIGNS[k].now[1])}</small><em>${have.includes(k) ? tt('schon im Atlas', 'already in your atlas') : tt('Neu! Künftig: ', 'New! From then on: ') + SKY[k][1]}</em></button>`).join('')}</div>` : '';
+      of.querySelectorAll('button').forEach(b => { b.onclick = () => { act(() => R.pickSign(S, b.dataset.sign), 'ablegen'); if (!api.show && innerWidth < 900) box.querySelector('.land').scrollIntoView({ block: 'start' }); }; });
     }
     const have = atlas(), now = have.join() + S.phase + S.status;
     if (now !== album) {
@@ -685,8 +723,10 @@ const Licht = (() => {
       <ul><li>Vier <b>Sternbilder</b> füllen den Himmel. Vor jedem wählst du eines von zweien. Es hilft dir, sobald es leuchtet.</li>
       <li>Du zeichnest das Sternbild selbst: Fang bei irgendeinem Stern an und zünde entlang der Linien weiter. Jeder Stern kostet <b>Lichtboten</b>.</li>
       <li>Die Boten vermehren sich von selbst, am schnellsten, wenn die Rakete <b>halb voll</b> ist. Gib also nicht alle aus und warte nicht, bis sie ganz voll ist. Jeder helle Stern schafft Platz.</li>
-      <li><b>Doppelsterne</b> beschleunigen die Boten, <b>Riesen</b> machen ihre Nachbarn billiger, bei <b>Pulsaren</b> schwankt der Preis, und in <b>Nebeln</b> steckt eine Überraschung.</li>
-      <li><b>Schatten</b> greifen nach hellen Sternen. Vertreib sie, sonst erlischt der Stern. Tipp <b>Sternschnuppen</b> an, sie bringen neue Boten.</li></ul>
+      <li>Jeder Stern bekommt beim Anzünden eine <b>Aufgabe</b>: Als <b>Nest</b> lässt er die Boten schneller wachsen, je mehr helle Nachbarn er hat, als <b>Linse</b> macht er dunkle Nachbarn billiger, als <b>Wache</b> schützt er sich und seine Nachbarn. Umteilen kostet nur wenige Boten: Eine Linse ohne dunkle Nachbarn ist als Nest besser aufgehoben.</li>
+      <li><b>Doppelsterne</b> zählen als Nest doppelt, <b>Riesen</b> reichen als Linse und Wache weiter, bei <b>Pulsaren</b> schwankt der Preis, und in <b>Nebeln</b> steckt eine Überraschung.</li>
+      <li>Von der Erde kommen <b>Wünsche</b>. Erfüllst du sie rechtzeitig, gibt es Boten, Ideen oder einen Lichtschild.</li>
+      <li>Jedes Bild bringt etwas Neues: Ab dem zweiten greifen <b>Schatten</b> nach hellen Sternen, im letzten ziehen <b>Finsternisse</b> über den Himmel. Vertreib sie oder stell Wachen auf, sonst erlöschen Sterne. Tipp <b>Sternschnuppen</b> an, sie bringen neue Boten.</li></ul>
       <h3>Jede Partie ist anders</h3>
       <ul><li>Unterwegs gibt es <b>Begebenheiten</b> mit zwei Möglichkeiten. Keine ruiniert dir die Partie.</li>
       <li>Angezündete Sternbilder bleiben für immer im <b>Sternenatlas</b>. Jedes gibt dir ab der nächsten Partie einen kleinen Vorteil. Es gibt zwölf.</li></ul>
@@ -710,8 +750,10 @@ const Licht = (() => {
       <ul><li>Four <b>constellations</b> fill the sky. Before each one you choose between two. It helps you as soon as it is lit.</li>
       <li>You draw the constellation yourself: start with any star and light your way along the lines. Every star costs <b>light bearers</b>.</li>
       <li>Bearers multiply on their own, fastest when the rocket is <b>half full</b>. So don't spend them all, and don't wait until it is completely full. Every lit star makes room.</li>
-      <li><b>Twin stars</b> speed up your bearers, <b>giants</b> make their neighbours cheaper, <b>pulsars</b> keep changing their price, and <b>nebulae</b> hold a surprise.</li>
-      <li><b>Shadows</b> reach for lit stars. Drive them away or the star goes out. Tap <b>shooting stars</b> for new bearers.</li></ul>
+      <li>Every star gets a <b>task</b> when you light it: as a <b>nest</b> it makes your bearers multiply faster the more lit neighbours it has, as a <b>lens</b> it makes dark neighbours cheaper, as a <b>guard</b> it protects itself and its neighbours. Changing it costs only a few bearers: a lens without dark neighbours is better off as a nest.</li>
+      <li><b>Twin stars</b> count twice as nests, <b>giants</b> reach further as lenses and guards, <b>pulsars</b> keep changing their price, and <b>nebulae</b> hold a surprise.</li>
+      <li>People on earth make <b>wishes</b>. Grant them in time for bearers, ideas or a shield of light.</li>
+      <li>Every constellation brings something new: from the second one <b>shadows</b> reach for lit stars, and in the last <b>eclipses</b> sweep across the sky. Drive them away or post guards, or stars will go out. Tap <b>shooting stars</b> for new bearers.</li></ul>
       <h3>Every game is different</h3>
       <ul><li>Along the way <b>things happen</b>, each with two options. None of them ruins your game.</li>
       <li>Constellations you light stay in your <b>star atlas</b> forever. Each gives you a small advantage from the next game on. There are twelve.</li></ul>

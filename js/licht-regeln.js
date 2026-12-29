@@ -19,13 +19,20 @@
 const LichtRegeln = (() => {
   const LEVELS = { normal: { speed: 1 }, kurz: { speed: 3 } };
   const LAND = 3e7, PARTS = [1e7, 3e9, 9e11, 3e14], STARS = PARTS[3];      // Sterne, bis das erste, zweite … Sternbild voll ist
-  const CATCH = .15;                            // Sternschnuppe: so viele Boten, gemessen am Platz in der Rakete
+  const CATCH = .09;                            // Sternschnuppe: so viele Boten, gemessen am Platz in der Rakete
   // Himmel: Wachstum je Sekunde, Boten für einen gewöhnlichen Stern je Sternbild. Die Rakete fasst room solcher Portionen, jeder helle Stern
   // more dazu; je voller sie ist, desto langsamer kommen neue Boten. So lohnt sich weder Horten noch Leerkaufen. Schatten: so viel vom Platz
   // kostet das Vertreiben, so lange zögern sie (echte Sekunden), so oft kommen sie; ein erloschener Stern kostet noch einmal again seines Preises
-  const SKYWARD = { grow: .047, need: [20, 180, 1900, 24000], room: 2.1, more: .42, shade: .1, wait: 9, every: [12, 21], again: 1.3, twin: 1.22, giant: .5, beat: 13 };
-  // Arten: Preisfaktor. doppel: Boten wachsen schneller, riese: Nachbarn billiger, pulsar: Preis schwankt, nebel: Überraschung
+  const SKYWARD = { grow: .044, need: [20, 200, 2600, 42000], room: 2.1, more: .24, shade: .13, wait: 9, every: [9, 16], again: 1.3, beat: 13, nest: .02, mate: .24, lens: .6, swap: .02, front: .28 };
+  // Arten: Preisfaktor. doppel: zählt als Nest doppelt, riese: Linse und Wache reichen zwei Schritte weit, er schafft auch mehr Platz, pulsar: Preis schwankt, nebel: Überraschung
   const ORBS = { stern: 1, doppel: 1.8, riese: 2.4, pulsar: 1.5, nebel: 1.2 };
+  // Aufgaben, eine je hellem Stern: nest = Boten wachsen schneller, um nest und um mate je hellem Nachbarn (höchstens drei), linse = dunkle Nachbarn billiger, wache = sie und ihre Nachbarn sind vor Schatten und Finsternis sicher.
+  // Umteilen kostet swap vom Platz. from: ab diesem Sternbild (0 bis 3)
+  const TASKS = { nest: { from: 0 }, linse: { from: 0 }, wache: { from: 1 } };
+  // Jedes Sternbild bringt etwas Neues: ab dem zweiten Schatten, im dritten Sternschnuppen zu dreien, im vierten Finsternisse, die über einen Streifen des Himmels ziehen
+  const DUSK = 1, SHOWER = 2, ECLIPSE = 3, FRONT = { first: [13, 18], every: [26, 36], warn: 11, wide: 40, most: 3 };
+  // Wünsche von der Erde: Pause, Frist (echte Sekunden), Belohnung. stern: diesen anzünden, nest/linse/wache: so viele zugleich, boten: so viele sammeln, schnuppe: eine fangen
+  const HOPE = { gap: [7, 13], time: [34, 48], pay: ['boten', 'ideen', 'schild'], boten: .4, ideen: 350 };
   // Sternbilder: now = hilft in dieser Partie, sobald es leuchtet, keep = hilft in jeder späteren. what/by: Faktor, start: Startwert
   const SIGNS = {
     biene: { now: ['grow', 1.35], keep: ['wax', 150] },
@@ -161,9 +168,12 @@ const LichtRegeln = (() => {
   // Lampen, die gerade je Sekunde angehen (für die Anzeige)
   function lampRate(S) { const on = linked(S), all = heads(S, S.map.places.keys()); return [...on].reduce((n, i) => n + (S.map.places[i].lit < 1 ? S.map.places[i].size : 0), 0) / all * LAND * supply(S, on) * mul(S, 'lamp') / TUNE.glow; }
   const ideaRate = S => (S.phase === 1 ? .45 * mul(S, 'muse') : 1) * minds(S) * mul(S, 'think');
-  // Doppelsterne beschleunigen das Wachstum, solange sie hell sind; voll besetzt wächst nichts mehr
+  // Nester beschleunigen das Wachstum, solange sie hell sind; voll besetzt wächst nichts mehr
+  const nestling = (S, i, more = 0) => (S.heaven.kind[i] === 'doppel' ? 2 : 1) * (SKYWARD.nest + SKYWARD.mate * Math.min(3, beside(S, i).reduce((n, q) => n + (S.heaven.on[q] === 1 ? 1 : more), 0)));
+  const nests = S => (S.heaven && S.signs.length > S.full ? S.heaven.task.reduce((n, t, i) => n + (t === 'nest' && S.heaven.on[i] === 1 ? nestling(S, i) : 0), 0) : 0);
   const shining = (S, k) => (S.heaven ? S.heaven.kind.filter((q, i) => S.heaven.on[i] === 1 && (!k || q === k)).length : 0);
-  const growRate = S => SKYWARD.grow * mul(S, 'grow') * SKYWARD.twin ** shining(S, 'doppel');
+  // (die kurze Fassung hat weniger Sterne, ihre Boten lassen sich etwas mehr Zeit)
+  const growRate = S => SKYWARD.grow * (S.level === 'kurz' ? .75 : 1) * mul(S, 'grow') * (1 + nests(S));
   const room = S => SKYWARD.need[Math.min(3, S.full)] * (SKYWARD.room + SKYWARD.more * (shining(S) + shining(S, 'riese'))) / Math.sqrt(mul(S, 'shine'));
   const goal = S => PARTS[Math.min(S.full, 3)], base = S => (S.full ? PARTS[S.full - 1] : 0);
 
@@ -351,72 +361,137 @@ const LichtRegeln = (() => {
   function catchStar(S) {
     if (!playing(S) || !falling(S)) return false;
     S.bots += room(S) * catchGain(S); S.meteor = 0;
+    if (S.heaven && S.heaven.wish && S.heaven.wish.what === 'schnuppe') grant(S);
     return true;
   }
 
   // ---------------------------------------------------------------- Himmel: Sternbild Stern für Stern
-  const linksOf = k => FIGURES[k][1].split(' ').map(l => [+l[0], +l[1]]);
+  // Zum Anzünden bekommen lange Linien in der Mitte noch einen Stern: Die Punkte der Zeichnung behalten ihre Nummern, die neuen folgen dahinter. In der kurzen Fassung bleibt es bei der Zeichnung
+  const LONGEST = 27, drawn = {};
+  function shape(S, k = figure(S)) {
+    const id = k + (S.level === 'kurz' ? '-' : ''); if (drawn[id]) return drawn[id];
+    const pts = FIGURES[k][0].map(p => p.slice()), links = [], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    for (const l of FIGURES[k][1].split(' ')) {
+      const [a, b] = [+l[0], +l[1]], mid = [Math.round((pts[a][0] + pts[b][0]) / 2), Math.round((pts[a][1] + pts[b][1]) / 2)];
+      if (S.level !== 'kurz' && far(pts[a], pts[b]) >= LONGEST && pts.every(p => far(p, mid) > 13)) { links.push([a, pts.length], [pts.length, b]); pts.push(mid); } else links.push([a, b]);
+    }
+    return drawn[id] = { pts, links };
+  }
+  const linksOf = (S, k) => shape(S, k).links, pointsOf = (S, k) => shape(S, k).pts;
   function chartSky(S, k) {
-    const n = FIGURES[k][0].length, order = shuffled(S, [...Array(n).keys()]), kind = new Array(n).fill('stern');
-    ['doppel', 'riese', 'pulsar', 'nebel', 'pulsar', 'doppel', 'riese'].slice(0, n - 2).forEach((o, i) => { kind[order[i]] = o; });
+    const n = pointsOf(S, k).length, order = shuffled(S, [...Array(n).keys()]), kind = new Array(n).fill('stern');
+    ['doppel', 'riese', 'pulsar', 'nebel', 'pulsar', 'doppel', 'riese', 'nebel'].slice(0, Math.floor(n * .62)).forEach((o, i) => { kind[order[i]] = o; });
     const old = S.heaven;
-    S.nextCloud = later(S, real(S, 14), real(S, 22)); if (!S.nextMeteor) S.nextMeteor = later(S, real(S, 8), real(S, 14));
-    return { kind, on: new Array(n).fill(0), beat: Math.round(roll(S) * 100), shade: null, shield: old ? old.shield : 0 };
+    S.nextCloud = later(S, real(S, 14), real(S, 22)); if (!S.nextMeteor) S.nextMeteor = later(S, real(S, 6), real(S, 10));
+    return { kind, on: new Array(n).fill(0), task: new Array(n).fill(''), beat: Math.round(roll(S) * 100), shade: null, shield: old ? old.shield : 0, wish: null, nextWish: later(S, real(S, 9), real(S, 13)), front: null, nextFront: later(S, ...FRONT.first.map(q => real(S, q))), burst: 0 };
   }
   const figure = S => S.signs[S.full];
-  const beside = (S, i) => linksOf(figure(S)).filter(l => l.includes(i)).map(l => (l[0] === i ? l[1] : l[0]));
+  const beside = (S, i) => linksOf(S).filter(l => l.includes(i)).map(l => (l[0] === i ? l[1] : l[0]));
   // Alle Sterne, die über Linien zusammenhängen. Manche Bilder haben lose Teile (die Augen der Eule), die fängt man eigens an.
   function part(S, i) { const seen = [i]; for (let k = 0; k < seen.length; k++) for (const n of beside(S, seen[k])) if (!seen.includes(n)) seen.push(n); return seen; }
   const lightable = (S, i) => { const H = S.heaven; return S.phase === 3 && playing(S) && !!H && !!H.kind[i] && H.on[i] !== 1 && (beside(S, i).some(n => H.on[n] === 1) || !part(S, i).some(n => H.on[n] === 1)); };
   // Schwankung der Pulsare: 0,35 bis 2,25; mit Prismen immer am günstigsten
   const beatOf = (S, i) => (mul(S, 'bright') < 1 ? .35 : 1.3 + .95 * Math.sin((S.clock / SKYWARD.beat + S.heaven.beat / 100 + i * .37) * 2 * Math.PI));
+  // Wohin Linse und Wache eines Sterns reichen: zu den Nachbarn, beim Riesen auch zu deren Nachbarn
+  function reach(S, i) { const near = beside(S, i); return S.heaven.kind[i] === 'riese' ? [...new Set([...near, ...near.flatMap(n => beside(S, n))])].filter(n => n !== i) : near; }
+  const doing = (S, what) => [...S.heaven.on.keys()].filter(i => S.heaven.on[i] === 1 && S.heaven.task[i] === what);
+  const lenses = (S, i) => Math.min(2, doing(S, 'linse').filter(n => reach(S, n).includes(i)).length);
+  const safe = (S, i) => doing(S, 'wache').some(n => n === i || reach(S, n).includes(i));
+  const tasks = S => Object.keys(TASKS).filter(t => S.full >= TASKS[t].from);
   function starCost(S, i) {
-    const H = S.heaven, k = H.kind[i], near = beside(S, i).some(n => H.kind[n] === 'riese' && H.on[n] === 1);
+    const H = S.heaven, k = H.kind[i];
     // Nie mehr, als in die Rakete passt – sonst bliebe man stecken
-    return Math.min(room(S) * .9, SKYWARD.need[Math.min(3, S.full)] * ORBS[k] * (k === 'pulsar' ? beatOf(S, i) : 1) * (k === 'riese' || k === 'doppel' ? mul(S, 'bright') : 1) * (near ? SKYWARD.giant : 1) * (H.on[i] === 2 ? SKYWARD.again : 1) / mul(S, 'shine'));
+    return Math.min(room(S) * .9, SKYWARD.need[Math.min(3, S.full)] * ORBS[k] * (k === 'pulsar' ? beatOf(S, i) : 1) * (k === 'riese' || k === 'doppel' ? mul(S, 'bright') : 1) * SKYWARD.lens ** lenses(S, i) * (H.on[i] === 2 ? SKYWARD.again : 1) / mul(S, 'shine'));
   }
-  function light(S, i) {
-    if (!lightable(S, i) || S.bots < starCost(S, i) + 1) return false;
+  // Anzünden und gleich einteilen
+  function light(S, i, task = 'nest') {
+    if (!lightable(S, i) || !tasks(S).includes(task) || S.bots < starCost(S, i) + 1) return false;
     const H = S.heaven, first = !H.on[i];
-    S.bots -= starCost(S, i); H.on[i] = 1;
+    S.bots -= starCost(S, i); H.on[i] = 1; H.task[i] = task;
     if (first && H.kind[i] === 'nebel') {
-      const what = ['boten', 'ideen', 'schild', 'boten', 'schatten'][Math.floor(roll(S) * 5)];
+      const what = ['boten', 'ideen', 'schild', 'boten', 'schatten'][Math.floor(roll(S) * (S.full < DUSK ? 4 : 5))];
       if (what === 'boten') S.bots += room(S) * .5; else if (what === 'ideen') S.ideas += 400; else if (what === 'schild') H.shield++; else S.nextCloud = Math.min(S.nextCloud, S.clock + real(S, 2));
       S.news = { nebula: what };
     }
     heavens(S);
     return true;
   }
-  // Schatten vertreiben: kostet Boten, oder ein Schild wehrt ihn ab
-  const shadeCost = S => room(S) * SKYWARD.shade;
-  function repel(S) {
-    if (S.phase !== 3 || !playing(S) || !S.heaven || !S.heaven.shade || (!S.heaven.shield && S.bots < shadeCost(S) + 1)) return false;
-    if (S.heaven.shield) S.heaven.shield--; else S.bots -= shadeCost(S);
-    S.heaven.shade = null;
+  // Einem hellen Stern eine andere Aufgabe geben
+  const swapCost = S => room(S) * SKYWARD.swap;
+  function assign(S, i, task) {
+    const H = S.heaven; if (S.phase !== 3 || !playing(S) || !H || H.on[i] !== 1 || H.task[i] === task || !tasks(S).includes(task) || S.bots < swapCost(S) + 1) return false;
+    S.bots -= swapCost(S); H.task[i] = task; heavens(S);
     return true;
+  }
+  // Schatten vertreiben oder den Himmel gegen die Finsternis abschirmen: kostet Boten, oder ein Schild wehrt ab
+  const calm = S => has(S, 'besen') || finished(S).includes('muehle');
+  const shadeCost = S => room(S) * (S.heaven && S.heaven.front ? SKYWARD.front * (calm(S) ? .5 : 1) : SKYWARD.shade);
+  function repel(S) {
+    const H = S.heaven; if (S.phase !== 3 || !playing(S) || !H || (!H.shade && !H.front) || (!H.shield && S.bots < shadeCost(S) + 1)) return false;
+    if (H.shield) H.shield--; else S.bots -= shadeCost(S);
+    if (H.front) H.front = null; else H.shade = null;
+    return true;
+  }
+  // Helle Sterne im Streifen der Finsternis, die keine Wache schützt
+  const inFront = (S, i) => { const f = S.heaven.front, x = pointsOf(S)[i][0]; return !!f && x >= f.x && x <= f.x + FRONT.wide; };
+  const darkened = S => (S.heaven && S.heaven.front ? [...S.heaven.on.keys()].filter(i => S.heaven.on[i] === 1 && inFront(S, i) && !safe(S, i)) : []);
+  function fade(S, i) { S.heaven.on[i] = 2; S.heaven.task[i] = ''; }
+
+  // ---- Wünsche von der Erde
+  function hope(S) {
+    const H = S.heaven, all = [...H.on.keys()], can = all.filter(i => lightable(S, i)), next = can.filter(i => H.on.includes(1)), left = all.filter(i => H.on[i] !== 1).length, w = { what: '', n: 0, name: Math.floor(roll(S) * 24), pay: HOPE.pay[Math.floor(roll(S) * (S.full < DUSK ? 2 : 3))], until: 0, time: 0 };
+    const kinds = [...(next.length > 1 ? ['stern', 'stern'] : []), ...(left > 1 ? tasks(S) : []), ...(S.bots < room(S) * .5 ? ['boten'] : []), 'schnuppe']; w.what = kinds[Math.floor(roll(S) * kinds.length)];
+    if (w.what === 'stern') w.n = next[Math.floor(roll(S) * next.length)]; else if (TASKS[w.what]) w.n = doing(S, w.what).length + 1; else if (w.what === 'boten') w.n = Math.ceil(room(S) * .78); else S.nextMeteor = Math.min(S.nextMeteor, later(S, real(S, 5), real(S, 14)));
+    w.time = Math.round(HOPE.time[0] + roll(S) * (HOPE.time[1] - HOPE.time[0])); w.until = S.clock + real(S, w.time); H.wish = w;
+  }
+  const fulfilled = S => { const w = S.heaven.wish; return !!w && (w.what === 'stern' ? S.heaven.on[w.n] === 1 : TASKS[w.what] ? doing(S, w.what).length >= w.n : w.what === 'boten' && S.bots >= w.n); };
+  const hopePay = (S, pay) => (pay === 'boten' ? room(S) * HOPE.boten : pay === 'ideen' ? HOPE.ideen : 1);
+  function grant(S) {
+    const H = S.heaven, pay = H.wish.pay, n = hopePay(S, pay); if (pay === 'boten') S.bots += n; else if (pay === 'ideen') S.ideas += n; else H.shield++;
+    H.wish = null; H.nextWish = later(S, ...HOPE.gap.map(q => real(S, q))); S.kept++; S.news = { hope: pay, n };
   }
   function heavens(S) {
     const H = S.heaven; if (!H) return;
+    if (fulfilled(S)) grant(S);
     const weigh = i => ORBS[H.kind[i]], all = H.kind.reduce((n, _, i) => n + weigh(i), 0), lit = H.kind.reduce((n, _, i) => n + (H.on[i] === 1 ? weigh(i) : 0), 0);
     const stars = lit === all || H.on.every(o => o === 1) ? goal(S) : base(S) + (goal(S) - base(S)) * lit / all;
     S.total += Math.max(0, stars - S.stars); S.stars = stars;
     if (H.on.every(o => o === 1)) { S.full++; S.meteor = 0; H.shade = null; if (S.full === PARTS.length) { S.status = 'gewonnen'; S.heaven = null; } else offer(S); return; }
-    if (S.clock >= S.nextMeteor) { S.meteor = S.clock + real(S, 8); S.nextMeteor = later(S, real(S, 14), real(S, 26)); }
-    if (H.shade && S.clock >= H.shade.until) { const i = H.shade.star; H.on[i] = 2; H.shade = null; S.news = { faded: i }; heavens(S); return; }
-    if (has(S, 'besen') || finished(S).includes('muehle')) { H.shade = null; return; }
-    const bright = [...H.on.keys()].filter(i => H.on[i] === 1);
-    if (!H.shade && S.clock >= S.nextCloud && bright.length > 1) { H.shade = { star: bright[Math.floor(roll(S) * bright.length)], until: S.clock + real(S, SKYWARD.wait) }; S.nextCloud = later(S, ...SKYWARD.every.map(s => real(S, s))); }
+    if (S.clock >= S.nextMeteor) { S.meteor = S.clock + real(S, 8); H.burst = H.burst ? H.burst - 1 : S.full === SHOWER ? 2 : 0; S.nextMeteor = H.burst ? S.clock + real(S, 8.5) : later(S, ...(S.full ? [15, 26] : [11, 18]).map(q => real(S, q))); }
+    if (H.wish && S.clock >= H.wish.until) { H.wish = null; H.nextWish = later(S, ...HOPE.gap.map(q => real(S, q))); }
+    if (!H.wish && S.clock >= H.nextWish) hope(S);
+    if (H.shade && S.clock >= H.shade.until) { const i = H.shade.star; fade(S, i); H.shade = null; S.news = { faded: i }; heavens(S); return; }
+    if (H.front && S.clock >= H.front.until) { const out = shuffled(S, darkened(S)).slice(0, FRONT.most); out.forEach(i => fade(S, i)); H.front = null; S.news = { eclipse: out.length }; heavens(S); return; }
+    if (S.full >= ECLIPSE && !H.front && S.clock >= H.nextFront) { const on = [...H.on.keys()].filter(i => H.on[i] === 1), at = on.length ? pointsOf(S)[on[Math.floor(roll(S) * on.length)]][0] : 50; H.shade = null; H.front = { x: Math.round(Math.max(0, Math.min(100 - FRONT.wide, at - roll(S) * FRONT.wide))), until: S.clock + real(S, FRONT.warn) }; H.nextFront = later(S, ...FRONT.every.map(q => real(S, q))); S.nextCloud = Math.max(S.nextCloud, H.front.until + real(S, 6)); }
+    if (calm(S) || S.full < DUSK) { H.shade = null; return; }
+    if (H.shade && safe(S, H.shade.star)) H.shade = null;
+    const bright = [...H.on.keys()].filter(i => H.on[i] === 1 && !safe(S, i));
+    if (!H.shade && !H.front && S.clock >= S.nextCloud && bright.length && H.on.filter(o => o === 1).length > 1) { H.shade = { star: bright[Math.floor(roll(S) * bright.length)], until: S.clock + real(S, SKYWARD.wait) }; S.nextCloud = later(S, ...SKYWARD.every.map(s => real(S, s))); }
   }
-  // Der nächste Stern und wie viele Boten man dafür abwarten sollte: Wer alles ausgibt, fängt fast bei null an, wer voll ist, verschenkt Wachstum.
-  // Doppelsterne und Riesen mit vielen dunklen Nachbarn früh, Pulsare nur, wenn sie gerade günstig sind.
+  // Wie viel eine Aufgabe an diesem Stern bringt, grob in Preisen gewöhnlicher Sterne. Nester lohnen sich früh, Linsen neben teuren dunklen Sternen, Wachen neben vielen hellen
+  function taskWorth(S, i, t) {
+    const H = S.heaven, need = SKYWARD.need[Math.min(3, S.full)] / mul(S, 'shine'), dark = [...H.on.keys()].filter(n => H.on[n] !== 1 && n !== i), price = n => ORBS[H.kind[n]] * (H.kind[n] === 'pulsar' ? .7 : 1), w = H.wish, wish = w && w.what === t && H.task[i] !== t ? .5 : 0;
+    if (t === 'nest') return .62 * nestling(S, i, .4) / (1 + .5 * nests(S)) * dark.reduce((n, d) => n + price(d), 0) + wish;
+    if (t === 'linse') return dark.filter(n => reach(S, i).includes(n)).reduce((n, d) => n + price(d) * (1 - SKYWARD.lens) * SKYWARD.lens ** lenses(S, d) * (lenses(S, d) > 1 ? 0 : 1), 0) + wish;
+    return (S.full < DUSK || (calm(S) && S.full < ECLIPSE) ? 0 : (S.full >= ECLIPSE ? .3 : .22) * [i, ...reach(S, i)].filter(n => !safe(S, n)).length * Math.min(1, dark.length / 3)) + wish;
+  }
+  const bestTask = (S, i) => tasks(S).reduce((a, b) => (taskWorth(S, i, b) > taskWorth(S, i, a) ? b : a));
+  // Lohnt es sich, einen hellen Stern umzuteilen? Meist eine Linse, die keinen dunklen Nachbarn mehr hat. star -1: nein
+  function nextSwap(S) {
+    const H = S.heaven, none = { star: -1, task: '', gain: 0 }; if (!H || S.bots < swapCost(S) + 1 || H.on.filter(o => o !== 1).length < 3) return none;
+    const price = room(S) * SKYWARD.swap / (SKYWARD.need[Math.min(3, S.full)] / mul(S, 'shine'));
+    return [...H.on.keys()].filter(i => H.on[i] === 1).map(star => { const now = H.task[star]; H.task[star] = ''; const task = bestTask(S, star), gain = taskWorth(S, star, task) - taskWorth(S, star, now) - price * 5; H.task[star] = now; return { star, task, gain }; }).reduce((a, b) => (b.gain > a.gain && b.task !== H.task[b.star] ? b : a), none);
+  }
+  // Der nächste Stern, seine beste Aufgabe und wie viele Boten man dafür abwarten sollte: Wer alles ausgibt, fängt fast bei null an, wer voll ist,
+  // verschenkt Wachstum. Pulsare nur, wenn sie gerade günstig sind.
   function nextStar(S) {
-    const H = S.heaven, none = { star: -1, bots: 0 }; if (!H) return none;
-    const K = room(S), dark = i => beside(S, i).filter(n => H.on[n] !== 1).length, all = [...H.kind.keys()].filter(i => lightable(S, i) && starCost(S, i) < K * .97);
+    const H = S.heaven, none = { star: -1, task: '', bots: 0 }; if (!H) return none;
+    const K = room(S), all = [...H.kind.keys()].filter(i => lightable(S, i) && starCost(S, i) < K * .97);
     if (!all.length) return none;
-    const worth = i => ({ doppel: 1.9, riese: 1.3 + .5 * dark(i), nebel: 1.35 }[H.kind[i]] || 1) * (1 + .06 * dark(i)) / starCost(S, i) * (H.kind[i] === 'pulsar' && beatOf(S, i) > .8 && all.length > 1 ? .3 : 1);
+    const worth = i => (1 + (H.kind[i] === 'nebel' ? .35 : 0) + (H.wish && H.wish.what === 'stern' && H.wish.n === i ? .7 : 0) + taskWorth(S, i, bestTask(S, i))) / starCost(S, i) * (H.kind[i] === 'pulsar' && beatOf(S, i) > .8 && all.length > 1 ? .3 : 1);
     const star = all.reduce((a, b) => (worth(b) > worth(a) ? b : a)), c = starCost(S, star), last = H.on.filter(o => o !== 1).length === 1;
     const wait = last ? c + 1 : Math.max(c + 1, Math.min(c + K * .2, K * .85));
-    return { star, bots: S.bots >= wait ? 0 : wait };
+    return { star, task: bestTask(S, star), bots: S.bots >= wait ? 0 : wait };
   }
 
   // ---------------------------------------------------------------- Begebenheiten: je zwei Möglichkeiten, keine ruiniert die Partie
@@ -580,7 +655,9 @@ const LichtRegeln = (() => {
       if (S.offer.length) return tip('sternbild', 'sign');
       if (falling(S)) return tip('schnuppe', 'meteor');
       const H = S.heaven, n = nextStar(S);
+      if (H.front && darkened(S).length && (H.shield || darkened(S).length > 1)) return tip('finsternis', 'shade', H.shield ? 1 : S.bots, H.shield ? 1 : shadeCost(S) + 1);
       if (H.shade && (H.shield || starCost(S, H.shade.star) * SKYWARD.again > shadeCost(S) * .5)) return tip('schatten', 'shade', H.shield ? 1 : S.bots, H.shield ? 1 : shadeCost(S) + 1);
+      if (nextSwap(S).star >= 0) return tip('umteilen', 'task', S.bots, swapCost(S) + 1);
       return n.star < 0 ? tip('warten', null, S.stars - base(S), goal(S) - base(S)) : n.bots ? tip('sparen', null, S.bots, n.bots) : tip('stern', 'star', S.bots, starCost(S, n.star) + 1);
     }
     if (next === 'strom' && S.total < 1e5) return tip('strom', null, S.total, 1e5);
@@ -596,9 +673,12 @@ const LichtRegeln = (() => {
     return M.roads.every(r => intList(r, 3, 0, n - 1) && r[0] !== r[1] && r[2] <= 2) && linked({ map: M }, () => true).size === n;
   }
   function heavenOk(r) {
-    const H = r.heaven, n = FIGURES[r.signs[r.full]][0].length;
+    const H = r.heaven, n = pointsOf(r).length;
     return !!H && Array.isArray(H.kind) && H.kind.length === n && H.kind.every(k => Object.hasOwn(ORBS, k)) && intList(H.on, n, 0, 2) && isInt(H.beat, 0, 100) && isInt(H.shield, 0, 99)
-      && (H.shade === null || (!!H.shade && isInt(H.shade.star, 0, n - 1) && Number.isFinite(H.shade.until)));
+      && (H.shade === null || (!!H.shade && isInt(H.shade.star, 0, n - 1) && Number.isFinite(H.shade.until)))
+      && Array.isArray(H.task) && H.task.length === n && H.task.every((t, i) => (H.on[i] === 1 ? Object.hasOwn(TASKS, t) : t === '')) && Number.isFinite(H.nextWish) && Number.isFinite(H.nextFront) && isInt(H.burst, 0, 2)
+      && (H.front === null || (!!H.front && isInt(H.front.x, 0, 100) && Number.isFinite(H.front.until)))
+      && (H.wish === null || (!!H.wish && (Object.hasOwn(TASKS, H.wish.what) || ['stern', 'boten', 'schnuppe'].includes(H.wish.what)) && isInt(H.wish.n, 0, H.wish.what === 'stern' ? n - 1 : 1e9) && isInt(H.wish.name, 0, 23) && HOPE.pay.includes(H.wish.pay) && Number.isFinite(H.wish.until) && isInt(H.wish.time, 1, 1e4)));
   }
   const signList = v => Array.isArray(v) && new Set(v).size === v.length && v.every(k => typeof k === 'string' && Object.hasOwn(SIGNS, k));
   function sanitize(raw) {
@@ -637,17 +717,25 @@ const LichtRegeln = (() => {
       if (r.phase === 3 && r.signs.length > r.full && r.full < 4) {
         const T = { ...r, done: [], atlas: [], luck: {}, town: '', status: 'laeuft' }, H = r.heaven = T.heaven = chartSky(T, r.signs[r.full]), part = (r.stars - base(r)) / (goal(r) - base(r));
         r.rng = T.rng; r.nextCloud = T.nextCloud; r.nextMeteor = T.nextMeteor; r.bots = Math.max(5, Math.min(r.bots, SKYWARD.need[r.full]));
-        for (let n = Math.min(H.on.length - 1, Math.floor(part * H.on.length)); n > 0; n--) H.on[[...H.on.keys()].find(i => lightable(T, i))] = 1;
+        for (let n = Math.min(H.on.length - 1, Math.floor(part * H.on.length)); n > 0; n--) { const i = [...H.on.keys()].find(q => lightable(T, q)); H.on[i] = 1; H.task[i] = 'nest'; }
         heavens(Object.assign(T, { nextCloud: 1e29, nextMeteor: 1e29 })); r.stars = T.stars;
       }
     }
+    // Bis 0.8.0 hatten Sterne noch keine Aufgaben: Doppelsterne halfen beim Wachsen, Riesen machten Nachbarn billiger
+    // Neue Sterne auf den Linien leuchten, wenn beide Enden schon leuchteten
+    if (r.heaven && r.heaven.task === undefined && r.signs[r.full] && Array.isArray(r.heaven.kind) && Array.isArray(r.heaven.on) && r.heaven.on.length === FIGURES[r.signs[r.full]][0].length) {
+      const k = r.signs[r.full], on = r.heaven.on.slice(), kind = r.heaven.kind.slice();
+      for (let i = on.length; i < pointsOf(r, k).length; i++) { kind.push('stern'); on.push(linksOf(r, k).filter(l => l.includes(i)).every(l => on[l[0] === i ? l[1] : l[0]] === 1) ? 1 : 0); }
+      r.heaven = { ...r.heaven, kind, on };
+    }
+    if (r.heaven && r.heaven.task === undefined && Array.isArray(r.heaven.kind) && Array.isArray(r.heaven.on)) r.heaven = { ...r.heaven, task: r.heaven.on.map((o, i) => (o !== 1 ? '' : r.heaven.kind[i] === 'riese' ? 'linse' : 'nest')), wish: null, nextWish: r.clock + 12, front: null, nextFront: r.clock + 60, burst: 0 };
     if (r.phase === 3 && r.status !== 'gewonnen' && r.full < 4 && r.signs.length > r.full ? !heavenOk(r) : r.heaven !== null && !(r.phase === 3 && r.offer.length)) return null;
     if ((r.phase === 2) !== (r.map !== null) || (r.map && !mapOk(r.map))) return null;
-    for (const k of Object.keys(S)) S[k] = k === 'jobs' ? r.jobs.map(j => ({ ...j })) : k === 'job' ? r.job && { ...r.job } : k === 'news' ? null : k === 'heaven' ? r.heaven && { ...r.heaven, kind: r.heaven.kind.slice(), on: r.heaven.on.slice(), shade: r.heaven.shade && { ...r.heaven.shade } } : k === 'map' ? r.map && { ...r.map, wish: r.map.wish && possible(r.map) ? { ...r.map.wish } : null, places: r.map.places.map(p => ({ ...p })), roads: r.map.roads.map(q => q.slice()) } : Array.isArray(S[k]) ? r[k].slice() : k === 'luck' ? { ...r.luck } : r[k];
+    for (const k of Object.keys(S)) S[k] = k === 'jobs' ? r.jobs.map(j => ({ ...j })) : k === 'job' ? r.job && { ...r.job } : k === 'news' ? null : k === 'heaven' ? r.heaven && { ...r.heaven, kind: r.heaven.kind.slice(), on: r.heaven.on.slice(), task: r.heaven.task.slice(), wish: r.heaven.wish && { ...r.heaven.wish }, front: r.heaven.front && { ...r.heaven.front }, shade: r.heaven.shade && { ...r.heaven.shade } } : k === 'map' ? r.map && { ...r.map, wish: r.map.wish && possible(r.map) ? { ...r.map.wish } : null, places: r.map.places.map(p => ({ ...p })), roads: r.map.roads.map(q => q.slice()) } : Array.isArray(S[k]) ? r[k].slice() : k === 'luck' ? { ...r.luck } : r[k];
     return S;
   }
   return { LEVELS, LAND, STARS, SHOP, IDEAS, MINDS, create, minds, waxCost, makeRate, demand, power, need, lampRate, ideaRate, growRate, tick, pull, gift, buyWax, setPrice, cost, canBuy, buy, bulk, open, ready, invent, has, sellRate, shown, advice, SIGNS, EVENTS, PARTS, finished, kept, nextMind, goal, base, falling, catchGain, catchStar, pickSign, decide, worth, ideaCost, sanitize,
     KINDS, TOWNS, JOBS, wanted, valueOf, settle, setKind, offers, accept, reward, yields, bestKind, mul,
-    FIGURES, ORBS, SKYWARD, room, shining, linksOf, beside, lightable, beatOf, starCost, light, shadeCost, repel, nextStar,
+    FIGURES, pointsOf, ORBS, SKYWARD, room, shining, linksOf, beside, lightable, beatOf, starCost, light, shadeCost, repel, nextStar, TASKS, FRONT, HOPE, DUSK, SHOWER, ECLIPSE, reach, lenses, safe, doing, tasks, swapCost, assign, nextSwap, nestling, inFront, darkened, calm, hopePay, bestTask, taskWorth,
     MAP, SPOTS, STORM, TUNE, linked, heads, supply, fare, roadCost, canWire, wire, inStorm, atRisk, guardCost, canGuard, guard, thanks, lines, nextRoad, survey };
 })();

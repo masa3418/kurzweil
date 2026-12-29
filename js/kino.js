@@ -393,10 +393,10 @@ const Kino = (() => {
       const L = LichtRegeln, t = a.target;
       const out = T.heaven ? T.heaven.on.filter(o => o === 2).length : T.map ? T.map.roads.filter(r => r[2] === 2).length : 0; if (out > (M.out || 0)) say('patzer', 1); M.out = out;
       if (!t) { L.tick(T, 1); return 200; }
-      const pick = { wax: '[data-do=wax]', pull: '[data-do=pull]', event: '[data-news] button', town: '.ask button', job: '.ask button', fork: '.fork button:not(:disabled)', road: '.spot [data-road]:not(:disabled)', guard: '[data-do=guard]', einfach: '[data-kind=einfach]', fein: '[data-kind=fein]', sign: '.offer button', meteor: '.meteor', shade: '[data-do=shade]', star: '.spot [data-light]:not(:disabled)' }[t] ||
+      const pick = { wax: '[data-do=wax]', pull: '[data-do=pull]', event: '[data-news] button', town: '.ask button', job: '.ask button', fork: '.fork button:not(:disabled)', road: '.spot [data-road]:not(:disabled)', guard: '[data-do=guard]', einfach: '[data-kind=einfach]', fein: '[data-kind=fein]', sign: '.offer button', meteor: '.meteor', shade: '[data-do=shade]', star: T.heaven ? `.spot [data-light=${L.nextStar(T).task || 'nest'}]:not(:disabled)` : '', task: T.heaven && L.nextSwap(T).star >= 0 ? `.spot [data-take=${L.nextSwap(T).task}]:not(:disabled)` : '' }[t] ||
         (L.SHOP[t] ? `[data-buy=${t}]` : `.list [data-k=${t}]`);
       if (t === 'less' || t === 'more') L.setPrice(T, T.price + (t === 'less' ? -1 : 1));
-      else { if (t === 'star') one(`[data-star="${L.nextStar(T).star}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })); const b = one(pick); if (b && !b.disabled) b.click(); }
+      else { const swap = t === 'task' ? L.nextSwap(T).star : -1; if (swap >= 0 && !one(`[data-star="${swap}"]`).classList.contains('sel')) one(`[data-star="${swap}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })); if (t === 'star' && !one(`[data-star="${L.nextStar(T).star}"]`).classList.contains('sel')) one(`[data-star="${L.nextStar(T).star}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })); const b = one(pick); if (b && !b.disabled) b.click(); }
       if (!over) L.tick(T, 1);
       if (t !== 'pull' || rand() < .02) say(t === 'pull' ? 'kerze' : t === 'road' ? 'leitung' : t === 'guard' || t === 'shade' ? 'sturm' : t === 'star' ? 'stern' : t === 'meteor' ? 'schnuppe' : t === 'job' ? 'auftrag' : L.IDEAS[t] || t === 'fork' ? 'idee' : 'kauf', L.IDEAS[t] || t === 'fork' || t === 'job' || t === 'guard' ? .5 : .12);
       return t === 'pull' ? 170 : 420;

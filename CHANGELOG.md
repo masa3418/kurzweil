@@ -12,9 +12,11 @@ Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version
   Güterzug, Personenzug und Eilzug hört man am Fahrgeräusch.
   Höchste Stufe ist die Dienstwoche: sieben Schichten von Montag bis Sonntag, mit Nebel, Markttag, klemmenden Weichen, Feierabendverkehr und vielen Kühen.
 - **Drei neue Lieder** im Alten Radio, zu jedem neuen Spiel eines: Hawaiigitarre, ein deutscher Schlager und ein Eisenbahn-Swing.
+- **Lichtermeer, Himmel:** Im letzten Abschnitt gibt es jetzt viel mehr zu tun. Jeder Stern bekommt eine Aufgabe (Nest, Linse oder Wache), von der Erde kommen Wünsche mit Belohnung,
+  und jedes der vier Sternbilder bringt etwas Neues, bis hin zu Finsternissen. In der langen Fassung haben die Bilder mehr Sterne. Angefangene Partien laufen weiter.
 
 *English:* three new games: Mini Golf (27 holes with windmills, water, pipes and moving obstacles, alone or for two), Mau-Mau (the German card classic against up to three quirky opponents, with
-house rules) and Signal Box (set points and signals so that every train finds its way, one shift takes about four minutes; the top level is a full week of seven shifts with fog, market day, jammed points, rush hour and stray cows), each with its own song.
+house rules) and Signal Box (set points and signals so that every train finds its way, one shift takes about four minutes; the top level is a full week of seven shifts with fog, market day, jammed points, rush hour and stray cows), each with its own song. The final stage of Sea of Lights has much more to do: every star gets a task (nest, lens or guard), people on earth make wishes, and each constellation brings something new, up to eclipses.
 
 ## 0.8.0
 
