@@ -12,7 +12,7 @@ const Golf = (() => {
     see: { out: ['#4f9cc9', '#4791bd'], felt: ['#4aa38a', '#439a81'], rim: ['#d9c39a', '#97805a'], block: ['#e6d2a8', '#a08a62'], flag: '#f0b429' },
     burg: { out: ['#8a8f7a', '#7e836f'], felt: ['#5b8a4a', '#548244'], rim: ['#a9adb5', '#686d78'], block: ['#b9bdc5', '#6f7480'], flag: '#8a3fa0' },
   };
-  let S, api, box, cv, g, card, msg, W = 0, H = 0, u = 1, dpr = 1, tall = false, base = null, frame = 0, last = 0, sum = 0, aim = null, drag = null, show = null, trail = [], pops = [], best = {}, hinted = false, dirty = true, hits = 0, sandy = false;
+  let S, api, box, cv, g, card, msg, W = 0, H = 0, u = 1, dpr = 1, tall = false, base = null, frame = 0, last = 0, sum = 0, aim = null, drag = null, show = null, trail = [], pops = [], best = {}, hinted = false, dirty = true, hits = 0, sandy = false, rolling = false;
   const over = () => S.status !== 'neu' && S.status !== 'laeuft';
   const name = h => tt(...h.name), who = p => (p ? tt('Violett', 'Purple') : tt('Gelb', 'Yellow'));
   const BALLS = ['#ffd23f', '#a77bf0'];
@@ -33,7 +33,7 @@ const Golf = (() => {
     info(); resize(); last = performance.now(); frame = requestAnimationFrame(loop);
   }
   function stop() {
-    cancelAnimationFrame(frame); frame = 0; const st = box && box.parentElement;
+    hush(); cancelAnimationFrame(frame); frame = 0; const st = box && box.parentElement;
     if (st) st.onpointerdown = st.onpointermove = st.onpointerup = st.onpointercancel = null;
   }
 
@@ -68,12 +68,13 @@ const Golf = (() => {
   function loop(now) {
     if (!frame) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (show) { show.t += dt * 1000; dirty = true; if (show.t > SHOW) { show = null; base = null; trail = []; if (over()) finish(); else info(); } }
+    if (show) { hush(); show.t += dt * 1000; dirty = true; if (show.t > SHOW) { show = null; base = null; trail = []; if (over()) finish(); else info(); } }
     else if (!over()) {
       sum += dt;
       while (sum >= STEP && !show) { sum -= STEP; const h = R.hole(S), n = S.hole, p = S.turn, was = S.now, from = { x: S.ball.x, y: S.ball.y }, what = R.tick(S); if (what) happen(what, h, n, p, was, from); }
       // Rollt der Ball in den Sand, knirscht es einmal
       const inSand = !show && R.moving(S) && R.hole(S).sand.some(q => S.ball.x > q[0] && S.ball.x < q[0] + q[2] && S.ball.y > q[1] && S.ball.y < q[1] + q[3]); if (inSand && !sandy && Math.hypot(S.ball.vx, S.ball.vy) > .8) api.sound('sand'); sandy = inSand;
+      const pace = !show && R.moving(S) ? Math.hypot(S.ball.vx, S.ball.vy) : 0; if (pace > .25) { rolling = true; api.motor(Math.min(1, pace / 9) * (inSand ? .6 : 1), 'rollen'); } else hush();
       if (R.moving(S)) { trail.push([S.ball.x, S.ball.y]); if (trail.length > 26) trail.shift(); dirty = true; } else if (trail.length) { trail.shift(); dirty = true; }
       if (lively(R.hole(S)) || (demo() && !calm.matches)) dirty = true;
     }
@@ -81,6 +82,7 @@ const Golf = (() => {
     if (dirty) { dirty = false; draw(); }
     frame = requestAnimationFrame(loop);
   }
+  const hush = () => { if (rolling) { rolling = false; api.motor(null); } };
   function happen(what, h, n, p, was, from) {
     if (what === 'bande') { if (hits++ < 12 && S.ball.bump > .8) api.sound(S.ball.by || 'bande'); return; }
     if (what === 'rohr') { api.sound('rohr'); trail = []; return; }
@@ -272,6 +274,6 @@ const Golf = (() => {
     },
     picbg: '#86c05f',
     create: level => R.create(level), sanitize: R.sanitize, forSave: s => ({ ...s, ball: { ...s.ball }, clock: Math.round(s.clock * 100) / 100 }), score: s => s.points,
-    start, stop, resize, key, idle: () => !!api && document.hidden, shot(a) { aim = { angle: a.angle, power: a.power }; dirty = true; return { fire: shoot, busy: () => !!show || R.moving(S) }; },
+    start, stop, resize, key, halt: hush, idle: () => !!api && document.hidden, shot(a) { aim = { angle: a.angle, power: a.power }; dirty = true; return { fire: shoot, busy: () => !!show || R.moving(S) }; },
   };
 })();

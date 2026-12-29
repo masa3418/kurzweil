@@ -188,8 +188,8 @@ const Sfx = (() => {
   }
 
   // Fahrgeräusche: laufen als leise Schleife, die Tonhöhe folgt dem Tempo. v von 0 bis etwa 1, null hält an.
-  // motor = Rennspiel, kriechen = Schlange im Gras, rattern = Züge im Stellwerk; loop: Länge der Schleife ab .1 s, rate: Abspieltempo bei Stillstand und Zuwachs bis v = 1
-  const LOOPS = { motor: { volume: .13, loop: 1.5622, rate: [1.05, 1.35] }, kriechen: { volume: .1, loop: 1.2, rate: [.85, .5] }, rattern: { volume: .14, loop: 1.6, rate: [.8, .5] } };
+  // motor = Rennspiel, kriechen = Schlange im Gras, rattern = Züge im Stellwerk, rollen = Ball beim Minigolf (soft: wird mit dem Tempo auch leiser); loop: Länge der Schleife ab .1 s, rate: Abspieltempo bei Stillstand und Zuwachs bis v = 1
+  const LOOPS = { motor: { volume: .13, loop: 1.5622, rate: [1.05, 1.35] }, kriechen: { volume: .1, loop: 1.2, rate: [.85, .5] }, rattern: { volume: .14, loop: 1.6, rate: [.8, .5] }, rollen: { volume: .13, loop: 1.3, rate: [.7, .8], soft: true } };
   let engine = null;
   function motor(v, name = 'motor') {
     if (engine && engine.name !== name && v !== null) motor(null);
@@ -199,16 +199,17 @@ const Sfx = (() => {
     }
     try {
       if (!engine) {
-        const e = engine = { name, rate: 1 }, L = LOOPS[name];
+        const e = engine = { name, rate: 1, level: 1 }, L = LOOPS[name];
         sample(name).then(buffer => {
           if (engine !== e) return;             // inzwischen schon wieder angehalten
           e.s = ctx.createBufferSource(); e.g = ctx.createGain();
           Object.assign(e.s, { buffer, loop: true, loopStart: .1, loopEnd: .1 + L.loop });
-          e.s.playbackRate.value = e.rate; e.g.gain.value = 0; e.g.gain.setTargetAtTime(L.volume, ctx.currentTime, .15);
+          e.s.playbackRate.value = e.rate; e.g.gain.value = 0; e.g.gain.setTargetAtTime(L.volume * e.level, ctx.currentTime, L.soft ? .04 : .15);
           e.s.connect(e.g).connect(soundOut); e.s.start(0, .1);
         }).catch(() => {});
       }
       engine.rate = LOOPS[name].rate[0] + LOOPS[name].rate[1] * v;
+      engine.level = LOOPS[name].soft ? Math.min(1, v * 1.6) : 1; if (engine.s && LOOPS[name].soft) engine.g.gain.setTargetAtTime(LOOPS[name].volume * engine.level, ctx.currentTime, .06);
       if (engine.s) engine.s.playbackRate.setTargetAtTime(engine.rate, ctx.currentTime, .08);
     } catch (e) { /* ohne Ton weiterspielen */ }
   }
