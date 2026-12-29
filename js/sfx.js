@@ -41,6 +41,10 @@ const Sfx = (() => {
     bande:    [.26, 'bande-a', 'bande-b', 'bande-c'],
     einlochen: [.5, 'einlochen'],
     rohr:     [.3, 'rohr'],
+    sand:     [.3, 'sand-a', 'sand-b'],
+    fluegel:  [.3, 'fluegel-a', 'fluegel-b'],
+    knall:    [.5, 'knall-a', 'knall-b'],
+    bremse:   [.11, 'bremse'],
     pfiff:    [.2, 'pfiff'],
     weiche:   [.3, 'weiche-a', 'weiche-b'],
     signal:   [.26, 'signal-a', 'signal-b', 'signal-c'],
@@ -138,7 +142,7 @@ const Sfx = (() => {
   const buffers = {};
   // Melodien am Ende einer Partie warten, bis der Klang davor im Wesentlichen vorbei ist (Sekunden)
   const MELODY = ['gewonnen', 'verloren'], LINGER = { boom: 1, treffer: .8, truhe: 1.7, happs: .25, karte: .25, hacke: .2, graben: .25, bruch: .3, geroell: .8, lava: .6, kammer: 2.2, winter: 1.5, stift: .4, pinsel: .15, rums: .8, bums: .6, einlochen: .4, rumms: .6, gong: .6, feld: .2, flaeche: .35, strich: .15, steine: .2, stern: .6 };
-  const VARY = ['hacke', 'bruch', 'graben', 'pinsel', 'vorbei', 'feld', 'strich', 'gleiten', 'klack', 'wachs', 'happs', 'wende', 'putt', 'bande', 'weiche', 'signal'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
+  const VARY = ['hacke', 'bruch', 'graben', 'pinsel', 'vorbei', 'feld', 'strich', 'gleiten', 'klack', 'wachs', 'happs', 'wende', 'putt', 'bande', 'weiche', 'signal', 'fluegel', 'sand', 'bremse'];      // oft hintereinander: Tonhöhe jedes Mal etwas anders
   let clear = 0;
   const lastOf = {};
 
@@ -184,8 +188,8 @@ const Sfx = (() => {
   }
 
   // Fahrgeräusche: laufen als leise Schleife, die Tonhöhe folgt dem Tempo. v von 0 bis etwa 1, null hält an.
-  // motor = Rennspiel, kriechen = Schlange im Gras; loop: Länge der Schleife ab .1 s, rate: Abspieltempo bei Stillstand und Zuwachs bis v = 1
-  const LOOPS = { motor: { volume: .13, loop: 1.5622, rate: [1.05, 1.35] }, kriechen: { volume: .1, loop: 1.2, rate: [.85, .5] } };
+  // motor = Rennspiel, kriechen = Schlange im Gras, rattern = Züge im Stellwerk; loop: Länge der Schleife ab .1 s, rate: Abspieltempo bei Stillstand und Zuwachs bis v = 1
+  const LOOPS = { motor: { volume: .13, loop: 1.5622, rate: [1.05, 1.35] }, kriechen: { volume: .1, loop: 1.2, rate: [.85, .5] }, rattern: { volume: .14, loop: 1.6, rate: [.8, .5] } };
   let engine = null;
   function motor(v, name = 'motor') {
     if (engine && engine.name !== name && v !== null) motor(null);

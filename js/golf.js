@@ -12,7 +12,7 @@ const Golf = (() => {
     see: { out: ['#4f9cc9', '#4791bd'], felt: ['#4aa38a', '#439a81'], rim: ['#d9c39a', '#97805a'], block: ['#e6d2a8', '#a08a62'], flag: '#f0b429' },
     burg: { out: ['#8a8f7a', '#7e836f'], felt: ['#5b8a4a', '#548244'], rim: ['#a9adb5', '#686d78'], block: ['#b9bdc5', '#6f7480'], flag: '#8a3fa0' },
   };
-  let S, api, box, cv, g, card, msg, W = 0, H = 0, u = 1, dpr = 1, tall = false, base = null, frame = 0, last = 0, sum = 0, aim = null, drag = null, show = null, trail = [], pops = [], best = {}, hinted = false, dirty = true, hits = 0;
+  let S, api, box, cv, g, card, msg, W = 0, H = 0, u = 1, dpr = 1, tall = false, base = null, frame = 0, last = 0, sum = 0, aim = null, drag = null, show = null, trail = [], pops = [], best = {}, hinted = false, dirty = true, hits = 0, sandy = false;
   const over = () => S.status !== 'neu' && S.status !== 'laeuft';
   const name = h => tt(...h.name), who = p => (p ? tt('Violett', 'Purple') : tt('Gelb', 'Yellow'));
   const BALLS = ['#ffd23f', '#a77bf0'];
@@ -72,6 +72,8 @@ const Golf = (() => {
     else if (!over()) {
       sum += dt;
       while (sum >= STEP && !show) { sum -= STEP; const h = R.hole(S), n = S.hole, p = S.turn, was = S.now, from = { x: S.ball.x, y: S.ball.y }, what = R.tick(S); if (what) happen(what, h, n, p, was, from); }
+      // Rollt der Ball in den Sand, knirscht es einmal
+      const inSand = !show && R.moving(S) && R.hole(S).sand.some(q => S.ball.x > q[0] && S.ball.x < q[0] + q[2] && S.ball.y > q[1] && S.ball.y < q[1] + q[3]); if (inSand && !sandy && Math.hypot(S.ball.vx, S.ball.vy) > .8) api.sound('sand'); sandy = inSand;
       if (R.moving(S)) { trail.push([S.ball.x, S.ball.y]); if (trail.length > 26) trail.shift(); dirty = true; } else if (trail.length) { trail.shift(); dirty = true; }
       if (lively(R.hole(S)) || (demo() && !calm.matches)) dirty = true;
     }
@@ -80,7 +82,7 @@ const Golf = (() => {
     frame = requestAnimationFrame(loop);
   }
   function happen(what, h, n, p, was, from) {
-    if (what === 'bande') { if (hits++ < 12 && S.ball.bump > .8) api.sound('bande'); return; }
+    if (what === 'bande') { if (hits++ < 12 && S.ball.bump > .8) api.sound(S.ball.by || 'bande'); return; }
     if (what === 'rohr') { api.sound('rohr'); trail = []; return; }
     if (what === 'ruht') { api.save(); return info(); }
     if (what === 'wasser') { api.sound('platsch'); trail = []; pops.push({ t: 0, x: from.x, y: from.y, text: tt('Platsch! +1', 'Splash! +1') }); api.save(); return info(); }
