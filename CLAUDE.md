@@ -21,7 +21,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   `Store` (Vorsilbe `kurzweil-`), Caches ebenso benennen, nie Fremdes löschen.
 - **Skripte** teilen sich den globalen Namensraum, Reihenfolge in `index.html`: `data.js` (im Kopf), `toene.js`, `sfx.js`, `feier.js`, Regeln, Spiele, `app.js`.
   Nach den Spielen kommen `vorspieler.js` und `kino.js`. Jedes Spiel ist ein Objekt (`Minen`, `Solitaer`, `Sudoku`, `Doppelt`, `Schiffe`, `Schlange`, `Farbcode`, `Paare`,
-  `Schatz`, `Kreuzwort`, `Gitter`, `Licht`, `Bilder`, `Wuerfel`, `Rennen`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
+  `Schatz`, `Kreuzwort`, `Gitter`, `Licht`, `Bilder`, `Wuerfel`, `Rennen`, `Golf`, `MauMau`, `Stellwerk`), die Regeln `MinenRegeln` usw. Neue Skripte auch in `CORE` von `sw.js`.
 - **Partie** = einfaches Objekt mit `v, level, status, t` und den Feldern des Spiels, gespeichert unter `kurzweil-spiel-<id>`.
   Ändert sich der Aufbau unverträglich: `v` erhöhen, `sanitize` verwirft dann alte Partien.
 - **Sieg:** Melodie und Ergebnisfenster kommen vom Rahmen; `api.party()` lässt Konfetti fallen (volles Bilderalbum, neue beste Fahrt).
@@ -53,6 +53,12 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Kilometerzeiten je Stufe unter `kurzweil-rennen-bestenliste` (`tidy`, `split`, `enter`); `trace` merkt sich die Bestzeit alle 100 m (`fine`), `gap` vergleicht laufend damit, immer mit dem Stand vom Start der Fahrt (`ghost`). Motor, Reifen und Zusammenstöße gefallen dem Nutzer sehr – so lassen. Landschaften stehen in `SCENES`, eigene Farben, dort auch Sonne und Schatten (`sun`, `shade`).
   Licht: `beams` hellt nachts den Boden auf, `lit` sagt, wie hell es irgendwo ist, `heaven` zeichnet den Himmel einmal vor (sonst ruckelt es auf schwachen Geräten; `fine` senkt dort die Auflösung).
   Schleudern auf Öl macht nicht unverwundbar, nur ein Zusammenstoß (Rückmeldung des Nutzers, Test).
+- **Minigolf:** Bahnen als Daten in `COURSES` (`golf-regeln.js`), Feld 16 × 10, im Hochformat dreht nur die Oberfläche. Feste Rechenschritte, bewegte Hindernisse hängen nur an `S.clock`, also gleicher Schlag → gleicher Weg.
+  Neue oder geänderte Bahnen müssen laut Test mit höchstens Par + 1 zu schaffen sein (`best` probiert Schläge aus, `field` misst den Weg zum Loch). Rekord sind die wenigsten Schläge (`low` in `Stats`), das Beste je Bahn liegt unter `kurzweil-golf-bahnen`.
+- **Mau-Mau:** `decide` bekommt nur `view` (eigene Karten, Ablage, Kartenzahl der anderen), nie fremde Karten – so lassen (Test). Eigenheiten der Mitspieler in `CAST` (Regeln: Verhalten, Oberfläche: Gesicht und Sprüche); jeder soll schlagbar sein, gegen einen
+  Gegner etwa halb und halb. Hausregeln liegen unter `kurzweil-maumau-regeln` und gelten je Partie (`S.rules`). Kartenbilder teilt es sich mit dem Solitär (CSS `:is(.so, .mm)`).
+- **Stellwerk:** Gleispläne in `PLANS`; von jeder Einfahrt muss jedes Ziel erreichbar sein (Test). Lokführer bremsen vor Signal, Kuh und Vordermann, aber nicht für Züge aus der anderen Richtung einer Einmündung – sonst wären Signale überflüssig.
+  `advise` ist der umsichtige Fahrdienstleiter für Vorspieler und Test: zügig soll er jede Schicht schaffen, gemächlich den Knotenbahnhof meist nicht.
 - **Motor** im Rennspiel und Gleiten der Schlange: `Sfx.motor(v, name)` spielt die Aufnahme `motor` oder `kriechen` (`LOOPS`) als leise Schleife, die Tonhöhe folgt dem Tempo; `null` hält ihn an (Pause, Ende, Fensterwechsel). Neue Aufnahme → `loop` in `LOOPS` anpassen.
 - **Schatzgräber:** Zufall kommt nur aus dem Erzeugen und aus `S.rng` (Tage `DAWN`, Kisten `CRATE`, Erdstöße, Fundstücke); `S.still` schaltet ihn für Musterlösung und
   Tests ab. Nach jedem Zug bewegt `tick` die Welt (Lunte, Geröll, Wasser, Lava, Erdstoß). Die kleine Welt ist die einfache Fassung ohne Gefahren, Rucksack und
@@ -102,7 +108,7 @@ Dort steht auch, wie ein neues Spiel dazukommt; was es können muss, beschreibt 
   Stück nicht erreichbar, springt der Ersatz ein. Aufbau der Dateien: CONTRIBUTING.md; das Format beibehalten, damit neue Pakete auch mit
   älteren Offline-Fassungen laufen.
 - **Altes Radio** ist die Standardmusik (Wunsch des Nutzers): eine von zwei Listen im Player (`listOf`, `Sfx.list`). Beim Öffnen eines Spiels beginnt sein
-  Lied (`THEMES`, `theme`), danach geht es zufällig weiter. Fünfzehn Lieder mit Gesang in `radio/`, zu jedem Spiel eines, vom Nutzer mit Suno erzeugt (Bezahl-Abo), Texte von
+  Lied (`THEMES`, `theme`), danach geht es zufällig weiter. Fünfzehn Lieder mit Gesang in `radio/`, zu jedem Spiel eines (für Minigolf, Mau-Mau und Stellwerk kommen sie noch, im Test unter `quiet`), vom Nutzer mit Suno erzeugt (Bezahl-Abo), Texte von
   Claude. Sie laufen einmal durch (`once`), dann kommt das nächste. Eigene Lizenz (`radio/LIZENZ.md`, nicht MIT), der Vermerk „made with suno“ in den MP3s
   muss bleiben (Test). Offline ein eigenes Paket, damit `kurzweil-musik.paket` unverändert bleibt. Umwandeln: `tools/musik.py lied`.
   In neuen Texten und Titeln keine Künstler, fremden Liedzeilen oder fremden Spiele nennen.

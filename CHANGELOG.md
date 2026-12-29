@@ -3,6 +3,16 @@
 Alle veröffentlichten Versionen von Kurzweil. Die Offline-Fassung jeder Version gibt es unter
 [Releases](https://github.com/masa3418/kurzweil/releases).
 
+## Unveröffentlicht
+
+- **Neues Spiel „Minigolf“:** Ziehen, zielen, loslassen. 27 Bahnen im Park, am See und auf der Burg, mit Mühlen, Wasser, Sand, Schrägen, Rohren und Hindernissen, die sich bewegen. Allein gegen
+  das eigene Bestergebnis oder zu zweit.
+- **Neues Spiel „Mau-Mau“:** gegen einen bis drei Mitspieler mit Eigenheiten: Eine vergisst ständig das „Mau“, einer hortet Buben. Sie sehen nur ihre eigenen Karten. Hausregeln sind einstellbar.
+- **Neues Spiel „Stellwerk“:** Weichen und Signale stellen, damit jeder Zug sein Ziel findet. Eine Schicht dauert etwa vier Minuten, vom Morgenrot bis in die Nacht, auf drei Bahnhöfen.
+
+*English:* three new games: Mini Golf (27 holes with windmills, water, pipes and moving obstacles, alone or for two), Mau-Mau (the German card classic against up to three quirky opponents, with
+house rules) and Signal Box (set points and signals so that every train finds its way, one shift takes about four minutes).
+
 ## 0.8.0
 
 Drei neue Spiele, drei neue Lieder, und fast alles, was schon da war, klingt, leuchtet und feiert schöner.

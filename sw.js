@@ -11,10 +11,10 @@ const CACHE = 'kurzweil-v1';
 const CORE = ['./', 'index.html', 'favicon.svg', 'manifest.webmanifest',
   'js/data.js', 'js/toene.js', 'js/sfx.js', 'js/feier.js', 'js/minen-regeln.js', 'js/solitaer-regeln.js', 'js/sudoku-regeln.js',
   'js/doppelt-regeln.js', 'js/schiffe-regeln.js', 'js/schlange-regeln.js',
-  'js/farbcode-regeln.js', 'js/paare-regeln.js', 'js/schatz-regeln.js', 'js/bilder-regeln.js', 'js/wuerfel-regeln.js', 'js/rennen-regeln.js',
+  'js/farbcode-regeln.js', 'js/paare-regeln.js', 'js/schatz-regeln.js', 'js/bilder-regeln.js', 'js/wuerfel-regeln.js', 'js/rennen-regeln.js', 'js/golf-regeln.js', 'js/maumau-regeln.js', 'js/stellwerk-regeln.js',
   'js/woerter.js', 'js/wortnetz.js', 'js/kreuzwort-regeln.js', 'js/gitter-regeln.js', 'js/licht-regeln.js',
   'js/minen.js', 'js/solitaer.js', 'js/sudoku.js', 'js/doppelt.js', 'js/schiffe.js', 'js/schlange.js',
-  'js/farbcode.js', 'js/paare.js', 'js/schatz.js', 'js/bilder.js', 'js/wuerfel.js', 'js/rennen.js',
+  'js/farbcode.js', 'js/paare.js', 'js/schatz.js', 'js/bilder.js', 'js/wuerfel.js', 'js/rennen.js', 'js/golf.js', 'js/maumau.js', 'js/stellwerk.js',
   'js/kreuzwort.js', 'js/gitter.js', 'js/licht.js', 'js/vorspieler.js', 'js/kino.js', 'js/app.js'];
 
 // Wird nur auf Wunsch geladen: nicht vorab holen, aber behalten, wenn es einmal da ist

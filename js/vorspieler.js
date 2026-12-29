@@ -1,6 +1,6 @@
 'use strict';
 // ---------------------------------------------------------------------------
-// Vorspieler – spielt die fünfzehn Spiele von selbst, für das Musikkino (kino.js). Ohne Oberfläche, geprüft in tools/test.js.
+// Vorspieler – spielt die achtzehn Spiele von selbst, für das Musikkino (kino.js). Ohne Oberfläche, geprüft in tools/test.js.
 // Je Spiel: create(narrow) sucht eine sehenswerte Partie aus, next(S, M) liefert den nächsten Handgriff oder null (nichts geht mehr).
 // M ist das Gedächtnis des Spielers für diese Partie ({} am Anfang). Mit Absicht macht er hin und wieder Fehler – sonst wäre es langweilig.
 // ---------------------------------------------------------------------------
@@ -358,5 +358,34 @@ const Vorspieler = (() => {
     },
   };
 
-  return { minen, solitaer, sudoku, doppelt, schiffe, schlange, farbcode, paare, schatz, kreuzwort, gitter, licht, bilder, wuerfel, rennen };
+  // Minigolf: zielt gut, hat aber keine ruhige Hand. An Mühlen wartet er manchmal, manchmal nicht; ab und zu packt ihn der Übermut
+  const golf = {
+    create(narrow, rand) { const R = GolfRegeln, S = R.create(any(['park', 'see', 'burg'], rand)); return S; },
+    next(S, M, rand) {
+      const R = GolfRegeln; if (R.moving(S)) return { wait: true };
+      if (M.seen !== S.hole) { M.seen = S.hole; return { look: true }; }
+      const h = R.hole(S), b = S.ball, wild = S.now === 0 && rand() < .16, near = Math.hypot(h.cup[0] - b.x, h.cup[1] - b.y) < 2.2;
+      const a = R.best(h, b.x, b.y, S.clock + 1.2, 28, [.24, .36, .5, .68, .9]), shake = near ? 5 : 9;
+      return { angle: a.angle + (rand() - .5) * shake, power: Math.max(.08, Math.min(1, wild ? .85 + rand() * .15 : a.power * (.9 + rand() * .22))), wild };
+    },
+  };
+  // Mau-Mau: spielt ordentlich, vergisst aber gern das „Mau“ und sammelt Buben
+  const maumau = {
+    create: (narrow, rand) => MauMauRegeln.create(narrow ? 'drei' : any(['drei', 'vier'], rand), rand, { mau: true, stapeln: true, neun: false, bube: false }),
+    next(S, M, rand) {
+      const R = MauMauRegeln; if (S.ended !== null) return { round: true }; if (S.turn !== 0) return { wait: true };
+      const a = R.decide(R.view(S, 0), rand() < .5 ? 'kurt' : 'zoe', rand); if (a.play === undefined) return a;
+      const last = S.hands[0].length === 2; return { play: a.play, wish: a.wish, mau: last && rand() < .62, oops: false, last };
+    },
+  };
+  // Stellwerk: hat alles im Blick, bis er kurz ins Schinkenbrot beißt (dream) – dann fährt schon mal einer falsch
+  const stellwerk = {
+    create: (narrow, rand) => StellwerkRegeln.create(any(['dorf', 'stadt', 'knoten'], rand), rand),
+    next(S, M, rand) {
+      M.dream = Math.max(0, (M.dream || 0) - 1); if (!M.dream && S.clock > 25 && rand() < .012) { M.dream = 26; return { bite: true }; }
+      const a = M.dream ? null : StellwerkRegeln.advise(S); M.rest = Math.max(0, (M.rest || 0) - 1); if (!a || M.rest) return { wait: true }; M.rest = 3; return a;
+    },
+  };
+
+  return { minen, solitaer, sudoku, doppelt, schiffe, schlange, farbcode, paare, schatz, kreuzwort, gitter, licht, bilder, wuerfel, rennen, golf, maumau, stellwerk };
 })();

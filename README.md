@@ -1,17 +1,17 @@
 # Kurzweil
 
 Kleine Spiele für zwischendurch auf einer einzigen Seite: **Minenfeld**, **Solitär**, **Sudoku**, **Bilderrätsel**, **Verdoppeln**, **Schiffe versenken**,
-**Fünf Würfel**, **Schlange**, **Überholspur**, **Farbcode**, **Paare finden**, **Schatzgräber**, **Kreuzworträtsel**, **Wörtergitter** und **Lichtermeer**.
+**Mau-Mau**, **Fünf Würfel**, **Schlange**, **Überholspur**, **Minigolf**, **Stellwerk**, **Farbcode**, **Paare finden**, **Schatzgräber**, **Kreuzworträtsel**, **Wörtergitter** und **Lichtermeer**.
 
 Läuft komplett im Browser, ohne Installation, ohne Werbung und ohne externe Bibliotheken – online oder als einzelne Datei
 auch ganz ohne Internet. Alle Grafiken zeichnet das Programm selbst, während du spielst; in den Spielen steckt keine einzige Bilddatei.
 
 *English:* a small collection of classic pastimes – minefield, solitaire, sudoku, picture puzzles, a number-merging
-puzzle, sinking ships and a dice game against the computer, snake, a racing game, a colour code, pairs, a treasure-digging game,
+puzzle, sinking ships, a card game and a dice game against the computer, snake, a racing game, mini golf, a signal box, a colour code, pairs, a treasure-digging game,
 two word puzzles and an incremental game – on a single page. No installation,
 no ads, no external libraries. The games are available in English: use the language button at the top right of the overview.
 
-![Die Übersicht mit den fünfzehn Spielen](docs/uebersicht.png)
+![Die Übersicht mit den achtzehn Spielen](docs/uebersicht.png)
 
 ## Spielen
 
@@ -32,9 +32,12 @@ no ads, no external libraries. The games are available in English: use the langu
 | **Bilderrätsel** | 8×8, 10×10, 15×15, Schriftzeichen 12×12 | Zahlen am Rand verraten, welche Felder man ausmalt, bis ein Bild erscheint. 90 Bilder, viele auch gespiegelt, und 20 Schriftzeichen von Ω bis 木, alle ohne Raten lösbar; fertige bekommen Farbe und kommen ins Album. Beim ersten Mal führt ein kleines Rätsel Schritt für Schritt hinein |
 | **Verdoppeln** | 4×4 bis 2048, 3×3 bis 256, 5×5 bis 4096 | Gleiche Zahlen zusammenschieben, per Wischen oder Pfeiltasten. Nach dem Ziel geht es weiter, es zählt der Punkterekord |
 | **Schiffe versenken** | Leicht, Mittel, Schwer | Flotte aufstellen und die des Computers aufspüren. Er weiß nur, was seine Schüsse verraten, und ist auch auf „Schwer“ schlagbar |
+| **Mau-Mau** | Ein, zwei oder drei Gegner | Drei Runden, wer am Ende die wenigsten Minuspunkte hat, gewinnt. Die Gegner sehen nur ihre eigenen Karten, haben aber jeder ihre Eigenheiten. Siebenen stapeln, „Mau“ sagen und zwei weitere Hausregeln sind einstellbar |
 | **Fünf Würfel** | Leicht, Mittel, Schwer, zu zweit | Drei Würfe je Zug, dreizehn Felder auf dem Blatt: Pasch, Straße, volles Haus oder Fünfling. Der Computer würfelt genauso zufällig wie du. Eine Einführung zeigt zwei Züge, zu jedem Feld gibt es eine Erklärung mit Beispiel |
 | **Schlange** | Gemütlich, Flott, Rasant | Fressen, wachsen, nirgends anstoßen. Auf „Flott“ und „Rasant“ wird sie beim Fressen schneller. Pausiert von selbst, wenn du das Fenster wechselst |
 | **Überholspur** | Gemütlich, Flott, Rasant | Rennspiel von hinten gesehen: Der Wagen fährt von selbst, du lenkst, überholst und weichst aus, durch Wiesen, Küste, Wüste, Nacht und Schnee. Turbo und knappes Überholen bringen Zeit; Zwischenzeiten je Kilometer und eine Bestenliste je Stufe |
+| **Minigolf** | Park, See, Burg, zu zweit | 27 Bahnen mit Mühlen, Wasser, Sand, Schrägen, Rohren und fahrenden Hindernissen. Ziehen, zielen, loslassen; es zählen die wenigsten Schläge, das Beste je Bahn wird gemerkt |
+| **Stellwerk** | Dorf-, Stadt-, Knotenbahnhof | Eine Schicht von 6 bis 22 Uhr in etwa vier Minuten: Weichen und Signale stellen, damit jeder Zug sein Ziel findet und sich keine zwei treffen. Mit Eil- und Güterzügen und gelegentlich einer Kuh auf dem Gleis |
 | **Farbcode** | 4 Plätze und 6 Farben ohne oder mit doppelten, 5 Plätze und 8 Farben | Die geheime Farbfolge knacken. Jede Farbe trägt ein eigenes Zeichen; Tipps schlagen eine Folge vor, die zu allen Antworten passt |
 | **Paare finden** | 8, 12 oder 18 Paare, zu zweit | Aufdecken, merken, wiederfinden, mit 18 gezeichneten Motiven |
 | **Schatzgräber** | Kleine, mittlere, große Welt, Abgrund, Expedition | Durch eine Würfelwelt graben, Erz einsammeln, Ausrüstung kaufen und drei Truhen finden, bevor die Kraft ausgeht. In den größeren Welten stecken in den Truhen Fundstücke zur Wahl, jeder Tag bringt etwas anderes, und Geröll, Wasser, Gas, Lava, Erdstöße und der Winter machen den Rückweg unsicher. Die Expedition führt Schicht für Schicht tiefer: heimkehren oder weiter? Nach jedem Sieg geht es auf Wunsch in der nächsten Welt weiter |
@@ -62,7 +65,7 @@ Bestzeit oder Punkterekord (unter **Spielregeln**). Hell und dunkel, Musik und T
 | `musik/` | Zwölf weitere Musikstücke; online lädt jedes erst, wenn es an der Reihe ist, für die Offline-Fassung werden sie zum Musikpaket |
 | `radio/` | Fünfzehn Lieder mit Gesang für die Liste „Altes Radio“, mit [eigener Lizenz](radio/LIZENZ.md) |
 | `js/*-regeln.js` | Spielregeln je Spiel, ohne Oberfläche |
-| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/bilder.js`, `js/doppelt.js`, `js/schiffe.js`, `js/wuerfel.js`, `js/schlange.js`, `js/rennen.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
+| `js/minen.js`, `js/solitaer.js`, `js/sudoku.js`, `js/bilder.js`, `js/doppelt.js`, `js/schiffe.js`, `js/wuerfel.js`, `js/schlange.js`, `js/rennen.js`, `js/golf.js`, `js/maumau.js`, `js/stellwerk.js`, `js/farbcode.js`, `js/paare.js`, `js/schatz.js`, `js/kreuzwort.js`, `js/gitter.js`, `js/licht.js` | Oberfläche je Spiel |
 | `js/woerter.js`, `js/wortnetz.js` | Wortlisten mit Fragen und der Generator für beide Worträtsel |
 | `js/kino.js`, `js/vorspieler.js` | Musikkino: Player und Leinwand, dazu der Spieler, der alle Spiele von selbst spielt |
 | `js/app.js` | Rahmen: Übersicht, Leiste, Spielzeit, Speichern, Dialoge, Einstellungen |
@@ -110,10 +113,10 @@ Tasten: <kbd>Leertaste</kbd> Pause, <kbd>N</kbd> weiter, <kbd>P</kbd> zurück, <
 
 ### Altes Radio
 
-Die Standardmusik im Player: fünfzehn neue Lieder im Klang der Dreißiger- bis Fünfzigerjahre, zu jedem Spiel eines. Öffnest du ein Spiel, beginnt sein Lied,
+Die Standardmusik im Player: fünfzehn neue Lieder im Klang der Dreißiger- bis Fünfzigerjahre, zu fast jedem Spiel eines. Öffnest du ein Spiel, beginnt sein Lied,
 danach geht es zufällig weiter. Umschalten auf die ruhigere „Weltreise“ geht im Player.
 Musik und Gesang sind **mit KI erzeugt** ([Suno](https://suno.com/)), die Texte stammen von Claude.
-*Old Radio, the default music: fifteen new songs in the sound of the 1930s to 50s, one for each game. Opening a game starts its song. Music and vocals were generated with AI (Suno), lyrics by Claude.*
+*Old Radio, the default music: fifteen new songs in the sound of the 1930s to 50s, one for almost every game. Opening a game starts its song. Music and vocals were generated with AI (Suno), lyrics by Claude.*
 
 | Lied | Spiel | Lied | Spiel |
 |---|---|---|---|

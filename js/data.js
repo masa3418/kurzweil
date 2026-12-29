@@ -74,8 +74,8 @@ const Stats = {
   of(game, level) {
     const e = ((this.all()[game] || {})[level]) || {};
     const n = v => (isInt(v, 0, 1e9) ? v : 0);
-    // best: Bestzeit in Sekunden, top: höchste Punktzahl (0 = noch nichts)
-    return { played: n(e.played), won: n(e.won), best: n(e.best), top: n(e.top), deep: n(e.deep) };
+    // best: Bestzeit in Sekunden, top: höchste Punktzahl, low: wenigste Schläge (0 = noch nichts)
+    return { played: n(e.played), won: n(e.won), best: n(e.best), top: n(e.top), deep: n(e.deep), low: n(e.low) };
   },
   put(game, level, entry) {
     const s = this.all();
@@ -89,6 +89,12 @@ const Stats = {
   points(game, level, points) {
     const e = this.of(game, level), record = e.top > 0 && points > e.top;
     if (points > e.top) { e.top = points; this.put(game, level, e); }
+    return record;
+  },
+  // Wenigste Schläge (Minigolf); true, wenn es weniger sind als je zuvor
+  low(game, level, n) {
+    const e = this.of(game, level), record = e.low > 0 && n < e.low;
+    if (n > 0 && (!e.low || n < e.low)) { e.low = n; this.put(game, level, e); }
     return record;
   },
   // Tiefste Schicht (Schatzgräber, Expedition)
